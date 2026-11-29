@@ -357,29 +357,53 @@ interface Local {
   typeSpan?: Span;
 }
 
-/** A local known to have a narrower type: non-null (`x != null`), or a union member (`x is String`, `x == 'utf8'`). */
+/**
+ * What a narrowing fact applies to: a local/parameter, a member chain off one (`order.customer`),
+ * a field chain on `this` (`this.user.name` / implicit `user.name`), or a static field chain
+ * (`Config.db.host`). `stable` is true when every member step is `final`/`const` (never mutable
+ * through any alias, so safe to carry across closures/defer when the root is also stable).
+ */
+type NarrowTarget =
+  | { kind: "local"; local: Local; path?: string; stable: boolean }
+  | { kind: "this"; path: string; stable: boolean }
+  | { kind: "static"; owner: ClassInfo; path: string; stable: boolean };
+
+/** A local or immutable/const path known to have a narrower type (`!= null`, `is T`, `== 'lit'`). */
 interface Fact {
-  local: Local;
+  target: NarrowTarget;
   type: Type;
 }
 
-/** Facts of a condition: what is known about locals when it is true / when it is false. */
+/** Facts of a condition: what is known when it is true / when it is false. */
 interface Facts {
   whenTrue: Fact[];
   whenFalse: Fact[];
 }
 const NO_FACTS: Facts = { whenTrue: [], whenFalse: [] };
 
+interface NarrowEntry {
+  type: Type | undefined;
+  stable: boolean;
+}
+
 class Scope {
   private locals = new Map<string, Local>();
   /** Locals narrowed in this scope (`if (x != null) { … }`, `if (x is String) { … }`); `undefined` cancels an outer one. */
   private narrowed?: Map<Local, Type | undefined>;
+  /** Narrowed member paths rooted at a local (`x.a.b`), cleared whenever `x` is unnarrowed. */
+  private localPaths?: Map<Local, Map<string, NarrowEntry>>;
+  /** Narrowed member paths rooted at `this` (`this.a.b` or implicit `a.b`). */
+  private thisPaths?: Map<string, NarrowEntry>;
+  /** Narrowed static member paths (`Config.a.b`). */
+  private staticPaths?: Map<ClassInfo, Map<string, NarrowEntry>>;
   /**
    * A function expression's scope, or a `defer` body's: it runs later, so writes after its start
    * invalidate narrowing carried across it.
    */
   boundaryAt?: number;
   boundaryKind?: "function" | "defer";
+  /** True on a non-arrow `function() {}` scope, where `this` is a different object. */
+  dynamicThisBoundary?: boolean;
   constructor(
     readonly parent?: Scope,
     private functionWrites: Map<string, { at: number; deferred: boolean }[]> =
@@ -394,13 +418,50 @@ class Scope {
     return s;
   }
   narrow(fact: Fact) {
-    (this.narrowed ??= new Map()).set(fact.local, fact.type);
+    const t = fact.target;
+    if (t.kind === "local" && !t.path) {
+      (this.narrowed ??= new Map()).set(t.local, fact.type);
+    } else if (t.kind === "local" && t.path) {
+      let byPath = (this.localPaths ??= new Map()).get(t.local);
+      if (!byPath) this.localPaths.set(t.local, (byPath = new Map()));
+      byPath.set(t.path, { type: fact.type, stable: t.stable });
+    } else if (t.kind === "this") {
+      (this.thisPaths ??= new Map()).set(t.path, { type: fact.type, stable: t.stable });
+    } else if (t.kind === "static") {
+      let byPath = (this.staticPaths ??= new Map()).get(t.owner);
+      if (!byPath) this.staticPaths.set(t.owner, (byPath = new Map()));
+      byPath.set(t.path, { type: fact.type, stable: t.stable });
+    }
   }
-  /** The variable was assigned a value that may be null: drop narrowing up to where it was declared. */
+  /** The variable was assigned a new value: drop narrowing on it and any paths rooted at it up to its declaration. */
   unnarrow(local: Local) {
     for (let s: Scope | undefined = this; s; s = s.parent) {
       if (s.narrowed?.has(local)) s.narrowed.set(local, undefined);
+      const paths = s.localPaths?.get(local);
+      if (paths) for (const k of paths.keys()) paths.set(k, { type: undefined, stable: false });
       if (s.owns(local)) return;
+    }
+  }
+  /** A field on `this` was assigned (e.g. a `final` in a constructor): drop narrowing on it and paths through it. */
+  unnarrowThis(field: string) {
+    for (let s: Scope | undefined = this; s; s = s.parent) {
+      if (s.thisPaths) {
+        for (const k of s.thisPaths.keys()) {
+          if (k === field || k.startsWith(`${field}.`)) s.thisPaths.set(k, { type: undefined, stable: false });
+        }
+      }
+      if (s.dynamicThisBoundary) return;
+    }
+  }
+  /** A static field was assigned (e.g. a `static final` in a static block): drop narrowing on it and paths through it. */
+  unnarrowStatic(owner: ClassInfo, field: string) {
+    for (let s: Scope | undefined = this; s; s = s.parent) {
+      const paths = s.staticPaths?.get(owner);
+      if (paths) {
+        for (const k of paths.keys()) {
+          if (k === field || k.startsWith(`${field}.`)) paths.set(k, { type: undefined, stable: false });
+        }
+      }
     }
   }
   /** The local's type here: narrowed to non-null if a check says so. `blocked`: a check exists outside a function boundary. */
@@ -424,6 +485,38 @@ class Scope {
       }
     }
     return { type: local.type, blocked: false };
+  }
+  /** Narrowed type for a member path (`this.f`, `x.a.b`, `Config.f`), or `undefined` if not narrowed. */
+  pathType(target: NarrowTarget): { type?: Type; blocked: false | "function" | "defer" } {
+    if (target.kind === "local" && !target.path) return this.typeOf(target.local);
+    let crossedAt: number | undefined;
+    let crossed: "function" | "defer" = "function";
+    for (let s: Scope | undefined = this; s; s = s.parent) {
+      let entry: NarrowEntry | undefined;
+      if (target.kind === "local" && target.path) entry = s.localPaths?.get(target.local)?.get(target.path);
+      else if (target.kind === "this") entry = s.thisPaths?.get(target.path);
+      else if (target.kind === "static") entry = s.staticPaths?.get(target.owner)?.get(target.path);
+      if (entry) {
+        if (!entry.type) return { blocked: false };
+        if (crossedAt !== undefined) {
+          if (!entry.stable) return { blocked: crossed };
+          if (target.kind === "local") {
+            const local = target.local;
+            const changed = local.captureUnstable || local.writes?.some((write) =>
+              write.deferred || (crossedAt !== undefined && write.at > crossedAt));
+            if (local.kind !== "final" && local.kind !== "const" && changed) return { blocked: crossed };
+          }
+        }
+        return { type: entry.type, blocked: false };
+      }
+      if (target.kind === "local" && s.owns(target.local)) break;
+      if (target.kind === "this" && s.dynamicThisBoundary) break;
+      if (s.boundaryAt !== undefined) {
+        if (crossedAt === undefined || s.boundaryAt < crossedAt) crossed = s.boundaryKind ?? "function";
+        crossedAt = crossedAt === undefined ? s.boundaryAt : Math.min(crossedAt, s.boundaryAt);
+      }
+    }
+    return { blocked: false };
   }
   declare(name: string, local: Local) {
     local.writes = this.functionWrites.get(name);
@@ -1778,7 +1871,7 @@ class Env {
 
   /**
    * After all members are known: the implicit `dispose()` of classes with destructors, the
-   * `IDisposable`/`IAsyncDisposable` interfaces they implement, and the rules tying them together.
+   * `Disposable`/`AsyncDisposable` interfaces they implement, and the rules tying them together.
    */
   wireDestructors(info: ClassInfo) {
     const inherited = info.parent ? chainDestructor(info.parent) : undefined;
@@ -1792,22 +1885,22 @@ class Env {
       }
     }
     if (info.decl.isInterface || !isManualDisposable(info)) return;
-    // A class is scoped (a destructor: destroyed when its scope ends) or manual (`IDisposable`: its
+    // A class is scoped (a destructor: destroyed when its scope ends) or manual (`Disposable`: its
     // own `dispose()`, called by `using` or by hand), never both.
     const name = info.decl.name.name;
     const node = info.decl.implements.find((_, i) => info.interfaces[i] && isManualDisposable(info.interfaces[i]!));
     if (own) {
       const from = node ? undefined : [...superclasses(info)].find((c) => isManualDisposable(c));
-      const d = this.diags.error("X0808", `\`${name}\` can't have a destructor and implement \`IDisposable\``, own.decl.name.span, "a destructor makes the class scoped");
-      if (node) d.secondary(node.span, "`IDisposable` makes it manual");
-      else if (from) d.secondary(from.decl.name.span, `\`IDisposable\` comes from \`${from.decl.name.name}\``);
+      const d = this.diags.error("X0808", `\`${name}\` can't have a destructor and implement \`Disposable\``, own.decl.name.span, "a destructor makes the class scoped");
+      if (node) d.secondary(node.span, "`Disposable` makes it manual");
+      else if (from) d.secondary(from.decl.name.span, `\`Disposable\` comes from \`${from.decl.name.name}\``);
       d.note("a scoped class is destroyed when its scope ends; a manual one when `dispose()` is called (by `using` or by hand). A class is one or the other")
-        .help(node ? "move the destructor's code into `dispose()` and remove the destructor, or remove `implements IDisposable`" : "move the destructor's code into an override of `dispose()`");
+        .help(node ? "move the destructor's code into `dispose()` and remove the destructor, or remove `implements Disposable`" : "move the destructor's code into an override of `dispose()`");
     } else if (inherited && node) {
-      this.diags.error("X0828", `\`${name}\` can't implement \`IDisposable\`: its parent \`${inherited.owner.decl.name.name}\` is scoped`, node.span)
+      this.diags.error("X0828", `\`${name}\` can't implement \`Disposable\`: its parent \`${inherited.owner.decl.name.name}\` is scoped`, node.span)
         .secondary(inherited.decl.name.span, `this destructor makes \`${inherited.owner.decl.name.name}\` scoped`)
         .note("a subclass of a scoped class is scoped too: a value of the parent type is destroyed when its scope ends")
-        .help("remove `implements IDisposable`");
+        .help("remove `implements Disposable`");
     }
   }
 
@@ -1902,12 +1995,12 @@ class Env {
         const impl = findClassMember(info, req.name);
         if (!impl) {
           if (builtinEnumerable && req.owner === this.enumerable) continue;
-          // `IAttribute.wrap` is optional: only attributes that wrap methods define it.
-          if (req.owner.qname === "xenon.IAttribute" && req.name === "wrap") continue;
+          // `Attribute.wrap` is optional: only attributes that wrap methods define it.
+          if (req.owner.qname === "xenon.Attribute" && req.name === "wrap") continue;
           missing.push(req);
           continue;
         }
-        // Compare as seen from this class: `implements IComparable<Dog>` requires `compareTo(other:Dog)`.
+        // Compare as seen from this class: `implements Comparable<Dog>` requires `compareTo(other:Dog)`.
         const asSeen = (m: MemberSig): MemberSig => ({ ...m, type: memberTypeIn(info, ownArgs(info), m.owner, m.type) });
         const diffs = signatureDiffs(asSeen(impl), asSeen(req));
         if (visibilityOf(impl.decl) !== "public") diffs.unshift(`it must be \`public\` (it is \`${visibilityOf(impl.decl)}\`)`);
@@ -2140,18 +2233,12 @@ class Env {
       if (m.kind === "Method" && m.name.name.startsWith("operator") && m.name.name !== "operator") {
         const sym = m.name.name.slice("operator".length);
         const op = `\`operator${sym}\``;
-        if (sym === "!=") {
-          this.diags.error("X0371", "`!=` can't be overloaded on its own", m.name.span, op)
-            .note("`a != b` is `!(a == b)`: declare `operator==` instead");
-        } else if (sym === "[]" && !isNative(info)) {
-          this.diags.error("X0371", "`operator[]` can only be declared on a native class", m.name.span, op)
-            .note("it gives the type of `obj[i]` for a JavaScript object that is indexed natively (`files[0]` of a `FileList`); a Xenon class can declare a method like `at(i)` instead");
-        } else if (!OVERLOADABLE.has(sym) && sym !== "==" && sym !== "[]") {
+        if (!OVERLOADABLE.has(sym) && sym !== "==" && sym !== "!=" && sym !== "[]") {
           this.diags.error("X0371", `\`${sym}\` can't be overloaded`, m.name.span, op)
-            .note("the operators that can be overloaded are `+`, `-`, `*`, `/` and `==` (which `!=` uses)");
+            .note("the operators that can be overloaded are `+`, `-`, `*`, `/`, `==`, `!=` and `[]`");
         } else {
-          if (sym === "==" && m.returnType && !(m.returnType.kind === "TypeName" && ["Boolean", "Bool"].includes(m.returnType.name.at(-1)!.name))) {
-            this.diags.error("X0372", "`operator==` must return a `Bool`", m.returnType.span);
+          if ((sym === "==" || sym === "!=") && m.returnType && !(m.returnType.kind === "TypeName" && ["Boolean", "Bool"].includes(m.returnType.name.at(-1)!.name))) {
+            this.diags.error("X0372", `${op} must return a \`Bool\``, m.returnType.span);
           }
           if (m.modifiers.static) this.diags.error("X0373", `${op} must be an instance method`, m.modifiers.static);
           if (m.accessor) this.diags.error("X0372", `${op} must be a method, not an accessor`, m.name.span);
@@ -2340,7 +2427,7 @@ class Env {
   /** Compile-time lookup in `owner`'s context: inline constants, `constexpr` getters, and calls, `new` and operators (see `constCall`). */
   constLookup(owner: ClassInfo, scope: FileScope): ConstLookup {
     return (e, args, self) => {
-      if (e.kind === "Call" || e.kind === "New" || e.kind === "Binary") return this.constCall(e, args ?? [], { owner, scope }, 0, self);
+      if (e.kind === "Call" || e.kind === "New" || e.kind === "Binary" || e.kind === "Index") return this.constCall(e, args ?? [], { owner, scope }, 0, self);
       if (e.kind === "Member" && self !== undefined) return this.constGet(e, self);
       return this.constRef(e, owner, scope);
     };
@@ -2398,11 +2485,19 @@ class Env {
     }
     if (e.kind === "Binary") {
       if (!(self instanceof ConstObject)) return undefined;
+      const cls = self.cls as ClassInfo;
       const eq = ["==", "===", "!=", "!=="].includes(e.op);
-      const m = findMember(self.cls as ClassInfo, eq ? "operator==" : `operator${e.op}`);
+      const directNe = (e.op === "!=" || e.op === "!==") ? findMember(cls, "operator!=") : undefined;
+      const m = directNe ?? findMember(cls, eq ? "operator==" : `operator${e.op}`);
       if (!m || !isConstexpr(m) || m.isStatic) return undefined;
       const f = this.invoke(m, args, self, e.span, depth);
-      return f.ok && eq && e.op.startsWith("!") ? { ok: true, value: !f.value } : f;
+      return f.ok && eq && e.op.startsWith("!") && !directNe ? { ok: true, value: !f.value } : f;
+    }
+    if (e.kind === "Index") {
+      if (!(self instanceof ConstObject)) return undefined;
+      const m = findMember(self.cls as ClassInfo, "operator[]");
+      if (!m || !isConstexpr(m) || m.isStatic) return undefined;
+      return this.invoke(m, args, self, e.span, depth);
     }
     if (e.kind !== "Call") return undefined;
     const callee = e.callee;
@@ -2690,16 +2785,16 @@ function disposeKind(t: Type, env: Env): "sync" | "async" | "none" | "dynamic" {
   if (t.kind !== "class") return "none";
   // A scoped class: `using` is redundant, reported by src/scoped.ts (X0827).
   if (chainDestructor(t.info)) return "dynamic";
-  const iSync = env.classes.get("xenon.IDisposable");
-  const iAsync = env.classes.get("xenon.IAsyncDisposable");
+  const iSync = env.classes.get("xenon.Disposable");
+  const iAsync = env.classes.get("xenon.AsyncDisposable");
   if (iAsync && isSubclass(t.info, iAsync)) return "async";
   if (iSync && isSubclass(t.info, iSync)) return "sync";
   return "none";
 }
 
-/** Opted into manual disposal: implements `IDisposable` or `IAsyncDisposable` (directly, through an interface or a parent). */
+/** Opted into manual disposal: implements `Disposable` or `AsyncDisposable` (directly, through an interface or a parent). */
 export function isManualDisposable(info: ClassInfo): boolean {
-  for (const t of supertypes(info)) if (t.qname === "xenon.IDisposable" || t.qname === "xenon.IAsyncDisposable") return true;
+  for (const t of supertypes(info)) if (t.qname === "xenon.Disposable" || t.qname === "xenon.AsyncDisposable") return true;
   return false;
 }
 
@@ -3058,7 +3153,7 @@ class BodyChecker {
     const scope = new Scope();
     this.isStatic = true;
     this.tparams = new Map();
-    const iface = this.env.classes.get("xenon.IAttribute");
+    const iface = this.env.classes.get("xenon.Attribute");
     const check = (owner: A.ClassDecl | A.Method | A.Field, target: "Class" | "Method" | "Field", what: string) => {
       const list = owner.attributes;
       if (!list?.length) return;
@@ -3073,9 +3168,9 @@ class BodyChecker {
           continue;
         }
         if (iface && !isSubclass(info, iface)) {
-          this.diags.error("X0832", `\`${info.decl.name.name}\` isn't an attribute: it doesn't implement \`IAttribute\``, a.name.span)
+          this.diags.error("X0832", `\`${info.decl.name.name}\` isn't an attribute: it doesn't implement \`Attribute\``, a.name.span)
             .secondary(info.decl.name.span, "declared here")
-            .help(`add \`implements IAttribute\` to \`${info.decl.name.name}\``);
+            .help(`add \`implements Attribute\` to \`${info.decl.name.name}\``);
           continue;
         }
         const usage = attributeUsage(info);
@@ -3340,7 +3435,7 @@ class BodyChecker {
     return fold(e, (x, args, self) => {
       const v = this.env.result.inlineValues.get(x);
       if (v !== undefined) return { ok: true, value: v };
-      if (x.kind === "Call" || x.kind === "New" || x.kind === "Binary") return this.env.constCall(x, args ?? [], { owner: this.info, scope: this.scope }, 0, self);
+      if (x.kind === "Call" || x.kind === "New" || x.kind === "Binary" || x.kind === "Index") return this.env.constCall(x, args ?? [], { owner: this.info, scope: this.scope }, 0, self);
       if (x.kind === "Member" && self !== undefined) return this.env.constGet(x, self);
       return x.kind === "Member" ? this.env.constRef(x, this.info, this.scope) : undefined;
     });
@@ -3408,11 +3503,22 @@ class BodyChecker {
         case "Binary": {
           // An operator method must be `constexpr` too.
           if (this.env.result.operatorCalls.has(e)) {
-            const op = ["==", "===", "!=", "!=="].includes(e.op) ? "==" : e.op;
-            if (!constexprMethod(this.env.result.exprTypes.get(e.left), `operator${op}`)) return bad(e, `\`${e.op}\` on \`${typeToString(this.env.result.exprTypes.get(e.left) ?? T.any)}\``, `\`operator${op}\` is not \`constexpr\``);
+            const leftType = this.env.result.exprTypes.get(e.left);
+            const hasNe = (e.op === "!=" || e.op === "!==") && leftType?.kind === "class" && !!findMember(leftType.info, "operator!=");
+            const op = hasNe ? "!=" : ["==", "===", "!=", "!=="].includes(e.op) ? "==" : e.op;
+            if (!constexprMethod(leftType, `operator${op}`)) return bad(e, `\`${e.op}\` on \`${typeToString(leftType ?? T.any)}\``, `\`operator${op}\` is not \`constexpr\``);
           }
           return ok(e.left) && ok(e.right);
         }
+        case "Index": {
+          if (this.env.result.operatorCalls.has(e)) {
+            const objType = this.env.result.exprTypes.get(e.object);
+            if (!constexprMethod(objType, "operator[]")) return bad(e, `\`[]\` on \`${typeToString(objType ?? T.any)}\``, "`operator[]` is not `constexpr`");
+            return ok(e.object) && ok(e.index);
+          }
+          return bad(e, "this expression");
+        }
+        case "InRange": return ok(e.value) && ok(e.start) && (!e.end || ok(e.end));
         case "Conditional": return ok(e.cond) && ok(e.then) && ok(e.else);
         case "Ident": {
           if (isLocal(e) || ownField(e)) return true;
@@ -4556,9 +4662,9 @@ class BodyChecker {
     if (t.kind !== "nullable") return t;
     const d = this.diags.error("X0398", `this value may be null`, e.span, `\`${typeToString(t)}\``);
     const fallback = written ? undefined : defaultFor(t.inner); // `n++` can't become `(n ?? 0)++`
-    const isField = (e.kind === "Ident" && this.env.result.resolutions.get(e)?.kind === "member") || e.kind === "Member";
-    if (isField) d.note("a null check narrows only local variables and parameters (a field can change in between): copy it into a local first");
     const blocked = this.narrowingBlocked.get(e);
+    const isField = (e.kind === "Ident" && this.env.result.resolutions.get(e)?.kind === "member") || e.kind === "Member";
+    if (isField && !blocked) d.note("a null check narrows only local variables and parameters (a field can change in between): copy it into a local first");
     if (blocked) {
       d.note(blocked === "defer"
         ? "a null check before `defer` doesn't reach into it: the variable is assigned again before the deferred code runs"
@@ -4722,6 +4828,8 @@ class BodyChecker {
         return this.update(e, scope);
       case "Binary":
         return this.binary(e, scope);
+      case "InRange":
+        return this.inRange(e, scope);
       case "Assign":
         return this.assign(e, scope);
       case "Conditional":
@@ -4816,9 +4924,33 @@ class BodyChecker {
       this.memberUse(e, member, e.span);
       const self = this.thisType;
       if (isConstView(self)) this.constViewUse(e, self, member, e.span);
-      return this.viewedMember(self, member, this.seenThrough(self, member));
+      const result = this.viewedMember(self, member, this.seenThrough(self, member));
+      if (!this.writing && member.kind === "field") {
+        const isFinal = member.decl.decl === "final" || member.decl.decl === "const";
+        const target: NarrowTarget | undefined = member.isStatic
+          ? (isFinal ? { kind: "static", owner: member.owner, path: member.decl.name.name, stable: true } : undefined)
+          : (this.dynamicThis === 0 && (isFinal || isConstView(self)) ? { kind: "this", path: member.decl.name.name, stable: isFinal } : undefined);
+        if (target) {
+          const seen = scope.pathType(target);
+          if (seen.blocked) this.narrowingBlocked.set(e, seen.blocked);
+          if (seen.type) return seen.type;
+        }
+      }
+      return result;
     }
-    if (imported) return this.staticImportRef(e, imported);
+    if (imported) {
+      const result = this.staticImportRef(e, imported);
+      if (!this.writing && imported.length === 1 && imported[0]!.member.kind === "field") {
+        const m = imported[0]!.member;
+        const isFinal = m.decl.decl === "final" || m.decl.decl === "const";
+        if (isFinal) {
+          const seen = scope.pathType({ kind: "static", owner: m.owner, path: m.decl.name.name, stable: true });
+          if (seen.blocked) this.narrowingBlocked.set(e, seen.blocked);
+          if (seen.type) return seen.type;
+        }
+      }
+      return result;
+    }
     const cls = this.env.lookupClass(this.scope, name, e.span) ?? this.typedefClass(name);
     if (cls) {
       res.set(e, { kind: "class", info: cls });
@@ -5123,6 +5255,14 @@ class BodyChecker {
       return this.chainLink(e, this.memberOn(e, base.inner));
     }
     const r = this.memberOn(e, base);
+    if (!e.optional && !chained && !this.writing) {
+      const target = this.narrowPath(e, scope, base);
+      if (target) {
+        const seen = scope.pathType(target);
+        if (seen.blocked) this.narrowingBlocked.set(e, seen.blocked);
+        if (seen.type) return seen.type;
+      }
+    }
     return chained ? this.chainLink(e, r) : r;
   }
 
@@ -5178,15 +5318,21 @@ class BodyChecker {
   }
 
   /**
-   * `obj[i]` on a class that declares `operator[]` (a native class: `files[0]` of a `FileList`). The
-   * JavaScript object is indexed as it is; the operator only gives the type. Through a `const` view the
-   * element is `const` too, as an array's is. Writing isn't declared (X0374).
+   * `obj[i]` on a class or interface that declares `operator[]`. On a native class (`files[0]` of a
+   * `FileList`) the JavaScript object is indexed as it is; on a user class it calls `obj['operator[]'](i)`.
+   * Through a `const` view the element is `const` too (and a user `operator[]` must be `const`).
+   * Writing isn't declared (X0374).
    */
   private indexOperator(e: A.Expr & { kind: "Index" }, obj: Type & { kind: "class" }, idx: Type, writing: boolean): Type | undefined {
     const m = findMember(obj.info, "operator[]");
     if (!m || m.kind !== "method" || m.isStatic) return undefined;
     this.env.usedMembers.add(m);
     this.env.checkAccess(m.decl, m.owner, this.info, e.span);
+    const native = isNative(m.owner);
+    if (isConstView(obj) && (!native || CONST_MARKED.has(m.owner.qname))) {
+      const receiver = e.object.kind === "This" ? ({ kind: "Member", object: e.object, name: { name: "operator[]", span: e.span }, optional: false, span: e.span } as A.Expr) : e.object;
+      this.constViewUse(receiver, obj, m, e.span);
+    }
     const sig = this.seenThrough(obj, m) as MethodType;
     const param = sig.params[0];
     if (param && !assignable(idx, param.type)) {
@@ -5197,6 +5343,13 @@ class BodyChecker {
       this.diags.error("X0374", `cannot assign to an index of \`${typeToString(obj)}\``, e.span, "read-only index")
         .note(`\`${m.owner.decl.name.name}\` declares reading \`[…]\` (\`operator[]\`), not writing it`);
       return T.error;
+    }
+    if (!native) {
+      this.env.result.operatorCalls.add(e);
+      if (isConstexpr(m)) {
+        const f = this.constValue(e);
+        if (f.ok && isPrimitive(f.value)) this.env.result.inlineValues.set(e, f.value);
+      }
     }
     return isConstView(obj) ? constOf(sig.ret) : sig.ret;
   }
@@ -5443,9 +5596,34 @@ class BodyChecker {
     return m.type;
   }
 
+  private resolveCallTypeArgs(nodes: A.TypeNode[], allowVoid = false): Type[] {
+    return nodes.map((n) => this.resolveT(n, this.scope, allowVoid));
+  }
+
+  private typeArgsSpan(nodes: A.TypeNode[]): Span {
+    return cover(nodes[0]!.span, nodes[nodes.length - 1]!.span);
+  }
+
+  private allowsVoidTypeArg(decl?: A.Method): boolean {
+    return !!decl && !!this.env.promiseClass?.decl.members.includes(decl);
+  }
+
+  private calleeLabel(callee: A.Expr): string {
+    if (callee.kind === "Member") return callee.name.name;
+    if (callee.kind === "Ident") return callee.name;
+    if (callee.kind === "Super") return "super";
+    return "function";
+  }
+
   private call(e: A.Expr & { kind: "Call" }, scope: Scope): Type {
     const expected = this.takeExpected();
-    if (e.callee.kind === "Super") return this.superCallExpr(e, scope);
+    if (e.callee.kind === "Super") {
+      if (e.typeArgs?.length) {
+        this.resolveCallTypeArgs(e.typeArgs);
+        this.diags.error("X0423", "`super` doesn't take type arguments", this.typeArgsSpan(e.typeArgs));
+      }
+      return this.superCallExpr(e, scope);
+    }
     const savedCallee = this.calledCallee;
     this.calledCallee = e.callee;
     let callee = this.expr(e.callee, scope);
@@ -5471,6 +5649,10 @@ class BodyChecker {
     }
 
     if (res?.kind === "builtin") {
+      if (e.typeArgs?.length) {
+        this.resolveCallTypeArgs(e.typeArgs);
+        this.diags.error("X0423", `\`${res.name}\` doesn't take type arguments`, this.typeArgsSpan(e.typeArgs));
+      }
       if (res.name === "trace") {
         for (const a of e.args) this.elementExpr(a, scope);
         return T.void;
@@ -5486,18 +5668,44 @@ class BodyChecker {
 
     switch (callee.kind) {
       case "method": {
+        const explicitNodes = e.typeArgs;
+        let explicitTypes: Type[] | undefined;
         let chosen = { type: callee, decl: this.calleeDecl(e.callee) };
         const overloads = this.calleeOverloads.get(e.callee);
         if (overloads) {
           this.calleeOverloads.delete(e.callee);
-          const name = e.callee.kind === "Member" ? e.callee.name.name : e.callee.kind === "Ident" ? e.callee.name : "function";
-          const pick = this.pickOverload(overloads, e.args, scope, e.callee.span, name);
+          const name = this.calleeLabel(e.callee);
+          if (explicitNodes?.length) {
+            explicitTypes = this.resolveCallTypeArgs(explicitNodes, overloads.some((o) => this.allowsVoidTypeArg(o.decl)));
+          }
+          const pick = this.pickOverload(overloads, e.args, scope, e.callee.span, name, explicitTypes, explicitNodes);
           this.env.result.overloadPicks.set(e.callee, { all: overloads });
           if (!pick) return overloads[0]!.type.ret;
           chosen = pick;
         }
         const target = chosen.type;
-        const sig = target.typeParams?.length ? this.instantiate(target, target.typeParams, e.args, scope, e.callee.span, expected && [target.ret, expected]).sig : target;
+        let sig: MethodType;
+        if (explicitNodes?.length) {
+          explicitTypes ??= this.resolveCallTypeArgs(explicitNodes, this.allowsVoidTypeArg(chosen.decl));
+          const vars = target.typeParams ?? [];
+          const at = this.typeArgsSpan(explicitNodes);
+          const name = this.calleeLabel(e.callee);
+          if (vars.length === 0) {
+            this.diags.error("X0423", `\`${name}\` doesn't take type arguments`, at);
+            sig = target;
+          } else if (explicitTypes.length !== vars.length) {
+            this.diags.error("X0422", `\`${name}\` needs ${vars.length} type argument${vars.length === 1 ? "" : "s"}`, at, `${explicitTypes.length} given`)
+              .help(`for example \`${name}<${Array(vars.length).fill("Int").join(", ")}>\``);
+            const bindings = bind(vars, vars.map((_, i) => explicitTypes![i] ?? T.any));
+            sig = { kind: "method", params: target.params.map((p) => ({ ...p, type: subst(p.type, bindings) })), ret: subst(target.ret, bindings) };
+          } else {
+            this.env.checkTypeArgs(vars, explicitTypes, e.callee.span, explicitNodes);
+            const bindings = bind(vars, explicitTypes);
+            sig = { kind: "method", params: target.params.map((p) => ({ ...p, type: subst(p.type, bindings) })), ret: subst(target.ret, bindings) };
+          }
+        } else {
+          sig = target.typeParams?.length ? this.instantiate(target, target.typeParams, e.args, scope, e.callee.span, expected && [target.ret, expected]).sig : target;
+        }
         this.checkArgs(e, sig, chosen.decl, scope);
         // Before folding: a native `constexpr` call runs the overload chosen here.
         if (overloads && chosen.decl) this.env.result.overloadPicks.set(e.callee, { all: overloads, chosen: { decl: chosen.decl, type: sig } });
@@ -5524,15 +5732,24 @@ class BodyChecker {
       }
       case "any":
       case "error":
+        if (e.typeArgs?.length) this.resolveCallTypeArgs(e.typeArgs);
         for (const a of e.args) this.elementExpr(a, scope);
         return callee.kind === "error" ? T.error : T.any;
       case "builtin":
         if (callee.name === "Function") {
+          if (e.typeArgs?.length) {
+            this.resolveCallTypeArgs(e.typeArgs);
+            this.diags.error("X0423", "`Function` doesn't take type arguments", this.typeArgsSpan(e.typeArgs));
+          }
           for (const a of e.args) this.elementExpr(a, scope);
           return T.any;
         }
         break;
       case "classRef":
+        if (e.typeArgs?.length) {
+          this.resolveCallTypeArgs(e.typeArgs);
+          this.diags.error("X0423", `\`${callee.info.decl.name.name}\` doesn't take type arguments`, this.typeArgsSpan(e.typeArgs));
+        }
         if (callee.info.qname === "xenon.Symbol") {
           if (e.args.length > 1 || e.args[0]?.kind === "Spread") {
             this.diags.error("X0601", "`Symbol()` takes at most one description argument", e.span);
@@ -5546,6 +5763,7 @@ class BodyChecker {
         for (const a of e.args) this.elementExpr(a, scope);
         return { kind: "class", info: callee.info };
     }
+    if (e.typeArgs?.length) this.resolveCallTypeArgs(e.typeArgs);
     this.diags.error("X0602", `\`${typeToString(callee)}\` is not callable`, e.callee.span);
     for (const a of e.args) this.elementExpr(a, scope);
     return T.error;
@@ -5685,9 +5903,9 @@ class BodyChecker {
     const at = typeNode?.span ?? init.span;
     if (kind === "none") {
       const d = this.diags.error("X0802", `\`${typeToString(type)}\` can't be used with \`using\``, at, "not disposable");
-      if (type.kind === "class") d.help(`let \`${type.info.decl.name.name}\` implement \`IDisposable\`: a \`dispose()\` method that \`using\` calls`);
+      if (type.kind === "class") d.help(`let \`${type.info.decl.name.name}\` implement \`Disposable\`: a \`dispose()\` method that \`using\` calls`);
     } else if (kind === "async" && !isAwait) {
-      this.diags.error("X0807", `\`${typeToString(type)}\` has an async \`dispose()\` (\`IAsyncDisposable\`) and needs \`await using\``, at)
+      this.diags.error("X0807", `\`${typeToString(type)}\` has an async \`dispose()\` (\`AsyncDisposable\`) and needs \`await using\``, at)
         .help("add `await`", [{ span: span(stmt.file, stmt.start, stmt.start), text: "await " }]);
     }
     if (isAwait && !this.method?.async) {
@@ -5913,6 +6131,7 @@ class BodyChecker {
       const inner = new Scope(scope, assignmentWrites(f.body));
       inner.boundaryAt = f.span.start;
       inner.boundaryKind = "function";
+      if (!f.arrow) inner.dynamicThisBoundary = true;
       if (f.name && !this.fnSigs.has(f)) inner.declare(f.name.name, { type: sig, kind: "const", nameSpan: f.name.span }); // named function expression
       f.params.forEach((p, i) => {
         const pt = sig.params[i]!.type;
@@ -6169,8 +6388,44 @@ class BodyChecker {
    * once here (and remembered for `checkArgs`); literals and functions fit any compatible
    * parameter. Reports X0604 and returns undefined when nothing fits.
    */
-  private pickOverload(cands: { decl: A.Method; type: MethodType }[], args: A.Expr[], scope: Scope, at: Span, name: string): { decl: A.Method; type: MethodType } | undefined {
+  private pickOverload(
+    cands: { decl: A.Method; type: MethodType }[],
+    args: A.Expr[],
+    scope: Scope,
+    at: Span,
+    name: string,
+    explicitTypes?: Type[],
+    explicitNodes?: A.TypeNode[],
+  ): { decl: A.Method; type: MethodType } | undefined {
     if (cands.length === 1) return cands[0];
+    let pool = cands;
+    let substMap: Map<{ decl: A.Method; type: MethodType }, MethodType> | undefined;
+    if (explicitTypes?.length) {
+      const generic = cands.filter((c) => (c.type.typeParams?.length ?? 0) > 0);
+      if (generic.length > 0) {
+        const matching = generic.filter((c) => c.type.typeParams!.length === explicitTypes.length);
+        if (matching.length === 0) {
+          const counts = new Set(generic.map((c) => c.type.typeParams!.length));
+          const span = explicitNodes?.length ? this.typeArgsSpan(explicitNodes) : at;
+          if (counts.size === 1) {
+            const want = [...counts][0]!;
+            this.diags.error("X0422", `\`${name}\` needs ${want} type argument${want === 1 ? "" : "s"}`, span, `${explicitTypes.length} given`)
+              .help(`for example \`${name}<${Array(want).fill("Int").join(", ")}>\``);
+          } else {
+            const d = this.diags.error("X0604", `no overload of \`${name}\` takes ${explicitTypes.length} type arguments`, span, "no matching overload");
+            for (const c of cands) d.note(`\`${name}${signatureText(c.decl)}\``);
+          }
+          for (const a of args) this.elementExpr(a, scope);
+          return undefined;
+        }
+        pool = matching;
+        substMap = new Map(matching.map((c) => {
+          const m = bind(c.type.typeParams!, explicitTypes);
+          return [c, { kind: "method" as const, params: c.type.params.map((p) => ({ ...p, type: subst(p.type, m) })), ret: subst(c.type.ret, m) }];
+        }));
+      }
+    }
+    const sigOf = (c: { decl: A.Method; type: MethodType }): MethodType => substMap?.get(c) ?? c.type;
     const literal = (a: A.Expr) => a.kind === "Function" || a.kind === "Array" || a.kind === "Object" || a.kind === "Spread";
     const types = args.map((a) => {
       if (literal(a)) return undefined;
@@ -6180,8 +6435,8 @@ class BodyChecker {
     });
     // `strict`: object literals must fit a shape structurally (see `objectMayFit`). When none
     // does, the first overload taking a shape is chosen, and checking reports what's wrong with it.
-    const matches = (c: { type: MethodType }, strict: boolean): boolean => {
-      const sig = c.type;
+    const matches = (c: { decl: A.Method; type: MethodType }, strict: boolean): boolean => {
+      const sig = sigOf(c);
       const erase = (t: Type) => (sig.typeParams?.length ? eraseParams(t, sig.typeParams) : t);
       const rest = sig.params.find((p) => p.rest);
       const required = requiredParams(sig.params);
@@ -6217,9 +6472,9 @@ class BodyChecker {
         return c.ok && valueFits(c.value, pt);
       });
     };
-    let fitting = cands.filter((c) => matches(c, true));
-    if (fitting.length === 0) fitting = cands.filter((c) => matches(c, false));
-    const found = fitting.length > 1 ? this.byCallbackResults(fitting, args, scope) : fitting[0];
+    let fitting = pool.filter((c) => matches(c, true));
+    if (fitting.length === 0) fitting = pool.filter((c) => matches(c, false));
+    const found = fitting.length > 1 ? this.byCallbackResults(fitting, args, scope, sigOf) : fitting[0];
     if (found) return found;
     const given = args.map((a, i) => (types[i] ? typeToString(types[i]!) : a.kind === "Function" ? "function" : a.kind === "Array" ? "array literal" : a.kind === "Object" ? "object literal" : "…"));
     const d = this.diags.error("X0604", `no overload of \`${name}\` accepts (${given.join(", ")})`, at, "no matching overload");
@@ -6266,12 +6521,18 @@ class BodyChecker {
    * `then(f:(value:T) -> U)`). Each function literal is tried with the overload's parameter type
    * as its context; the trial's diagnostics are discarded (the chosen overload checks it for real).
    */
-  private byCallbackResults(cands: { decl: A.Method; type: MethodType }[], args: A.Expr[], scope: Scope): { decl: A.Method; type: MethodType } | undefined {
+  private byCallbackResults(
+    cands: { decl: A.Method; type: MethodType }[],
+    args: A.Expr[],
+    scope: Scope,
+    sigOf: (c: { decl: A.Method; type: MethodType }) => MethodType = (c) => c.type,
+  ): { decl: A.Method; type: MethodType } | undefined {
     if (!args.some((a) => a.kind === "Function")) return cands[0];
-    const fits = (c: { type: MethodType }) => args.every((a, i) => {
-      const p = c.type.params[i];
+    const fits = (c: { decl: A.Method; type: MethodType }) => args.every((a, i) => {
+      const sig = sigOf(c);
+      const p = sig.params[i];
       if (a.kind !== "Function" || !p || p.rest || p.type.kind !== "method") return true;
-      const set = new Set(c.type.typeParams ?? []);
+      const set = new Set(sig.typeParams ?? []);
       const context = (set.size ? eraseParams(p.type, [...set]) : p.type) as MethodType;
       const { result, failed } = this.diags.speculate(() => this.fnExpr(a, scope, context));
       if (failed) return false;
@@ -6716,6 +6977,30 @@ class BodyChecker {
     return t;
   }
 
+  /** `n in 0..10` / `n in 0..=10` / `n in 0..`: numeric range membership (`n >= 0 && n < 10`). */
+  private inRange(e: A.Expr & { kind: "InRange" }, scope: Scope): Type {
+    const checkNum = (expr: A.Expr, what: string) => {
+      let t = this.valueExpr(expr, scope);
+      if (t.kind === "error") return;
+      t = this.mayBeNull(expr, t);
+      if (!isDynamic(t) && !isNumeric(t)) {
+        this.diags.error("X0315", `${what} must be a number`, expr.span, `found \`${typeToString(t)}\``);
+      }
+    };
+    checkNum(e.value, "range membership value");
+    checkNum(e.start, "range start");
+    if (e.end) {
+      checkNum(e.end, "range end");
+      const a = this.constValue(e.start);
+      const b = this.constValue(e.end);
+      if (a.ok && b.ok && typeof a.value === "number" && typeof b.value === "number" && (e.inclusive ? a.value > b.value : a.value >= b.value)) {
+        this.diags.warning("X0331", `range \`${a.value}${e.inclusive ? "..=" : ".."}${b.value}\` is empty`, cover(e.start.span, e.end.span))
+          .note("ranges only go upwards, so this check is always false");
+      }
+    }
+    return T.Boolean;
+  }
+
   private binary(e: A.Expr & { kind: "Binary" }, scope: Scope): Type {
     if (["==", "!=", "===", "!=="].includes(e.op)) return this.equality(e, scope);
     const l = this.valueExpr(e.left, scope);
@@ -6865,10 +7150,13 @@ class BodyChecker {
       } else types.push(this.valueExpr(side, scope));
     }
     const [l, r] = types as [Type, Type];
-    // `a == b` with `operator==` on `a`'s class (`!=` negates it); `== null` stays a null check.
+    // `a == b` with `operator==` on `a`'s class; `a != b` uses `operator!=` if declared, else negates `operator==`. `== null` stays a null check.
     if (e.left.kind !== "Null" && e.right.kind !== "Null" && r.kind !== "null") {
       const left = nonNull(l);
-      if (left.kind === "class" && this.operatorCall(e, "==", left, nonNull(r), e.left, e.right, e.opSpan)) return T.Boolean;
+      if (left.kind === "class") {
+        if ((e.op === "!=" || e.op === "!==") && this.operatorCall(e, "!=", left, nonNull(r), e.left, e.right, e.opSpan)) return T.Boolean;
+        if (this.operatorCall(e, "==", left, nonNull(r), e.left, e.right, e.opSpan)) return T.Boolean;
+      }
     }
     // Null safety: `s == null` on a `String` is a (defensive) check that can't succeed: a warning.
     if (nullSafety.on && (l.kind === "null") !== (r.kind === "null") && !comparable(l, r)) {
@@ -7049,37 +7337,137 @@ class BodyChecker {
   /**
    * After `x = value` / `x ??= 0`: a nullable or union local is narrowed to what the value can be
    * (a non-null value: non-null; a `String` into an `int | String`: `String`); anything else ends
-   * its narrowing.
+   * its narrowing (and any path narrowing rooted at it). Assigning a field on `this` or a class
+   * (e.g. a `final` in a constructor or static block) also drops narrowing on paths through it.
    */
   private assigned(target: A.Expr, value: Type | undefined, scope: Scope) {
-    if (target.kind !== "Ident") return;
-    const local = scope.get(target.name);
-    if (!local) return;
-    // A new value ends what checks proved about the old one (`a is Dog`, `x != null`).
-    scope.unnarrow(local);
-    if (local.type.kind !== "nullable" && local.type.kind !== "union") return;
-    if (!value || isDynamic(value) || value.kind === "nullable" || value.kind === "null") return;
-    const kept = membersOf(local.type).filter((m) => membersOf(value).some((v) => assignable(v, m)));
-    scope.narrow({ local, type: kept.length > 0 ? unionOf(kept) : nonNull(local.type) });
+    if (target.kind === "Ident") {
+      const local = scope.get(target.name);
+      if (local) {
+        // A new value ends what checks proved about the old one (`a is Dog`, `x != null`).
+        scope.unnarrow(local);
+        if (local.type.kind !== "nullable" && local.type.kind !== "union") return;
+        if (!value || isDynamic(value) || value.kind === "nullable" || value.kind === "null") return;
+        const kept = membersOf(local.type).filter((m) => membersOf(value).some((v) => assignable(v, m)));
+        scope.narrow({ target: { kind: "local", local, stable: true }, type: kept.length > 0 ? unionOf(kept) : nonNull(local.type) });
+        return;
+      }
+      const res = this.env.result.resolutions.get(target);
+      if (res?.kind === "member") {
+        if (res.isStatic) scope.unnarrowStatic(res.owner, target.name);
+        else if (this.dynamicThis === 0) scope.unnarrowThis(target.name);
+      }
+      return;
+    }
+    if (target.kind === "Member" && !target.optional) {
+      if (target.object.kind === "This" && this.dynamicThis === 0) {
+        scope.unnarrowThis(target.name.name);
+        return;
+      }
+      const objType = this.env.result.exprTypes.get(target.object);
+      if (objType?.kind === "classRef") {
+        const m = findMember(objType.info, target.name.name);
+        if (m?.isStatic) scope.unnarrowStatic(m.owner, target.name.name);
+      }
+    }
   }
 
-  /** A local's type at this point (narrowed by checks so far). */
-  private currentType(local: Local, scope: Scope): Type {
-    return scope.typeOf(local).type;
+  /** Whether reading `name` on `objType` is safe to narrow: `final`/`const` field or shape member, or any field/member through a `const` view. */
+  private narrowStep(objType: Type, name: string): { ok: boolean; stable: boolean } {
+    if (objType.kind === "class") {
+      const m = findMember(objType.info, name);
+      if (m?.kind !== "field") return { ok: false, stable: false };
+      const isFinal = m.decl.decl === "final" || m.decl.decl === "const";
+      if (!isFinal && !isConstView(objType)) return { ok: false, stable: false };
+      return { ok: true, stable: isFinal };
+    }
+    if (objType.kind === "classRef") {
+      const m = findMember(objType.info, name);
+      if (m?.kind !== "field" || !m.isStatic) return { ok: false, stable: false };
+      const isFinal = m.decl.decl === "final" || m.decl.decl === "const";
+      return { ok: isFinal, stable: isFinal };
+    }
+    if (objType.kind === "shape") {
+      const sm = objType.members.get(name);
+      if (!sm) return { ok: false, stable: false };
+      if (!sm.readonly && !isConstView(objType)) return { ok: false, stable: false };
+      return { ok: true, stable: sm.readonly };
+    }
+    if (objType.kind === "typeParam") {
+      const bounds = [objType.param.constraint, ...(objType.param.extraBounds ?? [])];
+      for (const b of bounds) {
+        if (!b) continue;
+        const step = this.narrowStep(isConstView(objType) ? constOf(b) : b, name);
+        if (step.ok) return step;
+      }
+    }
+    return { ok: false, stable: false };
   }
 
   /**
-   * What a condition proves about locals when true / false: `x != null` (non-null), `x is T` and
-   * `x == 'utf8'` (union members), through `!`, `&&` and `||`.
+   * Resolves an expression to a narrowable target: a local, a `final`/`const` field chain on
+   * `this` or a class, or a member chain off a local whose steps are `final`/`const` or read
+   * through a `const` view.
+   */
+  private narrowPath(e: A.Expr, scope: Scope, knownObjType?: Type): NarrowTarget | undefined {
+    if (e.kind === "Ident") {
+      const local = scope.get(e.name);
+      if (local) return { kind: "local", local, stable: true };
+      const res = this.env.result.resolutions.get(e);
+      if (res?.kind === "member") {
+        const member = findMember(res.owner, e.name);
+        if (member?.kind !== "field") return undefined;
+        const isFinal = member.decl.decl === "final" || member.decl.decl === "const";
+        if (res.isStatic) {
+          return isFinal ? { kind: "static", owner: member.owner, path: member.decl.name.name, stable: true } : undefined;
+        }
+        if (this.dynamicThis > 0) return undefined;
+        if (!isFinal && !isConstView(this.thisType)) return undefined;
+        return { kind: "this", path: member.decl.name.name, stable: isFinal };
+      }
+      return undefined;
+    }
+    if (e.kind === "Member" && !e.optional) {
+      const objType = knownObjType ?? this.env.result.exprTypes.get(e.object);
+      if (!objType) return undefined;
+      const step = this.narrowStep(objType, e.name.name);
+      if (!step.ok) return undefined;
+      if (e.object.kind === "This") {
+        if (this.dynamicThis > 0) return undefined;
+        return { kind: "this", path: e.name.name, stable: step.stable };
+      }
+      if (objType.kind === "classRef") {
+        const m = findMember(objType.info, e.name.name);
+        return m ? { kind: "static", owner: m.owner, path: e.name.name, stable: step.stable } : undefined;
+      }
+      const parent = this.narrowPath(e.object, scope);
+      if (!parent) return undefined;
+      const path = parent.path ? `${parent.path}.${e.name.name}` : e.name.name;
+      return { ...parent, path, stable: parent.stable && step.stable };
+    }
+    return undefined;
+  }
+
+  /** A narrowable expression together with its current (possibly already narrowed) type. */
+  private narrowTarget(e: A.Expr, scope: Scope): { target: NarrowTarget; type: Type } | undefined {
+    const target = this.narrowPath(e, scope);
+    if (!target) return undefined;
+    const type = scope.pathType(target).type ?? this.env.result.exprTypes.get(e);
+    return type ? { target, type } : undefined;
+  }
+
+  /**
+   * What a condition proves about locals and immutable/`const` paths when true / false:
+   * `x != null` (non-null), `x is T` and `x == 'utf8'` (union members), through `!`, `&&` and `||`.
    */
   private facts(e: A.Expr, scope: Scope): Facts {
     switch (e.kind) {
       case "TypeOp": {
-        if (e.op !== "is" || e.expr.kind !== "Ident") return NO_FACTS;
-        const local = scope.get(e.expr.name);
+        if (e.op !== "is") return NO_FACTS;
+        const nt = this.narrowTarget(e.expr, scope);
         const target = this.env.result.typeNodeTypes.get(e.type);
-        if (!local || !target || isDynamic(target)) return NO_FACTS;
-        const cur = this.currentType(local, scope);
+        if (!nt || !target || isDynamic(target)) return NO_FACTS;
+        const cur = nt.type;
         if (nonNull(cur).kind !== "union") {
           // `a is Dog` on an `Animal` (or a `*`, an `Object`, a `Dog?`): a `Dog` when true. Only towards
           // a narrower type: `a is IPet` on an `Animal` would lose `Animal`'s members (no intersections).
@@ -7090,7 +7478,7 @@ class BodyChecker {
           const generic = target.kind === "class" && target.info.typeParams.length > 0 && !open;
           if (!narrower || generic || (!open && sameType(target, cur))) return NO_FACTS;
           // A `const` view stays one when narrowed (`a is Dog` on a `const Animal`: a `const Dog`).
-          return { whenTrue: [{ local, type: isConstView(base) ? constOf(target) : target }], whenFalse: [] };
+          return { whenTrue: [{ target: nt.target, type: isConstView(base) ? constOf(target) : target }], whenFalse: [] };
         }
         // `x is String` on an `int | String`: `String` when true, `int` (and `null`) when false.
         const members = membersOf(cur);
@@ -7098,48 +7486,48 @@ class BodyChecker {
         const no = members.filter((m) => !assignable(m, target));
         const otherwise = no.length > 0 ? unionOf(no) : undefined;
         return {
-          whenTrue: yes.length > 0 ? [{ local, type: unionOf(yes) }] : [],
-          whenFalse: otherwise ? [{ local, type: cur.kind === "nullable" ? nullableOf(otherwise) : otherwise }] : [],
+          whenTrue: yes.length > 0 ? [{ target: nt.target, type: unionOf(yes) }] : [],
+          whenFalse: otherwise ? [{ target: nt.target, type: cur.kind === "nullable" ? nullableOf(otherwise) : otherwise }] : [],
         };
       }
       case "Binary": {
         if (["==", "!=", "===", "!=="].includes(e.op)) {
           const negated = e.op.startsWith("!");
-          const optionalReceiver = (side: A.Expr): A.Expr & { kind: "Ident" } | undefined =>
-            side.kind === "Member" && side.optional && side.object.kind === "Ident" ? side.object : undefined;
+          const optionalReceiver = (side: A.Expr): A.Expr | undefined =>
+            side.kind === "Member" && side.optional ? side.object : undefined;
           const receiver = optionalReceiver(e.left) ?? optionalReceiver(e.right);
           const compared = receiver === (e.left.kind === "Member" ? e.left.object : undefined) ? e.right : e.left;
           const comparedType = this.env.result.exprTypes.get(compared);
           if (receiver && comparedType && !isNullable(comparedType) && !isDynamic(comparedType)) {
-            const local = scope.get(receiver.name);
-            const cur = local && this.currentType(local, scope);
-            if (local && cur?.kind === "nullable") {
-              const fact = { local, type: nonNull(cur) };
+            const nt = this.narrowTarget(receiver, scope);
+            if (nt && nt.type.kind === "nullable") {
+              const fact: Fact = { target: nt.target, type: nonNull(nt.type) };
               return negated ? { whenTrue: [], whenFalse: [fact] } : { whenTrue: [fact], whenFalse: [] };
             }
           }
           const side = e.right.kind === "Null" ? e.left : e.left.kind === "Null" ? e.right : undefined;
-          const local = side?.kind === "Ident" ? scope.get(side.name) : undefined;
-          if (local) {
-            const cur = this.currentType(local, scope);
-            if (cur.kind !== "nullable") return NO_FACTS;
-            const fact = { local, type: nonNull(cur) };
+          const nullTarget = side ? this.narrowTarget(side, scope) : undefined;
+          if (nullTarget) {
+            if (nullTarget.type.kind !== "nullable") return NO_FACTS;
+            const fact: Fact = { target: nullTarget.target, type: nonNull(nullTarget.type) };
             return negated ? { whenTrue: [fact], whenFalse: [] } : { whenTrue: [], whenFalse: [fact] };
           }
           // `mode == 'utf8'` on a `'utf8' | 'ascii'`: `'utf8'` when true, `'ascii'` when false.
-          const [ident, other] = e.left.kind === "Ident" ? [e.left, e.right] : e.right.kind === "Ident" ? [e.right, e.left] : [];
-          const lit = ident && scope.get(ident.name);
-          if (!lit || !other) return NO_FACTS;
-          const cur = this.currentType(lit, scope);
-          const c = this.constValue(other);
-          if (!c.ok || nonNull(cur).kind !== "union" || !(typeof c.value === "string" || typeof c.value === "number" || typeof c.value === "boolean")) return NO_FACTS;
-          const members = membersOf(cur);
-          const equal = members.filter((m) => literalOf(m) === c.value);
-          if (equal.length === 0) return NO_FACTS;
-          const rest = members.filter((m) => !equal.includes(m));
-          const isIt: Fact = { local: lit, type: equal[0]! };
-          const isNot: Fact[] = rest.length > 0 ? [{ local: lit, type: cur.kind === "nullable" ? nullableOf(unionOf(rest)) : unionOf(rest) }] : [];
-          return negated ? { whenTrue: isNot, whenFalse: [isIt] } : { whenTrue: [isIt], whenFalse: isNot };
+          const tryLit = (lhs: A.Expr, rhs: A.Expr): Facts | undefined => {
+            const lit = this.narrowTarget(lhs, scope);
+            if (!lit) return undefined;
+            const cur = lit.type;
+            const c = this.constValue(rhs);
+            if (!c.ok || nonNull(cur).kind !== "union" || !(typeof c.value === "string" || typeof c.value === "number" || typeof c.value === "boolean")) return undefined;
+            const members = membersOf(cur);
+            const equal = members.filter((m) => literalOf(m) === c.value);
+            if (equal.length === 0) return undefined;
+            const rest = members.filter((m) => !equal.includes(m));
+            const isIt: Fact = { target: lit.target, type: equal[0]! };
+            const isNot: Fact[] = rest.length > 0 ? [{ target: lit.target, type: cur.kind === "nullable" ? nullableOf(unionOf(rest)) : unionOf(rest) }] : [];
+            return negated ? { whenTrue: isNot, whenFalse: [isIt] } : { whenTrue: [isIt], whenFalse: isNot };
+          };
+          return tryLit(e.left, e.right) ?? tryLit(e.right, e.left) ?? NO_FACTS;
         }
         if (e.op === "&&") {
           const l = this.facts(e.left, scope);

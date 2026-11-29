@@ -58,13 +58,13 @@ true true
   values typed `*`. An interface can't be instantiated, and can't declare fields, typedefs or
   static members.
 
-### Value equality: `IEquatable<T>`
+### Value equality: `Equatable<T>`
 
-`==` compares objects by reference. The built-in `IEquatable<T>` interface gives a class a value
+`==` compares objects by reference. The built-in `Equatable<T>` interface gives a class a value
 comparison that generic code can rely on:
 
 ```actionscript check
-class Money implements IEquatable<Money> {
+class Money implements Equatable<Money> {
   public final cents:Int
   public final currency:String
   public function Money(cents:Int, currency:String) { this.cents = cents; this.currency = currency }
@@ -78,7 +78,7 @@ public class Main {
     trace(a == b, a.equals(b), Main.indexOf([new Money(5, 'EUR'), b], a))
   }
 
-  public static function indexOf<T extends IEquatable<T>>(items:Array<T>, x:T):Int {
+  public static function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):Int {
     for (var i of 0..items.length) if (items[i].equals(x)) return i
     return -1
   }
@@ -93,13 +93,13 @@ JavaScript's `Map`, `Set`, and `Array.includes` still compare objects by identit
 `equals`. To make `==` itself compare values, define `operator==` (see
 [chapter 5](05-classes-and-objects.md#equality-tostring-and-operator-methods)).
 
-### Ordering: `IComparable<T>`
+### Ordering: `Comparable<T>`
 
-`IComparable<T>` gives a class a natural order. `compareTo` returns a negative number when this
+`Comparable<T>` gives a class a natural order. `compareTo` returns a negative number when this
 value comes first, `0` when the two are equal in the order, and a positive number when it comes after:
 
 ```actionscript check
-class Version implements IComparable<Version> {
+class Version implements Comparable<Version> {
   public final major:Int
   public final minor:Int
   public function Version(major:Int, minor:Int) { this.major = major; this.minor = minor }
@@ -114,7 +114,7 @@ public class Main {
     trace(sorted.join(' '), String(Main.max(versions)))
   }
 
-  public static function max<T extends IComparable<T>>(items:Array<T>):T? {
+  public static function max<T extends Comparable<T>>(items:Array<T>):T? {
     var best:T? = null
     for (var item of items) if (best == null || item.compareTo(best) > 0) best = item
     return best
@@ -158,8 +158,11 @@ public class Main {
 }
 ```
 
-- **Inference**: a generic method's or constructor's type arguments are inferred from the
-  arguments, from callbacks' results, and from the expected type (`var b:Box<Float> = new Box(1)`).
+- **Inference and explicit arguments**: a generic method's or constructor's type arguments are
+  inferred from the arguments, from callbacks' results, and from the expected type
+  (`var b:Box<Float> = new Box(1)`). You can also write them explicitly on a call when nothing
+  determines them or to guide inference (`Promise.reject<Int>('boom')`,
+  `Promise.withResolvers<Int>()`, `text.map<Int>((s) => s.length)`).
 - **Invariance**: a `Box<Dog>` is not a `Box<Animal>`, even though a `Dog` is an `Animal`.
   Otherwise code holding the `Box<Animal>` could store a `Cat` in it. Variance annotations relax
   this where it is safe (see [generic variance](#generic-variance)).
@@ -196,7 +199,7 @@ public class Main {
 
 The constraint applies to explicit arguments, inferred constructor and call arguments, inherited
 generic types, and defaults. Constraints may reference the declaration's other parameters, and may
-refer to the parameter itself, as in `T extends IComparable<T>` above. Classes, interfaces,
+refer to the parameter itself, as in `T extends Comparable<T>` above. Classes, interfaces,
 typedefs, methods, and local functions support constraints.
 
 ### Several bounds: `A & B`
@@ -455,11 +458,11 @@ runtime. To create instances, pass a factory function (`() -> T`) instead.
 ## Attributes
 
 Attributes attach data to classes, methods and fields, to be read at runtime (frameworks, routing,
-serialization) or by the compiler. An attribute is a class that implements `IAttribute`:
+serialization) or by the compiler. An attribute is a class that implements `Attribute`:
 
 ```actionscript check
 [Usage(AttributeTarget.Method, multiple = true)]
-class Route implements IAttribute {
+class Route implements Attribute {
   public final path:String
   public var verb:String = 'GET'
   public function Route(path:String) { this.path = path }

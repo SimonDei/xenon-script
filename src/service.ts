@@ -236,7 +236,7 @@ function classText(info: ClassInfo): string {
     d.modifiers.static ? "static" : "",
     d.modifiers.abstract ? "abstract" : "",
     d.modifiers.final ? "final" : "",
-    // Not a keyword: a class with a destructor and no `implements IDisposable` (destroyed at scope end).
+    // Not a keyword: a class with a destructor and no `implements Disposable` (destroyed at scope end).
     !d.isInterface && isScoped(info) ? "scoped" : "",
   ].filter(Boolean).join(" ");
   const prefix = modifiers ? `${modifiers} ` : "";
@@ -971,7 +971,10 @@ export class XenonProject {
       const ast = this.astOf(a, path);
       const call = ast && (nodesAt(ast, offset).findLast((n) => {
         if (n.kind !== "Call" && n.kind !== "New") return false;
-        const open = patched.indexOf("(", (n.callee as Node).span.end);
+        const afterCallee = n.kind === "Call" && (n as A.Expr & { kind: "Call" }).typeArgs?.length
+          ? (n as A.Expr & { kind: "Call" }).typeArgs!.at(-1)!.span.end
+          : (n.callee as Node).span.end;
+        const open = patched.indexOf("(", afterCallee);
         return open >= 0 && open < offset && offset < n.span.end;
       }) as (A.Expr & { kind: "Call" | "New" }) | undefined);
       if (ast && call) {
@@ -981,7 +984,8 @@ export class XenonProject {
     }
     if (!found) return undefined;
     const { a, patched, call } = found;
-    const open = patched.indexOf("(", call.callee.span.end);
+    const afterCallee = call.kind === "Call" && call.typeArgs?.length ? call.typeArgs.at(-1)!.span.end : call.callee.span.end;
+    const open = patched.indexOf("(", afterCallee);
     const active = commasBefore(patched, open + 1, offset);
     const signatures = this.signaturesOf(a, call);
     if (signatures.length === 0) return this.tsSignatureHelp(a, path, call, active);

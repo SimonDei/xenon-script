@@ -1,10 +1,10 @@
-class Res implements IDisposable {
+class Res implements Disposable {
   public function dispose():void {}
   public function Res() {}
   public function use():void {}
 }
 
-class AsyncRes implements IAsyncDisposable {
+class AsyncRes implements AsyncDisposable {
   public async function dispose():Promise<void> {}
   public function AsyncRes() {}
 }

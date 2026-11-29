@@ -1,6 +1,6 @@
 /**
  * Scoped classes (PLAN.md A6, "Scoped destructors"): a class with a destructor that doesn't opt into
- * manual disposal (`implements IDisposable`) is destroyed when the scope owning it ends. JavaScript
+ * manual disposal (`implements Disposable`) is destroyed when the scope owning it ends. JavaScript
  * can't tell when the last reference to an object is gone, so ownership is decided here, at compile
  * time, and made safe by never letting a scoped value outlive its scope:
  *
@@ -120,7 +120,7 @@ class ScopedChecker {
   }
 
   private keepHelp(d: DiagnosticBuilder, cls: ClassInfo) {
-    d.help(`to keep \`${cls.decl.name.name}\` values beyond a scope, give it no destructor and implement \`IDisposable\` instead: its own \`dispose()\`, called by \`using\` or by hand`);
+    d.help(`to keep \`${cls.decl.name.name}\` values beyond a scope, give it no destructor and implement \`Disposable\` instead: its own \`dispose()\`, called by \`using\` or by hand`);
   }
 
   private covered(at: Span): boolean {
@@ -612,6 +612,11 @@ class ScopedChecker {
         }
         this.visit(e.left, "use");
         return this.visit(e.right, "use");
+      case "InRange":
+        this.visit(e.value, "use");
+        this.visit(e.start, "use");
+        if (e.end) this.visit(e.end, "use");
+        return;
       case "Conditional":
         this.visit(e.cond, "use");
         this.visit(e.then, arms);

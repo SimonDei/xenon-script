@@ -17,12 +17,12 @@ package {
 
 class Plain {}
 
-class Res implements IDisposable {
+class Res implements Disposable {
   public function touch():void {}
   public function dispose():void {}
 }
 
-class Sock implements IAsyncDisposable {
+class Sock implements AsyncDisposable {
   public async function dispose():Promise<void> {}
 }
 
@@ -39,7 +39,7 @@ class SyncChild extends AsyncBase {
   public function ~SyncChild() {}
 }
 
-class Both implements IDisposable {
+class Both implements Disposable {
   public function ~Both() {}
   public function dispose():void {}
 }
@@ -48,5 +48,5 @@ class ResChild extends Res {
   public function ~ResChild() {}
 }
 
-class Missing implements IDisposable {
+class Missing implements Disposable {
 }

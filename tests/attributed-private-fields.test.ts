@@ -7,7 +7,7 @@ import { typeCheck } from "./tsemit.ts";
 
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
 
-const code = `class Tag implements IAttribute { public function Tag() {} }
+const code = `class Tag implements Attribute { public function Tag() {} }
 
 class Box {
   [Tag] private var marked:Int = 1

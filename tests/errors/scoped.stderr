@@ -8,7 +8,7 @@ error[X0822]: a field can't hold a scoped `Res`
    |                    --- this destructor makes `Res` scoped
    |
    = note: scoped values are destroyed when the scope owning them ends, so they can't be kept in fields
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0824]: a scoped `Res` can't be kept inside another type
   --> scoped.xn:3:26
@@ -20,7 +20,7 @@ error[X0824]: a scoped `Res` can't be kept inside another type
    |                    --- this destructor makes `Res` scoped
    |
    = note: only a variable, a parameter or a return value can hold a scoped value: they end with their scope
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0824]: a scoped `Res` can't be passed on as `Object`
   --> scoped.xn:9:20
@@ -32,7 +32,7 @@ error[X0824]: a scoped `Res` can't be passed on as `Object`
    |                    --- this destructor makes `Res` scoped
    |
    = note: only `Res` (or a scoped parent class) can hold it: anything else could keep it after its scope ended
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0824]: a scoped `Res` can't be passed on as an untyped parameter
   --> scoped.xn:11:11
@@ -44,7 +44,7 @@ error[X0824]: a scoped `Res` can't be passed on as an untyped parameter
    |                    --- this destructor makes `Res` scoped
    |
    = note: only `Res` (or a scoped parent class) can hold it: anything else could keep it after its scope ended
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0822]: a scoped `Res` can't be stored in an array
   --> scoped.xn:13:27
@@ -56,7 +56,7 @@ error[X0822]: a scoped `Res` can't be stored in an array
    |                    --- this destructor makes `Res` scoped
    |
    = note: scoped values are destroyed when the scope owning them ends, so nothing may keep them
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0822]: a scoped `Res` can't be stored in an object
   --> scoped.xn:14:24
@@ -68,7 +68,7 @@ error[X0822]: a scoped `Res` can't be stored in an object
    |                    --- this destructor makes `Res` scoped
    |
    = note: scoped values are destroyed when the scope owning them ends, so nothing may keep them
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0822]: a scoped `Res` can't be stored in a field or property
   --> scoped.xn:15:17
@@ -80,7 +80,7 @@ error[X0822]: a scoped `Res` can't be stored in a field or property
    |                    --- this destructor makes `Res` scoped
    |
    = note: scoped values are destroyed when the scope owning them ends, so nothing may keep them
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0823]: `r` is a scoped `Res` and can't be used in a closure
   --> scoped.xn:16:34
@@ -189,7 +189,7 @@ error[X0824]: an `async` function can't return a scoped `Res` yet
    |                    --- this destructor makes `Res` scoped
    |
    = note: the promise would hold the value after this function's scope ended
-help: to keep `Res` values beyond a scope, give it no destructor and implement `IDisposable` instead: its own `dispose()`, called by `using` or by hand
+help: to keep `Res` values beyond a scope, give it no destructor and implement `Disposable` instead: its own `dispose()`, called by `using` or by hand
 
 error[X0807]: `Conn` has an async destructor: only an `async` function can own one
   --> scoped.xn:45:18
@@ -240,27 +240,27 @@ help: use the value outside the closure, or pass what the closure needs instead 
 error[X0787]: `Escape` doesn't implement `dispose`
   --> scoped.xn:67:7
    |
-67 | class Escape extends Res implements IDisposable {     // X0828
+67 | class Escape extends Res implements Disposable {     // X0828
    |       ^^^^^^ missing 1 interface member
    |
   ::: <xenon prelude>/xenon/Prelude.xn:19:14
    |
 19 |     function dispose():Void
-   |              ------- required by `IDisposable`
+   |              ------- required by `Disposable`
    |
 help: add the missing members (the stubs throw `NotImplementedException`)
    |
  + |   public function dispose():Void { throw new NotImplementedException() }
 69 | }
 
-error[X0828]: `Escape` can't implement `IDisposable`: its parent `Res` is scoped
+error[X0828]: `Escape` can't implement `Disposable`: its parent `Res` is scoped
   --> scoped.xn:67:37
    |
 54 |   public function ~Res() {}
    |                    --- this destructor makes `Res` scoped
 ...
-67 | class Escape extends Res implements IDisposable {     // X0828
-   |                                     ^^^^^^^^^^^
+67 | class Escape extends Res implements Disposable {     // X0828
+   |                                     ^^^^^^^^^^
    |
    = note: a subclass of a scoped class is scoped too: a value of the parent type is destroyed when its scope ends
-help: remove `implements IDisposable`
+help: remove `implements Disposable`

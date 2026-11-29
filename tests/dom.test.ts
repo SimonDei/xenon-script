@@ -588,11 +588,16 @@ ${body}
   expect(errors("    list[0] = null")).toEqual(["X0374 read-only index"]);
 });
 
-test("operator[] can only be declared on a native class", () => {
+test("operator[] on a user class compiles to ['operator[]'](i) and runs", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {}
-  public function operator[](i:Int):Int => i
+  public function operator[](i:Int):Int => i * 10
+  public static function test():Int => new Main()[3]
 }
 ` }], { main: "Main", nullSafety: true });
-  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => [d.code, d.message])).toEqual([["X0371", "`operator[]` can only be declared on a native class"]]);
+  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => [d.code, d.message])).toEqual([]);
+  const js = result.outputs.find((o) => o.path === "Main.js")!.text;
+  expect(js).toContain("['operator[]'](3)");
+  const Main = new Function(`${js.replace(/^export /m, "").replace(/\/\/# sourceMappingURL.*$/m, "")}; return Main;`)();
+  expect(Main.test()).toBe(30);
 });

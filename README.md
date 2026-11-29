@@ -117,7 +117,7 @@ the important edge cases.
 | Packages and classes | `package com.zoo { public class Animal { … } }`; a file's package matches its folder | [`zoo`](examples/zoo) |
 | Inheritance | `extends`, `override`, `super`, `abstract`, `final`, `protected` | [`inheritance`](examples/inheritance), [`abstract`](examples/abstract) |
 | Properties | `function get color()` / `function set color(v)`; the setter may be narrower (`private set`) | [`interfaces`](examples/interfaces) |
-| Interfaces | `interface IShape { function area():Float }`, checked `implements`; `IEquatable<T>` for value equality (`a.equals(b)`) and `IComparable<T>` for an order (`a.compareTo(b)`), both usable as generic constraints | [`interfaces`](examples/interfaces) |
+| Interfaces | `interface IShape { function area():Float }`, checked `implements`; `Equatable<T>` for value equality (`a.equals(b)`) and `Comparable<T>` for an order (`a.compareTo(b)`), both usable as generic constraints | [`interfaces`](examples/interfaces) |
 | Variables | `var` (compiles to `let`), `final` and `const` (assigned once: `const`), `inline final` (pasted as its value) | [`basics`](examples/basics) |
 | Types | `Int`, `UInt`, `Short`, `Byte` (16- and 8-bit, arithmetic as `Int`, `b++`/`b += 1` wrap), `Float`, `String`, `Bool`, `Void`, `Array<T>`, `*` (untyped); the lowercase ActionScript spellings `int`, `uint`, `Boolean`, and `void` remain aliases; local variables take their value's type (`var names = ['a']` is an `Array<String>`) | [`types`](examples/types) |
 | Unions and literals | `Int \| String`, `typedef Encoding = 'utf8' \| 'ascii'`; narrowed by `is`, `==` and null checks | [`types`](examples/types) |
@@ -138,12 +138,12 @@ the important edge cases.
 | Destructuring | `var [first, , third, ...tail] = list`, `var { name, address: { city } } = user` | [`destructuring`](examples/destructuring) |
 | Array comprehensions | `[for (s of scores) if (s > 3) s * 2]`: several `for`s and `if` filters, ranges (`[for (i of 0..10 step 2) i]`), typed or destructured bindings; the element type is inferred; compiles to plain loops | |
 | Exceptions | `Exception` and its subclasses; anything JavaScript throws is normalized | [`exceptions`](examples/exceptions) |
-| Resources | destructors `function ~Connection() { … }`: destroyed when their scope ends (scoped classes), or `implements IDisposable` with a `dispose()` method for `using` / `await using` | [`destructors`](examples/destructors) |
-| Attributes | `[Route('/users', verb = 'POST')]` on classes, methods and fields (classes implementing `IAttribute`, constant arguments), read with `Attributes.of(…)`; `[Deprecated('…')]` warns at uses, `[NoDiscard]` when a result is dropped; `Class<T>` for class values | [`attributes`](examples/attributes), [`class-values`](examples/class-values) |
+| Resources | destructors `function ~Connection() { … }`: destroyed when their scope ends (scoped classes), or `implements Disposable` with a `dispose()` method for `using` / `await using` | [`destructors`](examples/destructors) |
+| Attributes | `[Route('/users', verb = 'POST')]` on classes, methods and fields (classes implementing `Attribute`, constant arguments), read with `Attributes.of(…)`; `[Deprecated('…')]` warns at uses, `[NoDiscard]` when a result is dropped; `Class<T>` for class values | [`attributes`](examples/attributes), [`class-values`](examples/class-values) |
 | `nameof` | reserved `nameof(user.email)` operator: the checked string `'email'`, where typos are errors and renaming updates the reference | |
 | Property references | `User::name` and `User::save` are typed, unbound receiver-first functions; use `PropertyReference<User, String>` for a reader, and `nameof(User::name)` for `'name'` | |
 | Iteration | JavaScript-compatible `Iterable<T>` / `Iterator<T>`, usable with `for … of` | [`enumerable`](examples/enumerable) |
-| Compile time | `inline` constants, `constexpr` functions (runtime fallback when arguments aren't constant), compile-only `consteval` functions (every call must fold), `const` methods, operator overloading (`operator+`, `-`, `*`, `/`, `==`) | [`inline`](examples/inline), [`const-methods`](examples/const-methods), [`operators`](examples/operators) |
+| Compile time | `inline` constants, `constexpr` functions (runtime fallback when arguments aren't constant), compile-only `consteval` functions (every call must fold), `const` methods, operator overloading (`operator+`, `-`, `*`, `/`, `==`, `!=`, `[]`) | [`inline`](examples/inline), [`const-methods`](examples/const-methods), [`operators`](examples/operators) |
 | Strings | `'single quotes'`, templates `$'Hi {name}'`, regex literals `~/^a+/i` | [`basics`](examples/basics) |
 
 `constexpr` may use a runtime fallback when an argument is not constant. `consteval` is stricter:

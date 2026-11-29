@@ -10,9 +10,9 @@ error[X0802]: `Plain` can't be used with `using`
 5 |       using p:Plain = new Plain()
   |               ^^^^^ not disposable
   |
-help: let `Plain` implement `IDisposable`: a `dispose()` method that `using` calls
+help: let `Plain` implement `Disposable`: a `dispose()` method that `using` calls
 
-error[X0807]: `Sock` has an async `dispose()` (`IAsyncDisposable`) and needs `await using`
+error[X0807]: `Sock` has an async `dispose()` (`AsyncDisposable`) and needs `await using`
  --> destructors.xn:6:15
   |
 6 |       using s:Sock = new Sock()
@@ -83,22 +83,22 @@ error[X0806]: `SyncChild`'s destructor must be async like its parent's
    |
    = note: the parent destructor runs right after this one
 
-error[X0808]: `Both` can't have a destructor and implement `IDisposable`
+error[X0808]: `Both` can't have a destructor and implement `Disposable`
   --> destructors.xn:43:20
    |
-42 | class Both implements IDisposable {
-   |                       ----------- `IDisposable` makes it manual
+42 | class Both implements Disposable {
+   |                       ---------- `Disposable` makes it manual
 43 |   public function ~Both() {}
    |                    ^^^^ a destructor makes the class scoped
    |
    = note: a scoped class is destroyed when its scope ends; a manual one when `dispose()` is called (by `using` or by hand). A class is one or the other
-help: move the destructor's code into `dispose()` and remove the destructor, or remove `implements IDisposable`
+help: move the destructor's code into `dispose()` and remove the destructor, or remove `implements Disposable`
 
-error[X0808]: `ResChild` can't have a destructor and implement `IDisposable`
+error[X0808]: `ResChild` can't have a destructor and implement `Disposable`
   --> destructors.xn:48:20
    |
-20 | class Res implements IDisposable {
-   |       --- `IDisposable` comes from `Res`
+20 | class Res implements Disposable {
+   |       --- `Disposable` comes from `Res`
 ...
 48 |   public function ~ResChild() {}
    |                    ^^^^^^^^ a destructor makes the class scoped
@@ -109,13 +109,13 @@ help: move the destructor's code into an override of `dispose()`
 error[X0787]: `Missing` doesn't implement `dispose`
   --> destructors.xn:51:7
    |
-51 | class Missing implements IDisposable {
+51 | class Missing implements Disposable {
    |       ^^^^^^^ missing 1 interface member
    |
   ::: <xenon prelude>/xenon/Prelude.xn:19:14
    |
 19 |     function dispose():Void
-   |              ------- required by `IDisposable`
+   |              ------- required by `Disposable`
    |
 help: add the missing members (the stubs throw `NotImplementedException`)
    |

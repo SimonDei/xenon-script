@@ -100,7 +100,7 @@ error[X0834]: `Route` can't be used on a field
 48 |   [Route('/')]                                      // X0834: Route is for methods
    |    ^^^^^ allowed on methods
 
-error[X0832]: `Plain` isn't an attribute: it doesn't implement `IAttribute`
+error[X0832]: `Plain` isn't an attribute: it doesn't implement `Attribute`
   --> attributes.xn:51:4
    |
 25 | class Plain {}
@@ -109,7 +109,7 @@ error[X0832]: `Plain` isn't an attribute: it doesn't implement `IAttribute`
 51 |   [Plain]                                           // X0832
    |    ^^^^^
    |
-help: add `implements IAttribute` to `Plain`
+help: add `implements Attribute` to `Plain`
 
 error[X0833]: `Color` isn't an attribute class
   --> attributes.xn:54:4

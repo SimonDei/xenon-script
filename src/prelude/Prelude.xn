@@ -15,17 +15,17 @@ package xenon {
    * Such a class has no destructor; a class with a destructor is scoped instead (destroyed when the
    * scope owning the value ends). A class is one or the other.
    */
-  public interface IDisposable {
+  public interface Disposable {
     function dispose():Void
   }
 
   /**
    * Values that compare by content, not identity: `a.equals(b)` for two `Money`s with the same amount
    * and currency, where `==` compares references. Generic code can require it:
-   * `function indexOf<T extends IEquatable<T>>(items:Array<T>, x:T):Int`. (JavaScript's `Map`, `Set`
+   * `function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):Int`. (JavaScript's `Map`, `Set`
    * and `Array.includes` compare objects by identity and don't call it.)
    */
-  public interface IEquatable<T> {
+  public interface Equatable<T> {
     /** Whether `other` represents the same value as this one. */
     function equals(other:T):Bool
   }
@@ -34,15 +34,15 @@ package xenon {
    * Values with a natural order: `a.compareTo(b)` is negative when `a` comes before `b`, `0` when
    * they're equal in the order, positive after (`Version`, `Money`, a date). Sort with it:
    * `versions.sort((a, b) => a.compareTo(b))`; generic code can require it:
-   * `function max<T extends IComparable<T>>(items:Array<T>):T?`.
+   * `function max<T extends Comparable<T>>(items:Array<T>):T?`.
    */
-  public interface IComparable<T> {
+  public interface Comparable<T> {
     /** Negative if this comes before `other`, `0` if they are equal in the order, positive if after. */
     function compareTo(other:T):Int
   }
 
-  /** `IDisposable` with an async `dispose()`: `await using`, `await x.dispose()`. */
-  public interface IAsyncDisposable {
+  /** `Disposable` with an async `dispose()`: `await using`, `await x.dispose()`. */
+  public interface AsyncDisposable {
     function dispose():Promise<Void>
   }
 
@@ -51,7 +51,7 @@ package xenon {
    * with `Attributes`. Its constructor takes the positional arguments; `name = value` arguments set
    * public fields or setters afterwards. Arguments are compile-time constants.
    */
-  public interface IAttribute {
+  public interface Attribute {
     /**
      * Optional (the only interface member an implementation may leave out): an attribute defining it
      * changes the methods it is used on. When the class is defined, the method is replaced by what
@@ -72,7 +72,7 @@ package xenon {
    * without `Usage`, on classes, methods and fields) and whether one declaration may carry it more
    * than once (`multiple = true`). Read by the compiler only.
    */
-  public class Usage implements IAttribute {
+  public class Usage implements Attribute {
     public final targets:Array<AttributeTarget>
     public var multiple:Bool = false
 
@@ -82,7 +82,7 @@ package xenon {
   }
 
   /** Marks a class, method or field as deprecated: every use elsewhere is warning X0873 with the message. Compile time only. */
-  public class Deprecated implements IAttribute {
+  public class Deprecated implements Attribute {
     public final message:String
 
     public function Deprecated(message:String = '') {
@@ -96,7 +96,7 @@ package xenon {
    * `void f()` discards on purpose. Compile time only.
    */
   [Usage(AttributeTarget.Method, AttributeTarget.Class)]
-  public class NoDiscard implements IAttribute {
+  public class NoDiscard implements Attribute {
     public final message:String
 
     public function NoDiscard(message:String = '') {

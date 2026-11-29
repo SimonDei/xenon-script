@@ -1558,6 +1558,16 @@ export class Parser {
       }
       // `**` is right-associative.
       const right = op === "**" ? this.parseBinary(prec) : this.parseBinary(prec + 1);
+      if (op === "in" && (this.is("..") || this.is("..="))) {
+        const inclusive = this.advance().value === "..=";
+        let end: A.Expr | undefined;
+        const stopsRange = this.atEof() || this.tok.nl || this.binaryOp() !== undefined
+          || this.is(")") || this.is("}") || this.is("]") || this.is(",") || this.is(";") || this.is("?") || this.is(":");
+        if (!stopsRange) end = this.parseBinary(prec + 1);
+        if (inclusive && !end) this.fail("an inclusive range `..=` needs an end", this.tok.span);
+        left = { kind: "InRange", value: left, start: right, end, inclusive, span: this.sp(start) };
+        continue;
+      }
       left = { kind: "Binary", op, left, right, opSpan: opTok.span, span: this.sp(start) };
     }
   }
@@ -1629,6 +1639,9 @@ export class Parser {
         this.advance();
         if (this.is("(")) {
           expr = { kind: "Call", callee: expr, args: this.parseArgs(), optional: true, span: this.sp(start) };
+        } else if (this.is("<")) {
+          const typeArgs = this.parseTypeArgList();
+          expr = { kind: "Call", callee: expr, typeArgs, args: this.parseArgs(), optional: true, span: this.sp(start) };
         } else if (this.is("[")) {
           const open = this.advance();
           const index = this.parseExpr();
@@ -1642,6 +1655,10 @@ export class Parser {
         expr = { kind: "PropertyReference", owner: expr, name: this.memberName(), span: this.sp(start) };
       } else if (this.is("(") && !this.tok.nl) {
         expr = { kind: "Call", callee: expr, args: this.parseArgs(), optional: false, span: this.sp(start) };
+      } else if (this.is("<") && !this.tok.nl) {
+        const typeArgs = this.tryParseCallTypeArgs();
+        if (!typeArgs) return expr;
+        expr = { kind: "Call", callee: expr, typeArgs, args: this.parseArgs(), optional: false, span: this.sp(start) };
       } else if (this.is("[") && !this.tok.nl) {
         const open = this.advance();
         const index = this.parseExpr();
@@ -1651,6 +1668,49 @@ export class Parser {
         return expr;
       }
     }
+  }
+
+  /** `<T, U>` type argument list (used after `?.` for optional calls: `f?.<Int>(x)`). */
+  private parseTypeArgList(): A.TypeNode[] {
+    const open = this.expect("<");
+    const args: A.TypeNode[] = [];
+    do args.push(this.parseType());
+    while (this.eat(","));
+    this.splitClosingAngle();
+    this.expectClose(">", open);
+    return args;
+  }
+
+  /**
+   * Speculatively parses `<T, U>` before `(` in a call (`Promise.reject<Int>('boom')`).
+   * Uses the TypeScript/C# rule: accepts the list only if it parses cleanly as types, closes with
+   * `>`, and is directly followed by `(` (not on a new line). Otherwise restores the token stream
+   * (including any `>>` split) and returns `undefined` so `<` is parsed as a comparison.
+   */
+  private tryParseCallTypeArgs(): A.TypeNode[] | undefined {
+    const savedI = this.i;
+    const savedTokens = this.tokens.slice();
+    const { result, failed } = this.diags.speculate(() => {
+      try {
+        this.advance(); // `<`
+        const args: A.TypeNode[] = [];
+        do args.push(this.parseType());
+        while (this.eat(","));
+        this.splitClosingAngle();
+        if (!this.eat(">")) return undefined;
+        if (!this.is("(") || this.tok.nl) return undefined;
+        return args;
+      } catch (e) {
+        if (e instanceof ParseError) return undefined;
+        throw e;
+      }
+    });
+    if (failed || !result) {
+      this.i = savedI;
+      this.tokens = savedTokens;
+      return undefined;
+    }
+    return result;
   }
 
   /** Member names may be keywords (`obj.default`, `promise.catch`), as in JS. */

@@ -395,7 +395,7 @@ export async function $destroyAsync(value${any}, error${ts ? ": unknown" : ""})$
   }
 }
 /**
- * A method wrapped by attributes (\`IAttribute.wrap\`), on its first call: the attribute classes may
+ * A method wrapped by attributes (\`Attribute.wrap\`), on its first call: the attribute classes may
  * be defined after this class (later in the module, or in a module of an import cycle).
  */
 export function $wrapLazily(method${any}, wrap${ts ? ": (method: any) => any" : ""})${ts ? ": any" : ""} {
@@ -828,9 +828,9 @@ class ModuleGen {
         const name = this.tok(m.name.span, methodName(m.name.name));
         if (m.accessor === "set") this.w.line(`set ${name}(${this.params(m.params)});`);
         else if (m.accessor === "get") this.w.line(`get ${name}()${this.ann(m.returnType)};`);
-        // `IAttribute.wrap` is optional (see the prelude); TypeScript rejects classes implementing an
+        // `Attribute.wrap` is optional (see the prelude); TypeScript rejects classes implementing an
         // interface of only optional members that have none of them, so it isn't declared there.
-        else if (!(this.file.file.prelude && decl.name.name === "IAttribute" && m.name.name === "wrap")) {
+        else if (!(this.file.file.prelude && decl.name.name === "Attribute" && m.name.name === "wrap")) {
           this.w.line(`${name}${this.typeParams(m.typeParams)}(${this.params(m.params, true)})${this.ann(m.returnType) || ": void"};`);
         }
       });
@@ -951,13 +951,13 @@ class ModuleGen {
   }
 
   /**
-   * `IDisposable`: JavaScript's `using` (which `using` compiles to) calls `[Symbol.dispose]()`, so the
+   * `Disposable`: JavaScript's `using` (which `using` compiles to) calls `[Symbol.dispose]()`, so the
    * topmost class implementing it forwards that to `dispose()` (overrides included).
    */
   private disposeBridge(info: ClassInfo, after: boolean) {
     if (isNative(info) || info.decl.isInterface || !isManualDisposable(info)) return;
     if (info.parent && isManualDisposable(info.parent)) return; // inherited
-    const async = [...supertypes(info)].some((t) => t.qname === "xenon.IAsyncDisposable");
+    const async = [...supertypes(info)].some((t) => t.qname === "xenon.AsyncDisposable");
     if (after) this.w.line();
     this.w.line(async
       ? `[Symbol.asyncDispose]()${this.ts ? ": Promise<void>" : ""} { return this.dispose(); }`
@@ -1083,7 +1083,7 @@ class ModuleGen {
   }
 
   /**
-   * The attributes on `m` that wrap it (their class defines `IAttribute.wrap`), as code creating
+   * The attributes on `m` that wrap it (their class defines `Attribute.wrap`), as code creating
    * each, outermost first (the attribute nearest the method wraps it first).
    */
   private wrappers(m: A.Method): string[] {
@@ -1860,6 +1860,10 @@ class ModuleGen {
         return { code: `${this.wrap(this.expr(e.object), P.call)}${e.optional ? "?." : "."}${prop}`, prec: P.call };
       }
       case "Index": {
+        if (this.check.operatorCalls.has(e)) {
+          const skip = e.optional || this.check.optionalChains.has(e.object);
+          return { code: `${this.wrap(this.expr(e.object), P.call)}${skip ? "?." : ""}['operator[]'](${this.wrap(this.expr(e.index), P.assign)})`, prec: P.call };
+        }
         // `a[i]` read (or changed: `a[i] += 1`, `a[i]++`): a position out of range throws instead of
         // giving `undefined`. A plain `a[i] = x` isn't checked: it may grow the array.
         const plainWrite = this.writeTargets.has(e) && !this.readWrites.has(e);
@@ -1913,6 +1917,16 @@ class ModuleGen {
       }
       case "Binary":
         return this.binary(e);
+      case "InRange": {
+        const start = this.wrap(this.expr(e.start), P.rel + 1);
+        if (!e.end) return { code: `${this.wrap(this.expr(e.value), P.rel)} >= ${start}`, prec: P.rel };
+        const end = this.wrap(this.expr(e.end), P.rel + 1);
+        const cmp = e.inclusive ? "<=" : "<";
+        return this.reuse(e.value, (v1, v) => ({
+          code: `${v1} >= ${start} && ${v} ${cmp} ${end}`,
+          prec: P.and,
+        }));
+      }
       case "Assign":
         if (this.check.operatorCalls.has(e)) return this.operatorAssign(e);
         this.writeTargets.add(e.target);
@@ -1990,7 +2004,11 @@ class ModuleGen {
       }
     }
     const callee = this.wrap(this.expr(e.callee), P.call);
-    return { code: `${callee}${e.optional ? "?." : ""}(${this.args(e.args)})`, prec: P.call };
+    const calleeType = this.check.exprTypes.get(e.callee);
+    const typeArgs = this.ts && e.typeArgs?.length && calleeType?.kind !== "any"
+      ? `<${e.typeArgs.map((a) => this.tok(a.span, this.tsType(this.check.typeNodeTypes.get(a) ?? { kind: "any" }))).join(", ")}>`
+      : "";
+    return { code: `${callee}${e.optional ? "?." : ""}${typeArgs}(${this.args(e.args)})`, prec: P.call };
   }
 
   /** `a += b` with `operator+` (likewise `-=`, `*=`, `/=`): `a = a['operator+'](b)`, evaluating the target's object/index once. */
@@ -2063,9 +2081,17 @@ class ModuleGen {
 
   /**
    * `a == b` with `operator==`: the same object, or neither null and `a['operator=='](b)`; each
-   * operand evaluated once, left first. `!=` negates it.
+   * operand evaluated once, left first. `!=` calls `operator!=` when declared, else negates `operator==`.
    */
   private equalityCall(e: A.Expr & { kind: "Binary" }): Code {
+    const lt = this.check.exprTypes.get(e.left);
+    const left = lt && nonNull(lt);
+    if (e.op.startsWith("!") && left?.kind === "class" && findMember(left.info, "operator!=")) {
+      return this.reuse(e.left, (l1, l) => this.reuse(e.right, (r1, r) => ({
+        code: `${l1} !== ${r1} && (${l} == null || ${r} == null || ${l}['operator!='](${r}))`,
+        prec: P.and,
+      })));
+    }
     const code = this.reuse(e.left, (l1, l) => this.reuse(e.right, (r1, r) => ({
       code: `${l1} === ${r1} || ${l} != null && ${r} != null && ${l}['operator=='](${r})`,
       prec: P.or,

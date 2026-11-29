@@ -154,10 +154,16 @@ X
 There is no `!` "trust me, it's not null" operator. When you know more than the compiler, say so
 with a check that throws, or a fallback.
 
-### What isn't narrowed
+### What is and isn't narrowed
 
-**Fields** aren't narrowed by a check, because anything called between the check and the use could
-change them. Copy the field into a local:
+In addition to locals and parameters, checks narrow **`final` / `const` fields** (instance,
+`static final`, and `final` shape members) and **member paths through `const` views**
+(`if (cart.customer != null && cart.customer.email != null)`), as long as the root variable isn't
+reassigned.
+
+**Mutable `var` fields** (on non-`const` objects) and **getters** aren't narrowed by a check,
+because anything called between the check and the use could change them. Copy a mutable field into
+a local:
 
 ```actionscript check
 class Profile {

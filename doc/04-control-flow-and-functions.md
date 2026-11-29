@@ -132,8 +132,9 @@ for (var n of 0..10 step 4) trace(n)     // 0, 4, 8
   counter yourself.
 
 Ranges compile to plain counting `for` loops. They also work in array comprehensions
-(`[for (i of 0..5) i * i]`, see [chapter 2](02-values-and-syntax.md#array-comprehensions)); they
-aren't values that can be stored in a variable.
+(`[for (i of 0..5) i * i]`, see [chapter 2](02-values-and-syntax.md#array-comprehensions)) and in
+membership checks (`if (n in 0..10)` → `n >= 0 && n < 10`, `n in 0..=10` → `n >= 0 && n <= 10`,
+`n in 0..` → `n >= 0`, with zero allocation); they aren't values that can be stored in a variable.
 
 ## `switch`
 

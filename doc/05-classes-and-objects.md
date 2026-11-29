@@ -426,14 +426,16 @@ public class Main {
 (5, 8) (10, 16) true true
 ```
 
-- `+`, `-`, `*`, `/` and `==` can be defined; `!=` is the negation of `==`. A native class can
-  also declare `operator[]`, the type of indexing it (see
+- `+`, `-`, `*`, `/`, `==`, `!=` and `[]` can be defined. On a user class, `obj[i]` calls
+  `obj['operator[]'](i)` (read-only: writing `obj[i] = v` is X0374); on a `native` class,
+  `operator[]` gives the type of native JavaScript indexing (see
   [chapter 9](09-packages-and-javascript.md#native-declarations)).
 - An operator is chosen by the type of the **left** operand at compile time, and compiles to a
   method call. `+` with a `String` on either side still concatenates.
-- `operator==` should be `const` and is also used by `!=`; `==` against `null` never calls it.
-- For value equality that generic code can rely on, implement `IEquatable<T>`; for an ordering,
-  `IComparable<T>` (see [chapter 6](06-interfaces-and-generics.md#value-equality-iequatablet)).
+- `operator==` and `operator!=` must return `Bool` and should be `const`; `==`/`!=` against `null`
+  or the same object never call them. If `operator!=` is not declared, `!=` negates `operator==`.
+- For value equality that generic code can rely on, implement `Equatable<T>`; for an ordering,
+  `Comparable<T>` (see [chapter 6](06-interfaces-and-generics.md#value-equality-iequatablet)).
 
 ## Const methods
 

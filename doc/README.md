@@ -30,7 +30,7 @@ print exactly that.
 ## Part II: The platform
 
 7. [Asynchrony, errors, and resources](07-async-errors-and-resources.md) — async functions,
-   forgotten promises, exceptions and JavaScript errors, scoped destructors, `IDisposable` and
+   forgotten promises, exceptions and JavaScript errors, scoped destructors, `Disposable` and
    `using`, and choosing a cleanup mechanism.
 8. [Compile-time programming](08-compile-time-programming.md) — `inline` constants, `constexpr`
    functions, methods and constructors, `consteval`, `nameof`, and evaluation limits.
@@ -63,8 +63,8 @@ detailed design notes, see [`PLAN.md`](../PLAN.md).
 | Type compatibility, null safety, `T?`, narrowing, `if (var …)`, `*`, `Object`, unions and literal types, `is`, `as`, `(expr : Type)`, conversions, shapes and typedefs (also inside a class), `A & B`, function types, integer sizes, checked indexes, tuples, records | [3](03-types-and-null-safety.md) |
 | `if`, binding conditions, loops, ranges, `switch`, functions, defaults, rest parameters, local functions, arrows, `final`/`const` parameters, closures, method values, `Type::member`, `defer` | [4](04-control-flow-and-functions.md) |
 | Classes, fields, constructors, accessors, properties, visibility, `static`, static classes, inheritance, `override`, abstract/final, `toString`, operator methods, const methods, read-only views (`const T`), `unconst` | [5](05-classes-and-objects.md) |
-| Interfaces, `IEquatable`, `IComparable`, generics, constraints, `A & B` bounds, defaults, variance, enums, iteration, `Class<T>`, attributes, `[Deprecated]`, `[NoDiscard]` | [6](06-interfaces-and-generics.md) |
-| Async functions, `void` for unawaited promises, exceptions, JavaScript errors, `catch`, `finally`, scoped destructors, `IDisposable`, `using` | [7](07-async-errors-and-resources.md) |
+| Interfaces, `Equatable`, `Comparable`, generics, constraints, `A & B` bounds, defaults, variance, enums, iteration, `Class<T>`, attributes, `[Deprecated]`, `[NoDiscard]` | [6](06-interfaces-and-generics.md) |
+| Async functions, `void` for unawaited promises, exceptions, JavaScript errors, `catch`, `finally`, scoped destructors, `Disposable`, `using` | [7](07-async-errors-and-resources.md) |
 | Inline constants, `constexpr` (functions, methods, constructors), `consteval`, `nameof`, compile-time limits | [8](08-compile-time-programming.md) |
 | Packages, one shared declaration per file, file-private declarations, Xenon/JS imports, `.d.ts`, vendor code, `native`, global packages | [9](09-packages-and-javascript.md) |
 | Built-in types, collections, web APIs, events, DOM, globals | [10](10-standard-library.md) |

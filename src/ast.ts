@@ -335,7 +335,7 @@ export type Expr =
   /** `Type::member`: an unbound member value whose first parameter is the receiver. */
   | { kind: "PropertyReference"; owner: Expr; name: Ident; span: Span }
   | { kind: "Index"; object: Expr; index: Expr; optional: boolean; span: Span }
-  | { kind: "Call"; callee: Expr; args: Expr[]; optional: boolean; span: Span }
+  | { kind: "Call"; callee: Expr; typeArgs?: TypeNode[]; args: Expr[]; optional: boolean; span: Span }
   /** `nameof(target)`: checked source-level name, folded to a string constant. */
   | { kind: "Nameof"; args: Expr[]; span: Span }
   /** `unconst(view)`: the value with `const` removed from its type (compile time only). */
@@ -344,6 +344,8 @@ export type Expr =
   | { kind: "Unary"; op: string; arg: Expr; span: Span }
   | { kind: "Update"; op: "++" | "--"; prefix: boolean; arg: Expr; span: Span }
   | { kind: "Binary"; op: string; left: Expr; right: Expr; opSpan: Span; span: Span }
+  /** `n in 0..10` / `n in 0..=10` / `n in 0..`: zero-allocation range membership check. */
+  | { kind: "InRange"; value: Expr; start: Expr; end?: Expr; inclusive: boolean; span: Span }
   | { kind: "Assign"; op: string; target: Expr; value: Expr; opSpan: Span; span: Span }
   | { kind: "Conditional"; cond: Expr; then: Expr; else: Expr; span: Span }
   | { kind: "TypeOp"; op: "is" | "as"; expr: Expr; type: TypeNode; span: Span }

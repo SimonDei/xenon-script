@@ -88,7 +88,7 @@ error[X0371]: `%` can't be overloaded
 20 |   public function operator%(other:Vec):Vec { return this }      // only + - * / can be overloaded
    |                   ^^^^^^^^^ `operator%`
    |
-   = note: the operators that can be overloaded are `+`, `-`, `*`, `/` and `==` (which `!=` uses)
+   = note: the operators that can be overloaded are `+`, `-`, `*`, `/`, `==`, `!=` and `[]`
 
 error[X0373]: `operator+` must be an instance method
   --> operator-overload.xn:21:10
@@ -111,13 +111,11 @@ error[X0372]: `operator==` must return a `Bool`
 27 |   public function operator==(other:Pair):int { return 1 }        // must return a Boolean
    |                                          ^^^
 
-error[X0371]: `!=` can't be overloaded on its own
-  --> operator-overload.xn:28:19
+error[X0372]: `operator!=` must return a `Bool`
+  --> operator-overload.xn:28:42
    |
-28 |   public function operator!=(other:Pair):Boolean { return true } // `!=` comes from `operator==`
-   |                   ^^^^^^^^^^ `operator!=`
-   |
-   = note: `a != b` is `!(a == b)`: declare `operator==` instead
+28 |   public function operator!=(other:Pair):int { return 0 }        // must return a Boolean
+   |                                          ^^^
 
 error[X0308]: mismatched types
   --> operator-overload.xn:29:55

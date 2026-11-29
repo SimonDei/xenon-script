@@ -234,20 +234,20 @@ test("class hover shows declaration modifiers", () => {
     .toContain("static final class State");
 });
 
-test("class hover says when a class is scoped (a destructor without IDisposable)", () => {
+test("class hover says when a class is scoped (a destructor without Disposable)", () => {
   const main = `public class Main {
   public function Main() { trace(Res, Kept) }
 }
 class Res {
   public function ~Res() {}
 }
-class Kept implements IDisposable {
+class Kept implements Disposable {
   public function dispose():void {}
 }
 `;
   const p = project({ "Main.xn": main });
   expect(p.hover("Main.xn", offset(main, "Res", 1))!.contents).toContain("scoped class Res");
-  expect(p.hover("Main.xn", offset(main, "Kept", 1))!.contents).toContain("\nclass Kept implements IDisposable");
+  expect(p.hover("Main.xn", offset(main, "Kept", 1))!.contents).toContain("\nclass Kept implements Disposable");
 });
 
 test("hovers find doc comments above attributes and show deprecation", () => {

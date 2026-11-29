@@ -64,6 +64,6 @@ class Conn {
   public async function ~Conn() {}
 }
 
-class Escape extends Res implements IDisposable {     // X0828
+class Escape extends Res implements Disposable {     // X0828
   public function Escape() { super('e') }
 }

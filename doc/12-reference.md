@@ -21,7 +21,7 @@ contextual words in the next section when the syntax permits an otherwise valid 
 | `var` | Declares a mutable local, field, or loop variable. |
 | `const` | Declares a constant initialized at its declaration; after a method's return type it makes the method read-only; before a type it makes a read-only view (`const Cart`). |
 | `final` | Declares a value assigned once, prevents a class from being extended, or a method from being overridden. |
-| `using` | Calls `dispose()` of an `IDisposable` (or awaits that of an `IAsyncDisposable`) when its block ends: `using (r = open()) { … }`, `using r = open()`, `using (existing) …`. |
+| `using` | Calls `dispose()` of an `Disposable` (or awaits that of an `AsyncDisposable`) when its block ends: `using (r = open()) { … }`, `using r = open()`, `using (existing) …`. |
 
 ### Modifiers
 

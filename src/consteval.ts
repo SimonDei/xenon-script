@@ -131,6 +131,28 @@ export function fold(e: A.Expr, lookup: ConstLookup): Fold {
       const value = binary(e.op, l.value, r.value);
       return value === undefined ? notConst(e) : { ok: true, value };
     }
+    case "Index": {
+      const o = fold(e.object, lookup);
+      if (!o.ok) return o;
+      const idx = fold(e.index, lookup);
+      if (!idx.ok) return idx;
+      if (o.value instanceof ConstObject) {
+        return lookup(e, [idx.value], o.value) ?? notConst(e, "`[]` on this object is not a `constexpr` operator");
+      }
+      return notConst(e);
+    }
+    case "InRange": {
+      const v = fold(e.value, lookup);
+      if (!v.ok) return v;
+      const s = fold(e.start, lookup);
+      if (!s.ok) return s;
+      if (typeof v.value !== "number" || typeof s.value !== "number") return notConst(e);
+      if (!e.end) return { ok: true, value: v.value >= s.value };
+      const end = fold(e.end, lookup);
+      if (!end.ok) return end;
+      if (typeof end.value !== "number") return notConst(e);
+      return { ok: true, value: v.value >= s.value && (e.inclusive ? v.value <= end.value : v.value < end.value) };
+    }
     case "Conditional": {
       // Only the chosen branch is evaluated (a recursive `constexpr` function ends this way).
       const c = fold(e.cond, lookup);

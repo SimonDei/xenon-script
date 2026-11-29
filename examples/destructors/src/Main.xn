@@ -23,7 +23,7 @@ package {
       }                                          // one destruction per iteration
       flush()
 
-      // Manual disposal: classes implementing `IDisposable` (no destructor) can be kept anywhere.
+      // Manual disposal: classes implementing `Disposable` (no destructor) can be kept anywhere.
       var early:Socket = new Socket('early')
       early.dispose()
       early.dispose()                            // second call: no-op
@@ -34,7 +34,7 @@ package {
       flush()
       var thing:* = early
       var other:* = log
-      trace(thing is IDisposable, other is IDisposable)
+      trace(thing is Disposable, other is Disposable)
 
       void run()                             // starts the async part; nothing waits for it
     }
@@ -89,7 +89,7 @@ class Connection {
 }
 
 /** Manual: no destructor; `using` (or a call) runs its `dispose()`. */
-class Socket implements IDisposable {
+class Socket implements Disposable {
   private final name:String
   private var closed:Bool = false
   public function Socket(name:String) { this.name = name }

@@ -217,14 +217,14 @@ only be owned in async code. If a destructor throws while the scope is already l
 an exception, neither error is lost: they are combined in a `SuppressedError`, as JavaScript's
 `using` does.
 
-## Manual disposal: `IDisposable` and `using`
+## Manual disposal: `Disposable` and `using`
 
 When an object's lifetime doesn't follow a scope (it is stored in a field, shared, closed by a
-user's action), implement `IDisposable` instead of a destructor, and call `dispose()` yourself, or
+user's action), implement `Disposable` instead of a destructor, and call `dispose()` yourself, or
 let `using` call it at the end of a block:
 
 ```actionscript check
-class Socket implements IDisposable {
+class Socket implements Disposable {
   private final name:String
   private var closed:Bool = false
   public function Socket(name:String) { this.name = name }
@@ -256,8 +256,8 @@ closed early
 ```
 
 `using` also works as a declaration (`using conn = open()`), disposing at the end of the enclosing
-block. `IAsyncDisposable` (`dispose():Promise<Void>`) is the async version, awaited by `using` in
-async code. A class can't have both a destructor and `IDisposable` (X0808), and `using` on a
+block. `AsyncDisposable` (`dispose():Promise<Void>`) is the async version, awaited by `using` in
+async code. A class can't have both a destructor and `Disposable` (X0808), and `using` on a
 scoped value is an error, since it is destroyed anyway (X0827).
 
 ## Choosing a cleanup mechanism
@@ -266,7 +266,7 @@ scoped value is an error, since it is destroyed anyway (X0827).
 |---|---|
 | `defer` ([chapter 4](04-control-flow-and-functions.md#defer)) | one-off cleanup code at the end of a block: restoring state, logging |
 | scoped destructor | a class whose instances always belong to one scope: locks, temporary files, transactions |
-| `IDisposable` + `using` | objects that may be kept, shared or closed early: connections, sockets, subscriptions |
+| `Disposable` + `using` | objects that may be kept, shared or closed early: connections, sockets, subscriptions |
 | `try`/`finally` | cleanup that depends on how the block ended |
 
 All of them unwind in reverse order of registration, and they combine: a `defer` registered after
@@ -279,7 +279,7 @@ a scoped value runs before that value's destructor.
 2. Define `ValidationException` with a `field` property, throw it from a parser, and catch it
    separately from other exceptions.
 3. Write a scoped `Timer` that prints how long its scope took, and use it in a loop.
-4. Turn the `Timer` into an `IDisposable`, keep it in a field, and dispose of it explicitly.
+4. Turn the `Timer` into an `Disposable`, keep it in a field, and dispose of it explicitly.
 
 See [`examples/exceptions`](../examples/exceptions) and
 [`examples/destructors`](../examples/destructors).

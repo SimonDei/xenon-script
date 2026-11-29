@@ -66,7 +66,7 @@ package {
 typedef Pair<A, B> = { first:A, second:B }
 typedef Chain<T> = { value:T, ?next:Chain<T> }
 
-class Word implements IComparable<Word> {
+class Word implements Comparable<Word> {
   public final text:String
   public function Word(text:String) { this.text = text }
   public function compareTo(other:Word):Int { return text.length - other.text.length }
