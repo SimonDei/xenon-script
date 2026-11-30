@@ -77,6 +77,26 @@ trace(nested.flat().length, [3, 1, 2].toSorted((a, b) => a - b), names.slice(1, 
 A `const Array<T>` allows only the copying and searching members (see
 [read-only views](05-classes-and-objects.md#arrays-and-the-standard-library)).
 
+## `ArrayList<T>`
+
+`ArrayList<T>` is a growable, duplicate-preserving list backed by an array. It implements
+`Collection<T>`, `Clonable<ArrayList<T>>`, and `Serializable`:
+
+```actionscript check
+var list = new ArrayList<String>(['one'])
+list.add('two')
+list.set(1, 'TWO')
+var copy = list.clone()
+copy.remove('one')
+trace(list.length, list.get(1), list.contains('one'), list.toArray().join(','), copy.length)
+```
+
+```text output
+2 TWO true one,TWO 1
+```
+
+Its `clone()` is shallow: the list and backing array are copied, but element values are not cloned.
+
 ## `Map` and `Set`
 
 ```actionscript check

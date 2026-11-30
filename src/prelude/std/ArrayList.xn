@@ -1,0 +1,49 @@
+// A growable list backed by Xenon's runtime Array<T>.
+package xenon {
+  public class ArrayList<T> implements Collection<T>, Clonable<ArrayList<T>>, Serializable {
+    private final values:Array<T>
+
+    public function ArrayList(source:Iterable<T> = []) {
+      this.values = Array.from(source)
+    }
+
+    public function get length():Int => values.length
+
+    public function isEmpty():Bool => values.length == 0
+
+    public function contains(value:T):Bool => values.includes(value)
+
+    public function indexOf(value:T):Int => values.indexOf(value)
+
+    public function get(index:Int):T => values[index]
+
+    public function set(index:Int, value:T):Void {
+      values[index] = value
+    }
+
+    /** Appends `value`; an array list accepts duplicate values. */
+    public function add(value:T):Bool {
+      values.push(value)
+      return true
+    }
+
+    /** Removes the first occurrence of `value`, if present. */
+    public function remove(value:T):Bool {
+      var index = values.indexOf(value)
+      if (index < 0) return false
+      values.splice(index, 1)
+      return true
+    }
+
+    public function clear():Void {
+      values.splice(0)
+    }
+
+    public function toArray():Array<T> => values.slice()
+
+    /** A shallow copy: the list and its backing array are new; contained values are not cloned. */
+    public function clone():ArrayList<T> => new ArrayList<T>(values)
+
+    public function [Symbol.iterator]():Iterator<T> => values.values()
+  }
+}

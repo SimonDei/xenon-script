@@ -445,7 +445,7 @@ class ModuleGen {
 
   /** A scope helper of the prelude, imported on demand (the prelude itself defines them). */
   private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index"): string {
-    if (!this.file.file.prelude) this.helpers.add(name);
+    if (!this.file.file.prelude || this.file.file.path !== "xenon/Prelude.xn") this.helpers.add(name);
     return name;
   }
 
@@ -632,7 +632,7 @@ class ModuleGen {
       this.from(decl, () => this.classDecl(decl, exported));
       if (this.ts && decl.typedefs?.length) this.nestedTypedefs(decl, exported);
     }
-    if (this.file.file.prelude) {
+    if (this.file.file.path === "xenon/Prelude.xn") {
       this.w.line();
       this.w.line(scopedHelpers(this.ts));
     }
