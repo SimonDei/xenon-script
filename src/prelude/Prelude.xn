@@ -224,6 +224,9 @@ package xenon {
   /** The called member has no implementation (abstract stubs). */
   public class NotImplementedException extends Exception {}
 
+  /** A value does not support cloning. */
+  public class CloneNotSupportedException extends Exception {}
+
   /** A value cannot be serialized by the selected format or serializer. */
   public class NotSerializableException extends Exception {}
 }

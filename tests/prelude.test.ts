@@ -27,6 +27,11 @@ test("Exception extends Error and names itself", () => {
   expect(e.name).toBe("StateException");
   expect(String(e)).toBe("StateException: busy");
   expect(e.stack).toContain("busy");
+
+  const clone = new K.CloneNotSupportedException("clone");
+  expect(clone).toBeInstanceOf(K.Exception);
+  expect(clone.name).toBe("CloneNotSupportedException");
+  expect(String(clone)).toBe("CloneNotSupportedException: clone");
 });
 
 test("Exception.from normalizes JS errors and plain values", () => {

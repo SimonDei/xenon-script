@@ -152,6 +152,9 @@ public class Main {
 The `out T` declaration makes the interface covariant: a `Clonable<Dog>` fits a
 `Clonable<Animal>` assignment.
 
+If a `Clonable` implementation cannot currently produce a copy, throw
+`CloneNotSupportedException`.
+
 ### Serialization marker: `Serializable`
 
 `Serializable` is an empty marker interface. It lets code check or constrain values that a

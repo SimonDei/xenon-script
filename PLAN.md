@@ -133,7 +133,7 @@ Working name **XenonScript**, extension `.xn`.
 | `out` | before a generic declaration's parameter name: `class Producer<out T>` |
 | `static` block | `static { ... }` inside a class body |
 
-**Built-in type names** (predeclared, not keywords; shadowing is a compile error): `int` `uint` `Float` `String` `Boolean` `Object` `Array` `Function` `Class` `RegExp`, plus the dynamic type `*`. **Built-in typedefs** (prelude): `Int` `UInt` `Void` `Bool` `Any` (see A2). **Built-in classes** (prelude): `Exception` `ArgumentException` `TypeException` `RangeException` `StateException` `NotImplementedException` (see A6c). `Error` and the JS error classes are hidden.
+**Built-in type names** (predeclared, not keywords; shadowing is a compile error): `int` `uint` `Float` `String` `Boolean` `Object` `Array` `Function` `Class` `RegExp`, plus the dynamic type `*`. **Built-in typedefs** (prelude): `Int` `UInt` `Void` `Bool` `Any` (see A2). **Built-in classes** (prelude): `Exception` `ArgumentException` `TypeException` `RangeException` `StateException` `NotImplementedException` `CloneNotSupportedException` `NotSerializableException` (see A6c). `Error` and the JS error classes are hidden.
 
 **Built-in global functions**: `trace` (→ `console.log`), cast functions `int()` `uint()` `Float()` `String()` `Boolean()`.
 
@@ -776,6 +776,8 @@ package {
   public class RangeException extends Exception {}         // index/value out of range, JS RangeError
   public class StateException extends Exception {}         // object in wrong state for the call
   public class NotImplementedException extends Exception {}
+  public class CloneNotSupportedException extends Exception {}
+  public class NotSerializableException extends Exception {}
 }
 ```
 User exceptions extend it: `public class SaveException extends Exception { public final path:String; ... }`.

@@ -101,8 +101,9 @@ done
 - Only `Exception`s (the class or a subclass) can be thrown (X0750; the fix wraps a message in
   `new Exception(…)`).
 - The prelude declares `Exception`, `ArgumentException`, `TypeException`, `RangeException`,
-  `StateException`, `NotImplementedException` and `NotSerializableException`. Your own exceptions
-  extend one of them; they get `message`, `name` (the class name), `cause` and a source-mapped `stack`.
+  `StateException`, `NotImplementedException`, `CloneNotSupportedException` and
+  `NotSerializableException`. Your own exceptions extend one of them; they get `message`, `name`
+  (the class name), `cause` and a source-mapped `stack`.
 - `catch (e:NotFound)` catches that class and its subclasses. Clauses are tried in order, and a
   clause that can never be reached, because an earlier one catches everything it would, is an error
   (X0753). `catch (e)` without a type catches everything, as an `Exception`.
