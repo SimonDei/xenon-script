@@ -31,6 +31,16 @@ package xenon {
   }
 
   /**
+   * Values that can produce another value of the same logical kind. Whether that is a shallow or
+   * deep copy is defined by the implementation. Generic code can require it:
+   * `function copy<T extends Clonable<T>>(value:T):T => value.clone()`.
+   */
+  public interface Clonable<out T> {
+    /** A copy of this value. */
+    function clone():T
+  }
+
+  /**
    * Values with a natural order: `a.compareTo(b)` is negative when `a` comes before `b`, `0` when
    * they're equal in the order, positive after (`Version`, `Money`, a date). Sort with it:
    * `versions.sort((a, b) => a.compareTo(b))`; generic code can require it:

@@ -128,6 +128,30 @@ public class Main {
 
 A class can implement both interfaces; `equals` then usually agrees with `compareTo(other) == 0`.
 
+### Cloning: `Clonable<T>`
+
+`Clonable<T>` describes values that can produce a copy through `clone()`. It does not prescribe
+whether that copy is shallow or deep; the implementing class defines that behavior.
+
+```actionscript check
+class Point implements Clonable<Point> {
+  public final x:Float
+  public final y:Float
+  public function Point(x:Float, y:Float) { this.x = x; this.y = y }
+  public function clone():Point => new Point(x, y)
+}
+
+public class Main {
+  public function Main() {}
+
+  public static function copy<T extends Clonable<T>>(value:T):T => value.clone()
+  public static function run():Point => Main.copy(new Point(2, 3))
+}
+```
+
+The `out T` declaration makes the interface covariant: a `Clonable<Dog>` fits a
+`Clonable<Animal>` assignment.
+
 ## Generics
 
 Classes, interfaces, methods, local functions and typedefs can take *type parameters*, written in
