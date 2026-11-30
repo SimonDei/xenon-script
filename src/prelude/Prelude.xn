@@ -180,6 +180,19 @@ package xenon {
     function [Symbol.iterator]():Iterator<T>
   }
 
+  /**
+   * A mutable, iterable container. `add` and `remove` return whether the collection changed.
+   * Collection is invariant because its values cross both input and output positions.
+   */
+  public interface Collection<T> extends Iterable<T> {
+    function get length():Int
+    function isEmpty():Bool
+    function contains(value:T):Bool
+    function add(value:T):Bool
+    function remove(value:T):Bool
+    function clear():Void
+  }
+
   public class Exception extends Error {
     /** The underlying error or thrown value, if any. */
     public final cause:*

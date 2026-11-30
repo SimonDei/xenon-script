@@ -58,6 +58,25 @@ true true
   values typed `*`. An interface can't be instantiated, and can't declare fields, typedefs or
   static members.
 
+  ### Mutable collections: `Collection<T>`
+
+  `Collection<T>` extends `Iterable<T>` and defines a common mutable-container contract:
+
+  ```actionscript
+  public interface Collection<T> extends Iterable<T> {
+    function get length():Int
+    function isEmpty():Bool
+    function contains(value:T):Bool
+    function add(value:T):Bool
+    function remove(value:T):Bool
+    function clear():Void
+  }
+  ```
+
+  `add` and `remove` return whether the collection changed. A `Collection<T>` is invariant because
+  values are both inserted and returned. Implementing it also requires `[Symbol.iterator]` from
+  `Iterable<T>`.
+
 ### Value equality: `Equatable<T>`
 
 `==` compares objects by reference. The built-in `Equatable<T>` interface gives a class a value
