@@ -97,6 +97,27 @@ trace(list.length, list.get(1), list.contains('one'), list.toArray().join(','), 
 
 Its `clone()` is shallow: the list and backing array are copied, but element values are not cloned.
 
+## `Optional<T>`
+
+`Optional<T>` represents zero or one non-null value. Construct it with `empty`, `of`, or
+`ofNullable`; `get()` throws a `StateException` when no value is present.
+
+```actionscript check
+var name = Optional.of('Cy')
+var missing:Optional<String> = Optional.empty()
+var text = missing.map((value) => value.toUpperCase()).orElse('unknown')
+name.ifPresent((value) => trace(value))
+trace(name.isPresent(), missing.isEmpty(), text, name.filter((value) => value.length > 3).isPresent())
+```
+
+```text output
+Cy
+true true unknown false
+```
+
+`orElseGet` evaluates its supplier only when empty; `map` and `filter` remain empty without calling
+their callbacks. `flatMap` transforms through another `Optional`.
+
 ## `Map` and `Set`
 
 ```actionscript check

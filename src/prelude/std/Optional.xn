@@ -1,0 +1,67 @@
+// An immutable container for zero or one non-null value.
+package xenon {
+  public final class Optional<T> {
+    private final value:T?
+
+    private function Optional(value:T?) {
+      this.value = value
+    }
+
+    /** An empty optional. Its value type is inferred from the expected type. */
+    public static function empty<T>():Optional<T> => new Optional<T>(null)
+
+    /** A present optional; `null` is rejected with a `StateException`. */
+    public static function of<T>(value:T):Optional<T> {
+      var raw:* = value
+      if (raw == null) throw new StateException('Optional.of needs a non-null value')
+      return new Optional<T>(value)
+    }
+
+    /** A present optional for a non-null value, otherwise an empty one. */
+    public static function ofNullable<T>(value:T?):Optional<T> => new Optional<T>(value)
+
+    public function isPresent():Bool => value != null
+
+    public function isEmpty():Bool => value == null
+
+    /** The value, or a `StateException` when this optional is empty. */
+    public function get():T {
+      if (var present:T = value) return present
+      throw new StateException('No value present')
+    }
+
+    /** The value when present, otherwise `other`. */
+    public function orElse(other:T):T => value ?? other
+
+    /** The value when present; otherwise `supplier` is called exactly once. */
+    public function orElseGet(supplier:() -> T):T => value ?? supplier()
+
+    /** Calls `action` once when a value is present. */
+    public function ifPresent(action:(value:T) -> Void):Void {
+      if (var present:T = value) action(present)
+    }
+
+    /** Keeps the value only when `test` accepts it. */
+    public function filter(test:(value:T) -> Bool):Optional<T> {
+      if (var present:T = value) return test(present) ? this : new Optional<T>(null)
+      return this
+    }
+
+    /** Transforms a present value; an empty optional remains empty. */
+    public function map<U>(mapper:(value:T) -> U):Optional<U> {
+      if (var present:T = value) return Optional.ofNullable(mapper(present))
+      return new Optional<U>(null)
+    }
+
+    /** Transforms a present value with another optional. */
+    public function flatMap<U>(mapper:(value:T) -> Optional<U>):Optional<U> {
+      if (var present:T = value) return mapper(present)
+      return new Optional<U>(null)
+    }
+
+    override public function toString():String {
+      if (var present:T = value) return $'Optional[{present}]'
+      return 'Optional.empty'
+    }
+  }
+}
