@@ -152,6 +152,22 @@ public class Main {
 The `out T` declaration makes the interface covariant: a `Clonable<Dog>` fits a
 `Clonable<Animal>` assignment.
 
+### Serialization marker: `Serializable`
+
+`Serializable` is an empty marker interface. It lets code check or constrain values that a
+particular serializer supports without prescribing JSON, binary, or another wire format.
+
+```actionscript
+class Settings implements Serializable {
+  public var theme:String = 'dark'
+}
+
+var value:* = new Settings()
+if (value is Serializable) save(value)
+```
+
+If a serializer receives an unsupported value, throw `NotSerializableException`.
+
 ## Generics
 
 Classes, interfaces, methods, local functions and typedefs can take *type parameters*, written in

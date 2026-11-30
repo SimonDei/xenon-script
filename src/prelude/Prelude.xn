@@ -41,6 +41,12 @@ package xenon {
   }
 
   /**
+   * Marks values that a serializer supports. Serialization is provided by user code or a library;
+   * the marker itself does not prescribe a format.
+   */
+  public interface Serializable {}
+
+  /**
    * Values with a natural order: `a.compareTo(b)` is negative when `a` comes before `b`, `0` when
    * they're equal in the order, positive after (`Version`, `Money`, a date). Sort with it:
    * `versions.sort((a, b) => a.compareTo(b))`; generic code can require it:
@@ -217,4 +223,7 @@ package xenon {
 
   /** The called member has no implementation (abstract stubs). */
   public class NotImplementedException extends Exception {}
+
+  /** A value cannot be serialized by the selected format or serializer. */
+  public class NotSerializableException extends Exception {}
 }
