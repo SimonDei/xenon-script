@@ -307,7 +307,7 @@ test("DOM code's TypeScript output type-checks (TypeScript's DOM library)", asyn
 test("DOMParser and Document: parse Word XML, change it, read it back (and the TypeScript output checks)", async () => {
   const code = `public class Main {
   public function Main() {}
-  private static inline final W:String = 'urn:w'
+  private static constexpr final W:String = 'urn:w'
 
   /** The paragraphs' text, after appending one more paragraph. */
   public static function paragraphs(xml:String):Array<String> {

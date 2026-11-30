@@ -15,10 +15,10 @@ package xenon {
     function Event(type:String, init:EventInit)
 
     // ---- phases (`event.eventPhase`) ----
-    static inline const NONE:Int = 0
-    static inline const CAPTURING_PHASE:Int = 1
-    static inline const AT_TARGET:Int = 2
-    static inline const BUBBLING_PHASE:Int = 3
+    static constexpr const NONE:Int = 0
+    static constexpr const CAPTURING_PHASE:Int = 1
+    static constexpr const AT_TARGET:Int = 2
+    static constexpr const BUBBLING_PHASE:Int = 3
 
     /** The event's name: `'click'`, `'saved'`. */
     final type:String

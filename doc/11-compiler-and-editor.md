@@ -83,7 +83,7 @@ main class, so `xenon build` and `xenon check` work on it (and the editor checks
   in `node_modules` folders from the project upwards. Either way the folder has a `xenon.json`.
   To publish a library on npm, put its `xenon.json` and source folder in the package.
 - The library's sources are compiled with the program's (libraries are shipped as sources, so every
-  check, `inline` constant and `constexpr` call works across the boundary, and there is one copy of
+  check, `constexpr` constant and `constexpr` call works across the boundary, and there is one copy of
   the runtime). Its own dependencies come along; each library is compiled once, and a cycle is an
   error.
 - Its `"globals"` are added to the program's; a package mapped to two different globals is an

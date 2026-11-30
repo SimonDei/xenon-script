@@ -5,7 +5,7 @@ import { cover, type SourceFile, type Span, span } from "./source.ts";
 
 class ParseError extends Error {}
 
-const MODIFIERS = new Set(["public", "private", "protected", "internal", "static", "final", "override", "inline", "constexpr", "consteval", "abstract", "dynamic", "async", "native"]);
+const MODIFIERS = new Set(["public", "private", "protected", "internal", "static", "final", "override", "constexpr", "consteval", "abstract", "dynamic", "async", "native"]);
 const VISIBILITY = new Set(["public", "private", "protected", "internal"]);
 
 /**
@@ -734,12 +734,19 @@ export class Parser {
         .help("add `function`", [{ span: span(this.file, tilde.start, tilde.start), text: "function " }]);
       return this.parseDestructor(modifiers, start);
     }
-    // `static constexpr LIMIT:int = 10`: a constant written like a C++ `constexpr` variable.
-    const compileTime = modifiers.consteval ?? modifiers.constexpr;
-    if (compileTime && this.tok.kind === "ident" && this.is(":", this.peekTok())) {
-      this.diags.error("X0526", `\`${modifiers.consteval ? "consteval" : "constexpr"}\` is for functions`, compileTime, "not a function")
-        .help(`a compile-time constant is \`inline final\`: \`static inline final ${this.tok.value}:…\``);
-      throw new ParseError("constexpr field");
+    // `static constexpr LIMIT:Int = 10` (short form: implies `final`).
+    if (modifiers.constexpr && !modifiers.consteval && this.tok.kind === "ident" && (this.is(":", this.peekTok()) || this.is("=", this.peekTok()))) {
+      const name = this.ident("a field name");
+      const type = this.eat(":") ? this.parseType() : undefined;
+      const init = this.eat("=") ? this.exprOrError() : undefined;
+      if (init?.kind === "Error") return { kind: "Field", modifiers, decl: "final", name, type, init, span: this.sp(start) };
+      this.endStatement();
+      return { kind: "Field", modifiers, decl: "final", name, type, init, span: this.sp(start) };
+    }
+    if (modifiers.consteval && this.tok.kind === "ident" && (this.is(":", this.peekTok()) || this.is("=", this.peekTok()))) {
+      this.diags.error("X0526", "`consteval` is for functions", modifiers.consteval, "not a function")
+        .help(`a compile-time constant is \`static constexpr\`: \`static constexpr ${this.tok.value}:…\``);
+      throw new ParseError("consteval field");
     }
     this.unexpected("a field or method declaration");
   }
@@ -1020,9 +1027,9 @@ export class Parser {
     if (this.is("{")) return this.parseBlock();
     if (this.eat(";")) return { kind: "Empty", span: t.span };
 
-    const inline = this.is("inline") ? this.advance().span : undefined;
+    const constexpr = this.is("constexpr") ? this.advance().span : undefined;
     if ((this.is("var") || this.is("const") || this.is("final")) && (this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) {
-      if (inline) this.fail("destructuring can't be `inline`", inline);
+      if (constexpr) this.fail("destructuring can't be `constexpr`", constexpr);
       const decl = this.advance().value as "var" | "const" | "final";
       const pattern = this.parsePattern();
       const type = this.eat(":") ? this.parseType() : undefined;
@@ -1032,17 +1039,20 @@ export class Parser {
       this.endStatement();
       return { kind: "DestructDecl", decl, pattern, type, init, span: this.sp(start) };
     }
-    if (this.is("var") || this.is("const") || (this.is("final") && this.peekTok().kind === "ident")) {
-      const decl = this.advance().value as A.VarDecl["decl"];
+    if (constexpr && (this.is("{") || this.is("["))) this.fail("destructuring can't be `constexpr`", constexpr);
+    if (this.is("var") || this.is("const") || (this.is("final") && this.peekTok().kind === "ident") || (constexpr && this.tok.kind === "ident")) {
+      const decl: A.VarDecl["decl"] = this.is("var") || this.is("const") || this.is("final")
+        ? (this.advance().value as A.VarDecl["decl"])
+        : "final";
       const name = this.ident("a variable name");
       const type = this.eat(":") ? this.parseType() : undefined;
       const init = this.eat("=") ? this.exprOrError() : undefined;
-      if (init?.kind === "Error") return { kind: "VarDecl", decl, name, type, init, inline, span: this.sp(start) };
+      if (init?.kind === "Error") return { kind: "VarDecl", decl, name, type, init, constexpr, span: this.sp(start) };
       this.rangeOutsideLoop();
       this.endStatement();
-      return { kind: "VarDecl", decl, name, type, init, inline, span: this.sp(start) };
+      return { kind: "VarDecl", decl, name, type, init, constexpr, span: this.sp(start) };
     }
-    if (inline) this.unexpected("`final` or `const` after `inline`");
+    if (constexpr) this.unexpected("a variable name, `final`, or `const` after `constexpr`");
 
     if (this.eat("if")) {
       const open = this.expect("(");

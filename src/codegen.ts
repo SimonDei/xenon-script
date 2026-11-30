@@ -774,8 +774,8 @@ class ModuleGen {
       if (m.kind === "Method" && !m.body && !m.modifiers.abstract) continue;
       // `consteval` methods exist only in the compile-time evaluator.
       if (m.kind === "Method" && m.modifiers.consteval) continue;
-      // Private inline constants exist only at compile time: every use was replaced by its value.
-      if (m.kind === "Field" && m.modifiers.inline && m.modifiers.visibility?.value === "private") continue;
+      // Private constexpr constants exist only at compile time: every use was replaced by its value.
+      if (m.kind === "Field" && m.modifiers.constexpr && m.modifiers.visibility?.value === "private") continue;
       // Fields stay together; methods and static blocks are separated by blank lines.
       if (prev && (m.kind !== "Field" || prev.kind !== "Field")) this.w.line();
       prev = m;
@@ -1306,7 +1306,7 @@ class ModuleGen {
         this.w.line("}");
         return;
       case "VarDecl": {
-        if (s.inline) return; // inline constants are pasted at every use
+        if (s.constexpr) return; // constexpr constants are pasted at every use
         // A local whose value some `return` hands on is cleared there (see `Return`), so it can't be `const`.
         const kw = s.decl === "var" || this.check.scopedLocals.get(s.name)?.handedOff ? "let" : s.decl === "const" ? "const" : s.init ? "const" : "let";
         let init: string | undefined;

@@ -7,15 +7,15 @@ constants, `constexpr` and `consteval` functions, and `nameof`.
 
 ## Inline constants
 
-An `inline` constant is computed by the compiler and pasted wherever it is used:
+An `constexpr` constant is computed by the compiler and pasted wherever it is used:
 
 ```actionscript check
 public class Main {
-  public static inline final WIDTH:Int = 640
-  public static inline final AREA:Int = WIDTH * 480
+  public static constexpr final WIDTH:Int = 640
+  public static constexpr final AREA:Int = WIDTH * 480
 
   public function Main() {
-    inline const greeting = 'hi ' + 'there'
+    constexpr const greeting = 'hi ' + 'there'
     trace(WIDTH, AREA, greeting)
   }
 }
@@ -31,10 +31,10 @@ The generated JavaScript has no `WIDTH` property and no multiplication:
 console.log(640, 307200, 'hi there');
 ```
 
-- `inline final` (fields) and `inline const` (locals) take a constant expression: literals, enum
+- `constexpr final` (fields) and `constexpr const` (locals) take a constant expression: literals, enum
   members, other inline constants, operators, `?:`, the conversions `Int()`, `UInt()`, `Float()`,
   `String()`, `Bool()`, and calls of `constexpr` functions (below). Anything else is X0523.
-- The value must fit the declared type (`inline final B:Byte = 300` is an error), and constants that
+- The value must fit the declared type (`constexpr final B:Byte = 300` is an error), and constants that
   refer to each other in a circle are reported.
 - A `private` inline constant doesn't exist at runtime at all; a public one is also emitted as a
   property, so JavaScript code can read it.
@@ -97,7 +97,7 @@ class Size {
 }
 
 public class Main {
-  public static inline final HD:Int = new Size(1280, 720).area()
+  public static constexpr final HD:Int = new Size(1280, 720).area()
 
   public function Main() {
     trace(HD, new Size(2, 3).area())
@@ -122,8 +122,8 @@ conversions:
 
 ```actionscript check
 public class Main {
-  public static inline final SLUG:String = 'Hello World'.replace(~/ /g, '-').toLowerCase()
-  public static inline final MAX:Float = Math.max(3, 8, 5)
+  public static constexpr final SLUG:String = 'Hello World'.replace(~/ /g, '-').toLowerCase()
+  public static constexpr final MAX:Float = Math.max(3, 8, 5)
 
   public function Main() {
     trace(SLUG, MAX)
@@ -160,7 +160,7 @@ be used as a value, and its result must be a primitive. `consteval` functions ca
 and `constexpr` functions; constructors can't be `consteval`.
 
 `constexpr` and `consteval` are written after `static` (or the visibility) and before `function`.
-On a field, `constexpr` is an error that points to `inline final` (X0526).
+On a field, `constexpr` is an error that points to `constexpr final` (X0526).
 
 ## `nameof`
 
@@ -201,9 +201,9 @@ reports a `consteval` call that can't be completed at compile time.
 
 ## Exercises
 
-1. Declare `inline final` constants for a grid (`COLS`, `ROWS`, `CELLS = COLS * ROWS`) and check the
+1. Declare `constexpr final` constants for a grid (`COLS`, `ROWS`, `CELLS = COLS * ROWS`) and check the
    generated JavaScript.
-2. Write `constexpr function fib(n:Int):Int` and use it both in an `inline final` and with a runtime
+2. Write `constexpr function fib(n:Int):Int` and use it both in an `constexpr final` and with a runtime
    argument.
 3. Make a `constexpr` class `Rgb` with a `constexpr` method `hex():String` and compute a color
    constant from it.

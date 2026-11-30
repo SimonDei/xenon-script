@@ -32,8 +32,7 @@ contextual words in the next section when the syntax permits an otherwise valid 
 | `protected` | Allows access from the declaring class and its subclasses. |
 | `internal` | Limits access to the declaring package; this is the default visibility. |
 | `static` | Attaches a member to its class. A static class cannot be instantiated and may contain only static members. |
-| `inline` | Evaluates an eligible constant initializer at compile time and substitutes its value. |
-| `constexpr` | Declares a function or constructor that is evaluated at compile time when all inputs are constant, and may also run normally. |
+| `constexpr` | Declares a compile-time constant (`static constexpr X:Int = 10` or local `constexpr Y = 20`, pasted at every use) or a function/constructor evaluated at compile time when all inputs are constant. |
 | `consteval` | Requires every call to be evaluable at compile time. |
 | `abstract` | Declares an incomplete class or member. Abstract members have no body and concrete subclasses must implement them. |
 | `override` | States explicitly that an instance method or accessor replaces an inherited member. |
@@ -149,7 +148,7 @@ remain ActionScript-compatible aliases. The generated runtime uses JavaScript va
 var x:T = value
 final y:T
 const z:T = value
-static inline final LIMIT:Int = 10
+static constexpr final LIMIT:Int = 10
 
 public final class Name<T> extends Parent<T> implements Interface<T>
 public abstract class Base

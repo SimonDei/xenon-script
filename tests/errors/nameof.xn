@@ -1,5 +1,5 @@
 public class Main {
-  public static inline final FIELD:String = nameof(User.email)   // a constant: fine
+  public static constexpr final FIELD:String = nameof(User.email)   // a constant: fine
   private var title:String = 'x'
 
   public function Main() {

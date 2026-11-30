@@ -32,7 +32,7 @@ print exactly that.
 7. [Asynchrony, errors, and resources](07-async-errors-and-resources.md) — async functions,
    forgotten promises, exceptions and JavaScript errors, scoped destructors, `Disposable` and
    `using`, and choosing a cleanup mechanism.
-8. [Compile-time programming](08-compile-time-programming.md) — `inline` constants, `constexpr`
+8. [Compile-time programming](08-compile-time-programming.md) — `constexpr` constants, `constexpr`
    functions, methods and constructors, `consteval`, `nameof`, and evaluation limits.
 9. [Packages and JavaScript interoperability](09-packages-and-javascript.md) — packages, imports,
    JavaScript types, `.d.ts`, vendor files, native declarations, and global-script packages.

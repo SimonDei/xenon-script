@@ -20,7 +20,7 @@ public class Main {
     while (true) i++                                                         // fine to declare…
     return i
   }
-  public static constexpr LIMIT:int = 10                                     // constants are `inline final`
+  public static consteval LIMIT:int = 10                                     // `consteval` is for functions; constants are `constexpr`
   public static constexpr function useField(n:int):int => n + counter        // not a constant
   public static constexpr function now():Float => Date.now()                 // not a compile-time function
   public static constexpr function list(items:Array<int>):int => 1           // not a constant type

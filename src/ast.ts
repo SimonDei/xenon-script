@@ -67,8 +67,7 @@ export interface Modifiers {
   static?: Span;
   final?: Span;
   override?: Span;
-  inline?: Span;
-  /** `static constexpr function`: evaluated at compile time when its arguments are constants. */
+  /** `static constexpr`: compile-time constant (field) or compile-time-evaluable function/method/constructor. */
   constexpr?: Span;
   /** `static consteval function`: every call must be evaluated at compile time. */
   consteval?: Span;
@@ -201,8 +200,8 @@ export interface Block {
 export interface VarDecl {
   kind: "VarDecl";
   decl: "var" | "const" | "final";
-  /** `inline const`/`inline final`: folded at compile time and pasted at every use. */
-  inline?: Span;
+  /** `constexpr`: folded at compile time and pasted at every use. */
+  constexpr?: Span;
   name: Ident;
   type?: TypeNode;
   init?: Expr;

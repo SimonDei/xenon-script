@@ -214,8 +214,8 @@ function memberText(m: MemberSig): string {
   if (m.kind === "method" && m.type.kind === "method") return `${st}${abstract}${final}${ce}function ${owner}.${signature(m.type, m.name)}`;
   if (m.kind === "accessor") return `${st}${abstract}${final}${ce}get ${owner}.${m.name}():${typeToString(m.type)}`;
   const kw = m.readonly === "const" ? "const" : m.readonly === "final" ? "final" : "var";
-  const inline = m.decl.modifiers.inline ? "inline " : "";
-  return `${st}${inline}${kw} ${owner}.${m.name}:${typeToString(m.type)}`;
+  const fieldCe = m.decl.modifiers.constexpr ? "constexpr " : "";
+  return `${st}${fieldCe}${kw} ${owner}.${m.name}:${typeToString(m.type)}`;
 }
 
 function classItem(c: ClassInfo): CompletionItem {

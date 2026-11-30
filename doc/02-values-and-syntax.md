@@ -59,7 +59,7 @@ retries = 4                  // error X0501
   is an error (X0503) that suggests `final`.
 
 All three are block-scoped. Fields use the same words (`public final id:String`, see
-[chapter 5](05-classes-and-objects.md)), and `inline final` declares a compile-time constant (see
+[chapter 5](05-classes-and-objects.md)), and `constexpr final` declares a compile-time constant (see
 [chapter 8](08-compile-time-programming.md)).
 
 ### Type inference

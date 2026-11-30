@@ -35,7 +35,7 @@ test("consteval calls must fold and the functions are erased from runtime output
     return square(n) + square(n + 1)
   }
 
-  public static inline final ANSWER:int = sumSquares(4)
+  public static constexpr final ANSWER:int = sumSquares(4)
 
   public function Main() {
     trace(ANSWER, sumSquares(5))
@@ -67,10 +67,10 @@ test("consteval rejects runtime arguments and use as a function value", () => {
 
 test("String methods and regex literals fold at compile time, in constexpr functions too", () => {
   const js = compile(`public class Main {
-  public static inline final KEY:String = placeholderKey(' Straße & Nr. ')
-  public static inline final WIDTH:int = 'abc'.padStart(6, '-').length
-  public static inline final CODE:int? = ''.codePointAt(0)
-  public static inline final HI:String = String.fromCharCode(72, 105)
+  public static constexpr final KEY:String = placeholderKey(' Straße & Nr. ')
+  public static constexpr final WIDTH:int = 'abc'.padStart(6, '-').length
+  public static constexpr final CODE:int? = ''.codePointAt(0)
+  public static constexpr final HI:String = String.fromCharCode(72, 105)
 
   public static constexpr function placeholderKey(header:String):String {
     return header.replace(~/\\s+/g, '').trim().replace(~/[^0-9A-Za-zÄÖÜäöüß_]/g, '')
@@ -103,9 +103,9 @@ const spanOf = (d: { labels: { primary: boolean; span: { file: { text: string };
 
 test("the standard library's constexpr members run as JavaScript built-ins: Math, getters, rest parameters, ordinary code", () => {
   const js = compile(`public class Main {
-  public static inline final TAU:Float = Math.PI * 2
-  public static inline final BIG:Float = Math.max(3, 9, 4)
-  public static inline final LEN:int = 'abc'.length
+  public static constexpr final TAU:Float = Math.PI * 2
+  public static constexpr final BIG:Float = Math.max(3, 9, 4)
+  public static constexpr final LEN:int = 'abc'.length
 
   public function Main() {
     var s:String? = String([1])
@@ -118,6 +118,23 @@ test("the standard library's constexpr members run as JavaScript built-ins: Math
 });
 
 test("a standard-library call too big for compile time is reported, not run", () => {
-  const result = compileProject([{ path: "Main.xn", text: "public class Main {\n  public static inline final HUGE:String = 'ab'.repeat(10000000)\n  public function Main() { trace(HUGE) }\n}\n" }], { main: "Main" });
+  const result = compileProject([{ path: "Main.xn", text: "public class Main {\n  public static constexpr final HUGE:String = 'ab'.repeat(10000000)\n  public function Main() { trace(HUGE) }\n}\n" }], { main: "Main" });
   expect(result.diagnostics.items.map((d) => d.labels.find((l) => l.primary)?.message)).toEqual(["the result of `repeat` is too long to compute at compile time"]);
+});
+
+test("short-form constexpr fields and locals fold and paste; `inline` is free as an identifier", () => {
+  const js = compile(`public class Main {
+  public static constexpr LIMIT:Int = 64
+  private static constexpr SECRET:Int = LIMIT * 2
+  public function Main() {
+    constexpr STEP = 4
+    var inline = SECRET + STEP
+    trace(LIMIT, inline)
+  }
+}
+`);
+  expect(js).not.toContain("SECRET");
+  expect(js).not.toContain("STEP");
+  expect(js).toContain("let inline = (128 + 4) | 0;");
+  expect(js).toContain("console.log(64, inline);");
 });

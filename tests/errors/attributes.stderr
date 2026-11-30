@@ -42,7 +42,7 @@ error[X0836]: attribute arguments must be constants
 36 |   [Route('/' + title)]                              // X0836
    |          ^^^^^^^^^^^ not a compile-time constant
    |
-   = note: literals, enum members, `inline` constants, `constexpr` calls and arrays of them: attributes are created from them at run time, without running other code
+   = note: literals, enum members, `constexpr` constants, `constexpr` calls and arrays of them: attributes are created from them at run time, without running other code
 
 error[X0410]: instance member `title` can't be used in a static context
   --> attributes.xn:36:16

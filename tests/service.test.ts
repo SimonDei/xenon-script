@@ -602,7 +602,7 @@ test("hover shows the standard library's constexpr members and inline constants 
   expect(first("trim")).toBe("constexpr function String.trim():String");
   expect(first("floor")).toBe("static constexpr function Math.floor(x:Float):Float");
   expect(first("length")).toBe("constexpr get String.length():Int");
-  expect(first("PI")).toBe("static inline const Math.PI:Float");
+  expect(first("PI")).toBe("static constexpr const Math.PI:Float");
   expect(first("split")).toBe("function String.split(separator:String):Array<String>");
   expect(first("replace")).toBe("constexpr function String.replace(pattern:String, replacement:String):String");
 });

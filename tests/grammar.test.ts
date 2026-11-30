@@ -83,7 +83,7 @@ const cases: [string, string, string, number?][] = [
   ["if (final user:User = find()) {}", "user", "variable.other.declaration.xenon"],
   ["for (final item of items) {}", "item", "variable.other.declaration.xenon"],
   ["using u:User = new User('42')", "u", "variable.other.declaration.xenon"],
-  ["private static inline final MAX_HP:int = 100", "MAX_HP", "variable.other.declaration.xenon"],
+  ["private static constexpr final MAX_HP:int = 100", "MAX_HP", "variable.other.declaration.xenon"],
   // types
   ["var a:Array<Int> = []", "Array", "support.type.builtin.xenon"],
   ["var a:Array<Int> = []", "Int", "support.type.primitive.xenon"],

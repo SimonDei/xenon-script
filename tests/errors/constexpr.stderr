@@ -24,19 +24,19 @@ warning[X0860]: unreachable code
 21 |     return i
    |     ^^^^^^^^ this is never executed
 
-error[X0526]: `constexpr` is for functions
+error[X0526]: `consteval` is for functions
   --> constexpr.xn:23:17
    |
-23 |   public static constexpr LIMIT:int = 10                                     // constants are `inline final`
+23 |   public static consteval LIMIT:int = 10                                     // `consteval` is for functions; constants are `constexpr`
    |                 ^^^^^^^^^ not a function
    |
-help: a compile-time constant is `inline final`: `static inline final LIMIT:…`
+help: a compile-time constant is `static constexpr`: `static constexpr LIMIT:…`
 
 error[X0526]: `counter` isn't allowed in a `constexpr` function
   --> constexpr.xn:24:63
    |
 24 |   public static constexpr function useField(n:int):int => n + counter        // not a constant
-   |                 ---------                                     ^^^^^^^ not a parameter, local, field or inline constant
+   |                 ---------                                     ^^^^^^^ not a parameter, local, field or `constexpr` constant
    |                 |
    |                 `constexpr` here
    |

@@ -14,8 +14,8 @@ class Point {
 }
 
 public class Main {
-  public static inline final NORM:Float = new Point(3, 4).norm()        // fine: 5
-  public static inline final ORIGIN:Point = new Point(0, 0)             // an inline constant can't hold an object
+  public static constexpr final NORM:Float = new Point(3, 4).norm()        // fine: 5
+  public static constexpr final ORIGIN:Point = new Point(0, 0)             // an inline constant can't hold an object
   public function Main() {
     trace(NORM, ORIGIN)
   }

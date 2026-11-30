@@ -493,7 +493,7 @@ POST /users -> create
 
 - `[Name(args)]` creates the attribute with its constructor; `name = value` after the arguments
   sets fields. Several attributes can share brackets (`[A, B]`) or use several.
-- Arguments must be compile-time constants (literals, `inline` constants, enum members).
+- Arguments must be compile-time constants (literals, `constexpr` constants, enum members).
 - `[Usage(…)]` on the attribute class says where it may be used (`AttributeTarget.Class`, `Method`,
   `Field`; all three without `Usage`) and whether a declaration may carry it more than once
   (`multiple = true`).

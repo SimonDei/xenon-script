@@ -235,13 +235,13 @@ function isLegacyValueType(t: Type): boolean {
   return (t.kind === "prim" && t.name !== "String") || t.kind === "typeParam" || t.kind === "void";
 }
 
-/** X0521's note and fix: `inline var` becomes `inline final` (the `var` right before the name). */
+/** X0521's note and fix: `constexpr var` becomes `constexpr final` (the `var` right before the name). */
 function inlineVar(d: DiagnosticBuilder, name: A.Ident) {
-  d.note("an inline constant's value can never change");
+  d.note("a `constexpr` constant's value can never change");
   const text = name.span.file.text;
   const kw = text.lastIndexOf("var", name.span.start);
   if (kw >= 0 && text.slice(kw + 3, name.span.start).trim() === "") {
-    d.help("declare it `inline final`", [{ span: span(name.span.file, kw, kw + 3), text: "final" }]);
+    d.help("declare it `constexpr final`", [{ span: span(name.span.file, kw, kw + 3), text: "final" }]);
   }
 }
 
@@ -1758,7 +1758,7 @@ class Env {
       }
       const vis = m.modifiers.visibility;
       if (vis && vis.value !== "public") this.diags.error("X0782", "interface members are always `public`", vis.span);
-      for (const key of ["static", "override", "final", "inline", "abstract", "async"] as const) {
+      for (const key of ["static", "override", "final", "constexpr", "abstract", "async"] as const) {
         const mod = m.modifiers[key];
         if (mod) this.diags.error("X0782", `interface members can't be \`${key}\``, mod);
       }
@@ -1830,8 +1830,8 @@ class Env {
       this.diags.error("X0820", "native classes can't have `static` blocks", m.span);
     } else if (m.kind === "Method" && m.body) {
       this.diags.error("X0820", "native members can't have a body", m.body.span).note("a native class only describes an existing JavaScript class");
-    } else if (m.kind === "Field" && m.init && !m.modifiers.inline) {
-      // (`inline` constants are compile-time values: their initializer is needed, no JS is involved.)
+    } else if (m.kind === "Field" && m.init && !m.modifiers.constexpr) {
+      // (`constexpr` constants are compile-time values: their initializer is needed, no JS is involved.)
       this.diags.error("X0821", "native fields can't have an initial value", m.init.span).note("the value comes from JavaScript");
     } else if (m.kind === "Method" && m.isDestructor) {
       this.diags.error("X0820", "native classes can't declare destructors", m.name.span);
@@ -1855,7 +1855,7 @@ class Env {
     }
     if (m.params.length > 0) this.diags.error("X0804", "destructors have no parameters", m.params[0]!.span);
     if (m.returnType) this.diags.error("X0804", "destructors have no return type", m.returnType.span);
-    for (const key of ["static", "abstract", "final", "inline", "override"] as const) {
+    for (const key of ["static", "abstract", "final", "constexpr", "override"] as const) {
       const mod = m.modifiers[key];
       if (mod) this.diags.error("X0804", `destructors can't be \`${key}\``, mod);
     }
@@ -1929,7 +1929,7 @@ class Env {
             .help("make the class abstract", [{ span: span(decl.span.file, kw, kw), text: "abstract " }]);
         }
         if (m.body) this.diags.error("X0713", "abstract members can't have a body", m.body.span).note("subclasses provide the implementation");
-        for (const key of ["static", "final", "inline"] as const) {
+        for (const key of ["static", "final", "constexpr"] as const) {
           const mod = m.modifiers[key];
           if (mod) this.diags.error("X0716", `abstract members can't be \`${key}\``, mod);
         }
@@ -2339,20 +2339,16 @@ class Env {
         this.duplicate(m, prev);
         continue;
       }
-      if (m.modifiers.inline && m.kind === "Method") {
-        this.diags.error("X0520", "`inline` is only allowed on constants", m.modifiers.inline)
-          .note("a function evaluated at compile time is `static constexpr function`");
-      }
       if (m.modifiers.consteval && m.modifiers.constexpr) this.diags.error("X0526", "`consteval` and `constexpr` can't be used together", m.modifiers.consteval)
         .secondary(m.modifiers.constexpr, "`constexpr` here");
-      if (m.modifiers.constexpr || m.modifiers.consteval) this.constexprDecl(m, isNative(info));
-      if (m.kind === "Field" && m.modifiers.inline) {
+      if (m.modifiers.consteval || (m.modifiers.constexpr && m.kind !== "Field")) this.constexprDecl(m, isNative(info));
+      if (m.kind === "Field" && m.modifiers.constexpr) {
         if (!m.modifiers.static) {
-          this.diags.error("X0520", "an `inline` field must be `static`", m.modifiers.inline)
-            .help("add `static`", [{ span: span(m.modifiers.inline.file, m.modifiers.inline.start, m.modifiers.inline.start), text: "static " }]);
+          this.diags.error("X0520", "a `constexpr` field must be `static`", m.modifiers.constexpr)
+            .help("add `static`", [{ span: span(m.modifiers.constexpr.file, m.modifiers.constexpr.start, m.modifiers.constexpr.start), text: "static " }]);
         }
-        if (m.decl === "var") inlineVar(this.diags.error("X0521", "an `inline` field must be `final`", m.name.span, "declared with `var`"), m.name);
-        if (!m.init) this.diags.error("X0522", `inline constant \`${m.name.name}\` needs a value`, m.name.span);
+        if (m.decl === "var") inlineVar(this.diags.error("X0521", "a `constexpr` field must be `final`", m.name.span, "declared with `var`"), m.name);
+        if (!m.init) this.diags.error("X0522", `\`constexpr\` constant \`${m.name.name}\` needs a value`, m.name.span);
       }
       if (m.kind === "Field") {
         const type = m.type ? this.resolveType(m.type, scope, false, this.memberParams(info, m)) : this.untyped(m.name.span, "field", m.init);
@@ -2396,7 +2392,7 @@ class Env {
       const d = this.diags.error("X0526", message, at);
       if (help) d.help(help);
     };
-    if (m.kind !== "Method") return bad(`\`${kind}\` is for functions`, "a compile-time constant is `static inline final NAME:T = …`");
+    if (m.kind !== "Method") return bad(`\`${kind}\` is for functions`, "a compile-time constant is `static constexpr NAME:T = …`");
     if (m.modifiers.consteval && m.isConstructor) return bad("a constructor can't be `consteval`", "use `constexpr` when the object may be needed at runtime");
     // The standard library's getters (`String.length`) and rest parameters (`Math.max`) run as JavaScript.
     if (m.isDestructor || (m.accessor && !(native && m.accessor === "get"))) return bad(`${m.isDestructor ? "a destructor" : "a getter or setter"} can't be \`${kind}\``);
@@ -3214,7 +3210,7 @@ class BodyChecker {
           const arg = v.kind === "Spread" ? v.arg : v;
           if (!isConstantArgument(arg, (x) => this.constValue(x).ok, this.env.result)) {
             this.diags.error("X0836", "attribute arguments must be constants", arg.span, "not a compile-time constant")
-              .note("literals, enum members, `inline` constants, `constexpr` calls and arrays of them: attributes are created from them at run time, without running other code");
+              .note("literals, enum members, `constexpr` constants, `constexpr` calls and arrays of them: attributes are created from them at run time, without running other code");
           }
         }
         if (!COMPILE_TIME_ATTRIBUTES.has(info.qname)) emitted.push({ node: a, create });
@@ -3271,7 +3267,7 @@ class BodyChecker {
     for (const f of [...instanceNonNull, ...staticNonNull]) this.nonNullFields.add(f.sig);
 
     // Static `final` fields without a value must be assigned once, in `static { }` blocks.
-    let staticDA = new Map<object, DAState>([...staticFinals.filter((f) => !f.field.init && !f.field.modifiers.inline), ...staticNonNull].map((f) => [f.sig, "no"]));
+    let staticDA = new Map<object, DAState>([...staticFinals.filter((f) => !f.field.init && !f.field.modifiers.constexpr), ...staticNonNull].map((f) => [f.sig, "no"]));
 
     for (const m of members) {
       this.isStatic = !!m.modifiers.static;
@@ -3376,7 +3372,7 @@ class BodyChecker {
     }
 
     for (const f of staticFinals) {
-      if (!f.field.init && !f.field.modifiers.inline && staticDA.get(f.sig) !== "yes") {
+      if (!f.field.init && !f.field.modifiers.constexpr && staticDA.get(f.sig) !== "yes") {
         this.diags.error("X0514", `static final field \`${f.field.name.name}\` is not assigned on every path`, f.field.name.span)
           .help("give it a value, or assign it in a `static { }` block");
       }
@@ -3522,7 +3518,7 @@ class BodyChecker {
         case "Conditional": return ok(e.cond) && ok(e.then) && ok(e.else);
         case "Ident": {
           if (isLocal(e) || ownField(e)) return true;
-          return this.env.result.inlineValues.has(e) || bad(e, `\`${e.name}\``, "not a parameter, local, field or inline constant");
+          return this.env.result.inlineValues.has(e) || bad(e, `\`${e.name}\``, "not a parameter, local, field or `constexpr` constant");
         }
         case "Member": {
           if (this.env.result.inlineValues.has(e)) return true;
@@ -3590,19 +3586,19 @@ class BodyChecker {
   private reportFold(f: Fold, name: A.Ident, type: Type, typeSpan: Span | undefined, init: A.Expr): boolean {
     if (!f.ok) {
       if (f.cycle) {
-        this.diags.error("X0524", `inline constant \`${name.name}\` depends on itself`, name.span)
+        this.diags.error("X0524", `\`constexpr\` constant \`${name.name}\` depends on itself`, name.span)
           .secondary(f.at, "this reference leads back to it");
       } else if (!f.reported) {
-        this.diags.error("X0523", "inline initializer is not a compile-time constant", f.at, f.reason)
-          .secondary(name.span, `\`${name.name}\` is declared \`inline\``)
-          .note("allowed: literals, other inline constants, operators and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`");
+        this.diags.error("X0523", "`constexpr` initializer is not a compile-time constant", f.at, f.reason)
+          .secondary(name.span, `\`${name.name}\` is declared \`constexpr\``)
+          .note("allowed: literals, other `constexpr` constants, operators, `constexpr` calls and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`");
       }
       return false;
     }
     if (f.value instanceof ConstObject) {
-      this.diags.error("X0523", "an inline constant can't hold an object", init.span, "an object built at compile time")
-        .secondary(name.span, `\`${name.name}\` is declared \`inline\``)
-        .note("an inline constant is pasted into the code: it must be a number, `String` or `Bool`; use `static final` for an object");
+      this.diags.error("X0523", "a `constexpr` constant can't hold an object", init.span, "an object built at compile time")
+        .secondary(name.span, `\`${name.name}\` is declared \`constexpr\``)
+        .note("a `constexpr` constant is pasted into the code: it must be a number, `String` or `Bool`; use `static final` for an object");
       return false;
     }
     const enumOk = type.kind === "class" && type.info.decl.isEnum && [...(type.info.enumValues?.values() ?? [])].includes(f.value);
@@ -3910,13 +3906,13 @@ class BodyChecker {
     if (s.init?.kind === "New" && type.kind === "class" && isManualDisposable(type.info) && !chainDestructor(type.info)) {
       this.disposables.set(local, { name: s.name, disposed: false, escaped: false, type: type.info.decl.name.name });
     }
-    if (s.inline && s.decl !== "var" && s.init) {
+    if (s.constexpr && s.decl !== "var" && s.init) {
       if (s.type) this.valueExpr(s.init, scope);
       const f = this.constValue(s.init);
       if (this.reportFold(f, s.name, type, s.type?.span, s.init)) local.inline = (f as { value: ConstValue }).value;
     } else {
-      if (s.inline && s.decl === "var") inlineVar(this.diags.error("X0521", "an `inline` constant must be `final`", s.name.span, "declared with `var`"), s.name);
-      if (s.inline && !s.init) this.diags.error("X0522", `inline constant \`${s.name.name}\` needs a value`, s.name.span);
+      if (s.constexpr && s.decl === "var") inlineVar(this.diags.error("X0521", "a `constexpr` constant must be `final`", s.name.span, "declared with `var`"), s.name);
+      if (s.constexpr && !s.init) this.diags.error("X0522", `\`constexpr\` constant \`${s.name.name}\` needs a value`, s.name.span);
       if (s.init && s.type) this.checkAssign(s.init, type, { span: s.type.span, label: "expected because of this type" }, scope);
     }
     // A `final` without a value, and (null safety) a `var` whose type excludes `null`: assigned before it's read.
@@ -7685,7 +7681,7 @@ function runtimeCheck(t: Type): RuntimeCheck | undefined {
 }
 
 function isInline(m: MemberSig): boolean {
-  return m.kind === "field" && !!m.decl.modifiers.inline && m.isStatic && m.readonly !== undefined;
+  return m.kind === "field" && !!m.decl.modifiers.constexpr && m.isStatic && m.readonly !== undefined;
 }
 
 /** Can values of these two types ever be equal under strict `==`? */

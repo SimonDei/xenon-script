@@ -1,5 +1,5 @@
 public class Main {
-  public static inline final BASE:String = '/api'
+  public static constexpr final BASE:String = '/api'
 
   public function Main() {
     var p:Page = new Page()

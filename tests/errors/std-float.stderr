@@ -76,10 +76,10 @@ error[X0501]: cannot assign to constant `NaN`
 10 |       Float.NaN = 0
    |             ^^^
    |
-  ::: <xenon prelude>/xenon/Float.xn:43:25
+  ::: <xenon prelude>/xenon/Float.xn:43:28
    |
-43 |     static inline const NaN:Float = 0.0 / 0
-   |                         --- declared `const` here
+43 |     static constexpr const NaN:Float = 0.0 / 0
+   |                            --- declared `const` here
 
 error[X0420]: cannot find type `Number`
   --> std-float.xn:11:13

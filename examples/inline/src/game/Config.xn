@@ -1,9 +1,9 @@
 package game {
   public class Config {
-    public static inline final MAX_HP:Int = 100
-    public static inline const TITLE:String = $'Xenon Quest v{MAJOR}.{MINOR}'
-    private static inline final MAJOR:Int = 1
-    private static inline final MINOR:Int = MAJOR + 1
-    public static inline final STEP:Int = 25
+    public static constexpr final MAX_HP:Int = 100
+    public static constexpr const TITLE:String = $'Xenon Quest v{MAJOR}.{MINOR}'
+    private static constexpr final MAJOR:Int = 1
+    private static constexpr final MINOR:Int = MAJOR + 1
+    public static constexpr final STEP:Int = 25
   }
 }

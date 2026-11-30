@@ -1,116 +1,108 @@
-error[X0524]: inline constant `A` depends on itself
- --> inline.xn:3:33
+error[X0524]: `constexpr` constant `A` depends on itself
+ --> inline.xn:3:36
   |
-3 |     private static inline final A:int = B + 1
-  |                                 ^       - this reference leads back to it
+3 |     private static constexpr final A:int = B + 1
+  |                                    ^       - this reference leads back to it
 
-error[X0524]: inline constant `B` depends on itself
- --> inline.xn:4:33
+error[X0524]: `constexpr` constant `B` depends on itself
+ --> inline.xn:4:36
   |
-4 |     private static inline final B:int = A
-  |                                 ^       - this reference leads back to it
+4 |     private static constexpr final B:int = A
+  |                                    ^       - this reference leads back to it
 
-error[X0523]: inline initializer is not a compile-time constant
- --> inline.xn:5:41
+error[X0523]: `constexpr` initializer is not a compile-time constant
+ --> inline.xn:5:44
   |
-5 |     private static inline final C:int = now()
-  |                                 -       ^^^^^ only `constexpr` functions and conversions can be called at compile time
-  |                                 |
-  |                                 `C` is declared `inline`
+5 |     private static constexpr final C:int = now()
+  |                                    -       ^^^^^ only `constexpr` functions and conversions can be called at compile time
+  |                                    |
+  |                                    `C` is declared `constexpr`
   |
-  = note: allowed: literals, other inline constants, operators and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`
+  = note: allowed: literals, other `constexpr` constants, operators, `constexpr` calls and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`
 
 error[X0525]: the value of `D` doesn't fit `Int`
- --> inline.xn:6:33
+ --> inline.xn:6:36
   |
-6 |     private static inline final D:int = 7 / 2
-  |                                 ^ --- declared type
-  |                                 |
-  |                                 evaluates to 3.5
+6 |     private static constexpr final D:int = 7 / 2
+  |                                    ^ --- declared type
+  |                                    |
+  |                                    evaluates to 3.5
   |
 help: convert the value with `Int()`
   |
-6 |     private static inline final D:int = Int(7 / 2)
-  |                                         ++++     +
+6 |     private static constexpr final D:int = Int(7 / 2)
+  |                                            ++++     +
 
 error[X0525]: the value of `E` doesn't fit `UInt`
- --> inline.xn:7:33
+ --> inline.xn:7:36
   |
-7 |     private static inline final E:uint = -1
-  |                                 ^ ---- declared type
-  |                                 |
-  |                                 evaluates to -1
+7 |     private static constexpr final E:uint = -1
+  |                                    ^ ---- declared type
+  |                                    |
+  |                                    evaluates to -1
   |
 help: convert the value with `UInt()`
   |
-7 |     private static inline final E:uint = UInt(-1)
-  |                                          +++++  +
+7 |     private static constexpr final E:uint = UInt(-1)
+  |                                             +++++  +
 
-error[X0521]: an `inline` field must be `final`
- --> inline.xn:8:31
+error[X0521]: a `constexpr` field must be `final`
+ --> inline.xn:8:34
   |
-8 |     private static inline var F:int = 1
-  |                               ^ declared with `var`
+8 |     private static constexpr var F:int = 1
+  |                                  ^ declared with `var`
   |
-  = note: an inline constant's value can never change
-help: declare it `inline final`
+  = note: a `constexpr` constant's value can never change
+help: declare it `constexpr final`
   |
-8 |     private static inline final F:int = 1
-  |                           ~~~~~
+8 |     private static constexpr final F:int = 1
+  |                              ~~~~~
 
-error[X0520]: an `inline` field must be `static`
+error[X0520]: a `constexpr` field must be `static`
  --> inline.xn:9:13
   |
-9 |     private inline final G:int = 1
-  |             ^^^^^^
+9 |     private constexpr final G:int = 1
+  |             ^^^^^^^^^
   |
 help: add `static`
   |
-9 |     private static inline final G:int = 1
+9 |     private static constexpr final G:int = 1
   |             +++++++
 
-error[X0522]: inline constant `H` needs a value
-  --> inline.xn:10:33
+error[X0522]: `constexpr` constant `H` needs a value
+  --> inline.xn:10:36
    |
-10 |     private static inline final H:String
-   |                                 ^
+10 |     private static constexpr final H:String
+   |                                    ^
 
-error[X0523]: inline initializer is not a compile-time constant
-  --> inline.xn:13:41
+error[X0523]: `constexpr` initializer is not a compile-time constant
+  --> inline.xn:13:44
    |
-13 |     private static inline final J:int = plain * 2
-   |                                 -       ^^^^^ `plain` is not an inline constant
-   |                                 |
-   |                                 `J` is declared `inline`
+13 |     private static constexpr final J:int = plain * 2
+   |                                    -       ^^^^^ `plain` is not an inline constant
+   |                                    |
+   |                                    `J` is declared `constexpr`
    |
-   = note: allowed: literals, other inline constants, operators and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`
+   = note: allowed: literals, other `constexpr` constants, operators, `constexpr` calls and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`
 
-error[X0521]: an `inline` constant must be `final`
-  --> inline.xn:16:18
+error[X0521]: a `constexpr` constant must be `final`
+  --> inline.xn:16:21
    |
-16 |       inline var x:int = 1
-   |                  ^ declared with `var`
+16 |       constexpr var x:int = 1
+   |                     ^ declared with `var`
    |
-   = note: an inline constant's value can never change
-help: declare it `inline final`
+   = note: a `constexpr` constant's value can never change
+help: declare it `constexpr final`
    |
-16 |       inline final x:int = 1
-   |              ~~~~~
+16 |       constexpr final x:int = 1
+   |                 ~~~~~
 
-error[X0523]: inline initializer is not a compile-time constant
-  --> inline.xn:17:30
+error[X0523]: `constexpr` initializer is not a compile-time constant
+  --> inline.xn:17:33
    |
-17 |       inline const y:Array = []
-   |                    -         ^^ array and object literals are not compile-time constants
-   |                    |
-   |                    `y` is declared `inline`
+17 |       constexpr const y:Array = []
+   |                       -         ^^ array and object literals are not compile-time constants
+   |                       |
+   |                       `y` is declared `constexpr`
    |
-   = note: allowed: literals, other inline constants, operators and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`
-
-error[X0520]: `inline` is only allowed on constants
-  --> inline.xn:22:12
-   |
-22 |     public inline function f():void {}
-   |            ^^^^^^
-   |
-   = note: a function evaluated at compile time is `static constexpr function`
+   = note: allowed: literals, other `constexpr` constants, operators, `constexpr` calls and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`

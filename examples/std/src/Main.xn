@@ -219,7 +219,7 @@ package {
       trace(count + 1)
     }
 
-    private static inline final HALF:Int = (Int.MAX_VALUE >> 1) + 1   // range constants fold at compile time
+    private static constexpr final HALF:Int = (Int.MAX_VALUE >> 1) + 1   // range constants fold at compile time
 
     private function integers():Void {
       // AS3-style range constants (inline: they compile to literals)

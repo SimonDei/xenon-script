@@ -14,7 +14,7 @@ import { basename } from 'node:path'
 typedef User = { name:String, ?email:String }
 
 public class Main {
-  public static inline final GREETING:String = 'Hello'
+  public static constexpr final GREETING:String = 'Hello'
 
   public function Main() {
     var users:Array<User> = [{ name: 'Ann', email: 'ann@example.com' }, { name: 'Bob' }]
@@ -118,7 +118,7 @@ the important edge cases.
 | Inheritance | `extends`, `override`, `super`, `abstract`, `final`, `protected` | [`inheritance`](examples/inheritance), [`abstract`](examples/abstract) |
 | Properties | `function get color()` / `function set color(v)`; the setter may be narrower (`private set`) | [`interfaces`](examples/interfaces) |
 | Interfaces | `interface IShape { function area():Float }`, checked `implements`; `Equatable<T>` for value equality (`a.equals(b)`) and `Comparable<T>` for an order (`a.compareTo(b)`), both usable as generic constraints | [`interfaces`](examples/interfaces) |
-| Variables | `var` (compiles to `let`), `final` and `const` (assigned once: `const`), `inline final` (pasted as its value) | [`basics`](examples/basics) |
+| Variables | `var` (compiles to `let`), `final` and `const` (assigned once: `const`), `constexpr final` (pasted as its value) | [`basics`](examples/basics) |
 | Types | `Int`, `UInt`, `Short`, `Byte` (16- and 8-bit, arithmetic as `Int`, `b++`/`b += 1` wrap), `Float`, `String`, `Bool`, `Void`, `Array<T>`, `*` (untyped); the lowercase ActionScript spellings `int`, `uint`, `Boolean`, and `void` remain aliases; local variables take their value's type (`var names = ['a']` is an `Array<String>`) | [`types`](examples/types) |
 | Unions and literals | `Int \| String`, `typedef Encoding = 'utf8' \| 'ascii'`; narrowed by `is`, `==` and null checks | [`types`](examples/types) |
 | Tuples | `Tuple<String, Int>`: one type per position, `var [key, value] = pair`; `Object.entries` and map entries are tuples | [`tuples`](examples/tuples) |
@@ -143,7 +143,7 @@ the important edge cases.
 | `nameof` | reserved `nameof(user.email)` operator: the checked string `'email'`, where typos are errors and renaming updates the reference | |
 | Property references | `User::name` and `User::save` are typed, unbound receiver-first functions; use `PropertyReference<User, String>` for a reader, and `nameof(User::name)` for `'name'` | |
 | Iteration | JavaScript-compatible `Iterable<T>` / `Iterator<T>`, usable with `for … of` | [`enumerable`](examples/enumerable) |
-| Compile time | `inline` constants, `constexpr` functions (runtime fallback when arguments aren't constant), compile-only `consteval` functions (every call must fold), `const` methods, operator overloading (`operator+`, `-`, `*`, `/`, `==`, `!=`, `[]`) | [`inline`](examples/inline), [`const-methods`](examples/const-methods), [`operators`](examples/operators) |
+| Compile time | `constexpr` constants, `constexpr` functions (runtime fallback when arguments aren't constant), compile-only `consteval` functions (every call must fold), `const` methods, operator overloading (`operator+`, `-`, `*`, `/`, `==`, `!=`, `[]`) | [`inline`](examples/inline), [`const-methods`](examples/const-methods), [`operators`](examples/operators) |
 | Strings | `'single quotes'`, templates `$'Hi {name}'`, regex literals `~/^a+/i` | [`basics`](examples/basics) |
 
 `constexpr` may use a runtime fallback when an argument is not constant. `consteval` is stricter:
