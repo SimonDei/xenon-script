@@ -18,7 +18,8 @@ export default {
 ```
 
 The project is the `xenon.json` in Vite's root (or `xenon({ project: "path/to/folder" })`), with its
-`"dependencies"`. Run Vite with Bun, which the compiler needs: `bunx --bun vite`, `bunx --bun vite build`.
+`"dependencies"`. The plugin and compiler run with either Node.js 20.19+ or Bun 1.2+:
+`npm run dev`/`npm run build`, or `bun run dev`/`bun run build` in a Vite project.
 
 ## Install from a local tarball
 
@@ -32,11 +33,12 @@ This creates `vite-plugin-xenon-0.1.0.tgz` at the repository root. Install that 
 project:
 
 ```bash
-bun add -d /path/to/vite-plugin-xenon-0.1.0.tgz
+npm install --save-dev /path/to/vite-plugin-xenon-0.1.0.tgz
+# or: bun add -d /path/to/vite-plugin-xenon-0.1.0.tgz
 ```
 
 The tarball contains the Vite plugin and a bundled XenonScript compiler. It also installs the
-`xenon` command, so the compiler CLI can be run from the consuming project with `bunx xenon`.
+`xenon` command, so the compiler CLI can be run with `npx xenon` or `bunx xenon`.
 
 ## What it does
 

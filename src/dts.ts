@@ -21,6 +21,7 @@
 import type tsModule from "typescript";
 import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { createRequire } from "node:module";
 import type * as A from "./ast.ts";
 import { KEYWORDS } from "./lexer.ts";
 
@@ -28,7 +29,7 @@ type TS = typeof tsModule;
 let tsLoaded: TS | undefined;
 /** TypeScript is loaded only when a project has JavaScript imports (it takes a moment). */
 function typescript(): TS {
-  return (tsLoaded ??= require("typescript") as TS);
+  return (tsLoaded ??= createRequire(import.meta.url)("typescript") as TS);
 }
 
 /** Compiler options for reading declarations (also the language server's virtual project). */
@@ -49,7 +50,7 @@ export function tsOptions(): tsModule.CompilerOptions {
 
 /** Bundles ship TypeScript's declarations beside the entry point; source runs use the installed package. */
 export function defaultLibFilePath(ts: TS, options: tsModule.CompilerOptions): string {
-  const bundled = join(import.meta.dir, ts.getDefaultLibFileName(options));
+  const bundled = join(import.meta.dirname, ts.getDefaultLibFileName(options));
   return existsSync(bundled) ? bundled : ts.getDefaultLibFilePath(options);
 }
 

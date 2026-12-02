@@ -9,6 +9,7 @@
  */
 import type { SemicolonStyle } from "./parser.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import ts from "typescript";
@@ -20,6 +21,7 @@ import { defaultLibFilePath } from "./dts.ts";
 import { CONTEXTUAL_KEYWORDS, KEYWORDS } from "./lexer.ts";
 import { TYPED_GLOBALS } from "./globals.ts";
 import { SourceFile, type Span, spanText } from "./source.ts";
+import { readText, walkFiles } from "./io.ts";
 import { boundsOf, withNullSafety, boundsText, hasConstView, isSubclass, memberTypeIn, nonNull, type MethodType, type ShapeMember, type ShapeType, stdClassOf, supertypes, type Type, type TypeParamInfo, typeToString } from "./types.ts";
 
 /** Options of the virtual TypeScript project. Xenon references may be `null`: no strict null checks. */
@@ -377,12 +379,10 @@ export class XenonProject {
 
   /** Reads every `.xn` file below the source root (replacing what was set before). */
   async load() {
-    const glob = new Bun.Glob("**/*.xn");
     for (const dir of [this.srcRoot, ...(this.settings.sources ?? [])]) {
-      for await (const p of glob.scan({ cwd: dir })) {
-        const path = p.split("\\").join("/");
+      for (const path of (await walkFiles(dir)).filter((p) => p.endsWith(".xn"))) {
         if (this.sources.has(path)) continue; // the same path in two folders: the build reports it
-        this.sources.set(path, await Bun.file(join(dir, p)).text());
+        this.sources.set(path, await readText(join(dir, path)));
         if (dir !== this.srcRoot) this.folders.set(path, dir);
       }
     }
@@ -460,7 +460,8 @@ export class XenonProject {
   /** Absolute path of a source file; the prelude's files are written to a cache directory to be opened. */
   private pathOf(file: SourceFile): string {
     if (!file.prelude) return join(this.dirOf(file.path), file.path);
-    const dir = join(tmpdir(), `xenon-prelude-${Bun.hash(PRELUDE.map((p) => p.text).join("\0")).toString(36)}`);
+    const hash = createHash("sha256").update(PRELUDE.map((p) => p.text).join("\0")).digest("hex").slice(0, 16);
+    const dir = join(tmpdir(), `xenon-prelude-${hash}`);
     const path = join(dir, file.path);
     try {
       mkdirSync(dirname(path), { recursive: true });

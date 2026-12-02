@@ -1,15 +1,17 @@
 #!/usr/bin/env bun
 import { join, relative, resolve } from "node:path";
+import { spawn } from "node:child_process";
 import { build, type Config, type ProjectJson, ProjectError, readProjectJson, resolveConfig, runCommand } from "./build.ts";
 import { explain } from "./codes.ts";
 import { watchProject } from "./watch.ts";
+import { fileExists } from "./io.ts";
 
 const USAGE = `xenon — compiler for the Xenon language
 
 Usage:
   xenon build   [options]          compile the project
   xenon check   [options]          type-check only, no output
-  xenon run     [options] [-- args] build, then run with Bun
+  xenon run     [options] [-- args] build, then run with Bun or Node.js
   xenon watch   [options] [-- args] rebuild on every change (--run: restart the program)
   xenon explain <code>             explain an error code, e.g. xenon explain X0308
   xenon lsp     [--stdio]          language server for editors (LSP over stdio)
@@ -113,7 +115,7 @@ async function loadConfig(args: string[]): Promise<{
   }
   // `--src` names the folder of the .xn files; a project folder there is a mix-up with `--project`.
   const srcDir = resolve(root, config.src);
-  if (flags.has("src") && (await Bun.file(join(srcDir, "xenon.json")).exists())) {
+  if (flags.has("src") && (await fileExists(join(srcDir, "xenon.json")))) {
     const dir = relative(process.cwd(), srcDir) || ".";
     throw new UsageError(`\`${dir}\` is a project folder (it has a xenon.json), not a source root: use \`--project ${dir}\``);
   }
@@ -151,8 +153,12 @@ async function main(argv: string[]): Promise<number> {
       case "run": {
         if (config.library) throw new UsageError('a library ("library": true in xenon.json) has no main class to run');
         if (!(await build(config, root, true))) return 1;
-        const child = Bun.spawn(runCommand(config, resolve(root, config.out), rest), { stdio: ["inherit", "inherit", "inherit"] });
-        return await child.exited;
+        const [command, ...args] = runCommand(config, resolve(root, config.out), rest);
+        const child = spawn(command!, args, { stdio: "inherit" });
+        return await new Promise<number>((done, reject) => {
+          child.once("error", reject);
+          child.once("exit", (code) => done(code ?? 1));
+        });
       }
       case "watch":
         if (config.library && flags.has("run")) throw new UsageError('a library ("library": true in xenon.json) has no main class to run');

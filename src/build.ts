@@ -1,4 +1,5 @@
 import { mkdir, readdir, rm, rmdir } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { type CompileOptions, compileProject, type CompileResult, type SourceInput } from "./compiler.ts";
 import { bundleOutputs } from "./bundle.ts";
@@ -7,6 +8,7 @@ import { renderAll, renderSummary } from "./diagnostics.ts";
 import type { SemicolonStyle } from "./parser.ts";
 import type { Span } from "./source.ts";
 import { DependencyError, dependencyList, mergedGlobals, resolveDependencies } from "./project.ts";
+import { fileExists, readText, walkFiles, writeText } from "./io.ts";
 
 export interface Config {
   src: string;
@@ -67,10 +69,9 @@ export interface ConfigOverrides {
 
 /** Reads `xenon.json`; `undefined` when there is none. */
 export async function readProjectJson(path: string): Promise<ProjectJson | undefined> {
-  const file = Bun.file(path);
-  if (!(await file.exists())) return undefined;
+  if (!(await fileExists(path))) return undefined;
   try {
-    return await file.json();
+    return JSON.parse(await readText(path)) as ProjectJson;
   } catch (e) {
     throw new ProjectError(`invalid ${relative(process.cwd(), path)}: ${(e as Error).message}`);
   }
@@ -153,8 +154,14 @@ export async function finalOutputs(result: CompileResult, config: Config, outDir
 /** The command that runs a built program: with source maps, stack traces are mapped back to the `.xn` files. */
 export function runCommand(config: Config, outDir: string, args: string[]): string[] {
   const maps = config.sourceMaps && config.target === "js";
-  const preload = maps ? ["--preload", join(import.meta.dir, "runtime", "stacktrace.ts")] : [];
-  return ["bun", ...preload, join(outDir, entryFile(config.target)), ...args];
+  const runtime = typeof process.versions.bun === "string" ? "bun" : process.execPath;
+  const packagedPreload = join(import.meta.dirname, "runtime", "stacktrace.js");
+  const preload = maps
+    ? typeof process.versions.bun === "string"
+      ? ["--preload", existsSync(packagedPreload) ? packagedPreload : join(import.meta.dirname, "runtime", "stacktrace.ts")]
+      : ["--import", packagedPreload]
+    : [];
+  return [runtime, ...preload, join(outDir, entryFile(config.target)), ...args];
 }
 
 /** Compiler options for a project: maps point from the output directory back to the sources. */
@@ -172,19 +179,17 @@ const ASSETS = "**/*.{js,mjs,cjs,json,d.ts,d.mts,d.cts}";
 
 /** Reads the JavaScript files below the source root (not inside `node_modules`). */
 export async function readAssets(srcRoot: string): Promise<SourceInput[]> {
-  const paths = (await Array.fromAsync(new Bun.Glob(ASSETS).scan({ cwd: srcRoot })))
-    .map((p) => p.split("\\").join("/"))
-    .filter((p) => !p.split("/").includes("node_modules"))
+  const paths = (await walkFiles(srcRoot))
+    .filter((p) => /\.(?:js|mjs|cjs|json|d\.ts|d\.mts|d\.cts)$/.test(p))
     .sort();
-  return Promise.all(paths.map(async (p) => ({ path: p, text: await Bun.file(join(srcRoot, p)).text() })));
+  return Promise.all(paths.map(async (p) => ({ path: p, text: await readText(join(srcRoot, p)) })));
 }
 
 /** Reads every `.xn` file below the source root (paths use `/`). */
 export async function readSources(srcRoot: string): Promise<SourceInput[]> {
-  const glob = new Bun.Glob("**/*.xn");
-  const paths = (await Array.fromAsync(glob.scan({ cwd: srcRoot }))).sort();
+  const paths = (await walkFiles(srcRoot)).filter((p) => p.endsWith(".xn"));
   return Promise.all(
-    paths.map(async (p) => ({ path: p.split("\\").join("/"), text: await Bun.file(join(srcRoot, p)).text() })),
+    paths.map(async (p) => ({ path: p, text: await readText(join(srcRoot, p)) })),
   );
 }
 
@@ -291,9 +296,8 @@ export async function writeOutputs(result: CompileResult, outDir: string): Promi
   for (const o of result.outputs) {
     const target = join(outDir, o.path);
     await mkdir(resolve(target, ".."), { recursive: true });
-    const existing = Bun.file(target);
-    if (!(await existing.exists()) || (await existing.text()) !== o.text) {
-      await Bun.write(target, o.text);
+    if (!(await fileExists(target)) || (await readText(target)) !== o.text) {
+      await writeText(target, o.text);
       if (!isMap(o.path)) written++;
     }
   }
@@ -312,14 +316,14 @@ export async function syncOutputs(result: CompileResult, outDir: string): Promis
   const written = await writeOutputs(result, outDir);
   const now = new Set(result.outputs.map((o) => o.path));
   const removed = await removeStale(outDir, await readManifest(outDir), now);
-  await Bun.write(join(outDir, MANIFEST), [...now].sort().join("\n") + "\n");
+  await writeText(join(outDir, MANIFEST), [...now].sort().join("\n") + "\n");
   return { written, removed };
 }
 
 async function readManifest(outDir: string): Promise<Set<string>> {
-  const file = Bun.file(join(outDir, MANIFEST));
-  if (!(await file.exists())) return new Set();
-  return new Set((await file.text()).split("\n").filter((l) => l && !l.includes("..")));
+  const file = join(outDir, MANIFEST);
+  if (!(await fileExists(file))) return new Set();
+  return new Set((await readText(file)).split("\n").filter((l) => l && !l.includes("..")));
 }
 
 /** Removes output files that are no longer produced, and directories left empty by that. */

@@ -10,6 +10,7 @@ import { dependencyList, resolveDependencies } from "./project.ts";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileExists, readText } from "./io.ts";
 import {
   type CodeAction,
   CodeActionKind,
@@ -227,8 +228,8 @@ export function startServer(connection: Connection = createConnection(ProposedFe
   /** Back to the file on disk (or gone, if it was never saved). */
   const reload = async (uri: string) => {
     const q = await projectOf(uri, false);
-    const file = Bun.file(fileURLToPath(uri));
-    const text = (await file.exists()) ? await file.text() : undefined;
+    const file = fileURLToPath(uri);
+    const text = (await fileExists(file)) ? await readText(file) : undefined;
     const owner: { project: XenonProject; path: string; dir?: string }[] = q ? [q] : [];
     for (const u of [...owner, ...(await usersOf(uri, q?.project))]) {
       if (text === undefined) u.project.remove(u.path);

@@ -184,7 +184,7 @@ function severityStyle(sev: Severity): keyof typeof ansi {
 
 /** Display width of a string, with tabs expanded. */
 function width(text: string): number {
-  return Bun.stringWidth(text.replaceAll("\t", TAB));
+  return displayWidth(text.replaceAll("\t", TAB));
 }
 
 function expandTabs(text: string): string {
@@ -293,7 +293,7 @@ function renderUnderlines(labels: LineLabel[], empty: string, p: Painter, sevCol
     let width = 0;
     for (const piece of pieces) {
       text += " ".repeat(Math.max(0, piece.col - width)) + p.paint(piece.text, "bold", style(piece.l));
-      width = piece.col + Bun.stringWidth(piece.text);
+      width = piece.col + displayWidth(piece.text);
     }
     return `${empty} ${text}`.trimEnd();
   };
@@ -393,3 +393,4 @@ export function renderSummary(bag: { errorCount: number; warningCount: number; o
 export function renderAll(diags: Diagnostic[], opts: RenderOptions): string {
   return diags.map((d) => renderDiagnostic(d, opts)).join("\n\n");
 }
+import { displayWidth } from "./io.ts";

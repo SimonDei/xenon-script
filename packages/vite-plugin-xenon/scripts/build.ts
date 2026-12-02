@@ -14,9 +14,9 @@ const result = await Bun.build({
     join(repositoryRoot, "src", "cli.ts"),
   ],
   outdir: out,
-  target: "bun",
+  target: "node",
   format: "esm",
-  external: ["vite"],
+  external: ["vite", "typescript"],
   naming: "[name].[ext]",
 });
 if (!result.success) throw new AggregateError(result.logs, "bundling the Xenon Vite plugin failed");
@@ -24,9 +24,9 @@ if (!result.success) throw new AggregateError(result.logs, "bundling the Xenon V
 const runtime = await Bun.build({
   entrypoints: [join(repositoryRoot, "src", "runtime", "stacktrace.ts")],
   outdir: join(out, "runtime"),
-  target: "bun",
+  target: "node",
   format: "esm",
-  naming: "stacktrace.ts",
+  naming: "stacktrace.js",
 });
 if (!runtime.success) throw new AggregateError(runtime.logs, "bundling the stacktrace preload failed");
 
@@ -36,5 +36,8 @@ for (const file of await readdir(typescriptLib)) {
 }
 
 await cp(join(packageRoot, "src", "index.d.ts"), join(out, "index.d.ts"));
+const cli = join(out, "cli.js");
+const cliText = await Bun.file(cli).text();
+await Bun.write(cli, `#!/usr/bin/env node\n${cliText.replace(/^#!.*\n/, "")}`);
 
 console.log(`built portable Xenon Vite plugin and compiler at ${out}`);

@@ -1,7 +1,9 @@
 import { type FSWatcher, watch } from "node:fs";
+import { type ChildProcess, spawn } from "node:child_process";
 import { join, resolve } from "node:path";
 import { compileOptions, type Config, finalOutputs, isMap, readProjectFiles, report, runCommand, sourceRoots, syncOutputs } from "./build.ts";
 import { compileProject, type SourceInput } from "./compiler.ts";
+import { fileExists, readText } from "./io.ts";
 
 export interface WatchOptions {
   /** Restart the program after every successful build (`--run`). */
@@ -27,7 +29,7 @@ export async function watchProject(initial: Config, root: string, opts: WatchOpt
   const cache = new Map<string, SourceInput>(); // source path → file
   const changed = new Set<string>(); // paths to re-read
   let rescan = true; // list the source directory again (files added/removed)
-  let child: ReturnType<typeof Bun.spawn> | undefined;
+  let child: ChildProcess | undefined;
   let building = false;
   let again = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -38,11 +40,15 @@ export async function watchProject(initial: Config, root: string, opts: WatchOpt
     const c = child;
     child = undefined;
     c.kill();
-    await c.exited;
+    await new Promise<void>((done) => {
+      if (c.exitCode !== null) return done();
+      c.once("exit", () => done());
+    });
   };
 
   const startChild = () => {
-    child = Bun.spawn(runCommand(config, outDir, opts.args), { stdio: ["inherit", "inherit", "inherit"] });
+    const [command, ...args] = runCommand(config, outDir, opts.args);
+    child = spawn(command!, args, { stdio: "inherit" });
   };
 
   const rebuild = async () => {
@@ -62,8 +68,8 @@ export async function watchProject(initial: Config, root: string, opts: WatchOpt
           rescan = false;
         } else {
           for (const path of changed) {
-            const file = Bun.file(join(srcRoot, path));
-            if (await file.exists()) cache.set(path, { path, text: await file.text() });
+            const file = join(srcRoot, path);
+            if (await fileExists(file)) cache.set(path, { path, text: await readText(file) });
             else cache.delete(path);
           }
         }
@@ -139,7 +145,7 @@ export async function watchProject(initial: Config, root: string, opts: WatchOpt
     }
   };
   watchSources();
-  if (opts.projectFile && (await Bun.file(opts.projectFile).exists())) {
+  if (opts.projectFile && (await fileExists(opts.projectFile))) {
     watchers.push(watch(opts.projectFile, async () => {
       try {
         config = await opts.reloadConfig();

@@ -1,7 +1,7 @@
 {
   "name": "vite-plugin-xenon",
   "version": "0.1.0",
-  "description": "Vite plugin for XenonScript: import .xn files and run Xenon programs with Vite (run Vite with Bun)",
+  "description": "Vite plugin and compiler for XenonScript, for Bun and Node.js",
   "license": "CC0-1.0",
   "type": "module",
   "files": [
@@ -24,7 +24,11 @@
     "test": "bun test"
   },
   "engines": {
+    "node": ">=20.19",
     "bun": ">=1.2"
+  },
+  "dependencies": {
+    "typescript": "5.9.3"
   },
   "peerDependencies": {
     "vite": ">=5"
