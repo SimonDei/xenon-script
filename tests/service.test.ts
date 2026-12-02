@@ -147,6 +147,8 @@ public class Main {
     expect(hover("connect }")?.contents).toContain("function connect");
     expect(hover("options:Options", 9)?.contents).toContain("typedef Options =");
     expect(hover("connection:Connection", 12)?.contents).toContain("class Connection");
+    expect(hover("options:Options", 2)?.contents).toBe("```xenon\nvar Main.options:Options\n```");
+    expect(hover("connection:Connection", 2)?.contents).toBe("```xenon\nvar Main.connection:Connection\n```");
     expect(hover("ConnectionOptions as")?.range).toEqual({ start: { line: 1, character: 9 }, end: { line: 1, character: 26 } });
   } finally {
     await rm(root, { recursive: true, force: true });

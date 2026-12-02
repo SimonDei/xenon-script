@@ -725,12 +725,14 @@ class Env {
           }
           if (typed?.kind === "class" && info) {
             scope.classes.set(n.name, info);
+            if (info.file.file.generated) info.displayName ??= n.name;
             continue;
           }
           // An imported TypeScript interface or type alias that is a shape (no value at run time).
           const shape = typed?.kind === "typedef" ? this.typedefs.get(typed.qname) : undefined;
           if (shape) {
             scope.typedefs.set(n.name, shape);
+            if (shape.file.file.generated) shape.displayName ??= n.name;
             continue;
           }
           scope.jsImports.add(n.name);
