@@ -29,7 +29,8 @@ type TS = typeof tsModule;
 let tsLoaded: TS | undefined;
 /** TypeScript is loaded only when a project has JavaScript imports (it takes a moment). */
 function typescript(): TS {
-  return (tsLoaded ??= createRequire(import.meta.url)("typescript") as TS);
+  // A bare `require` is bundled by Bun (the extension's server ships TypeScript); Node's ES modules have none.
+  return (tsLoaded ??= (typeof require === "function" ? require("typescript") : createRequire(import.meta.url)("typescript")) as TS);
 }
 
 /** Compiler options for reading declarations (also the language server's virtual project). */
