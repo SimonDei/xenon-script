@@ -118,6 +118,41 @@ test("hover shows Xenon types and documentation, also for JavaScript imports (fr
   expect(p.hover("zoo/Animal.xn", offset(ANIMAL, "var name", 5))?.contents).toBe("```xenon\nvar Animal.name:String\n```\n\nHow the animal is called.");
 });
 
+test("hover shows JavaScript import types and the names written in annotations", async () => {
+  const { mkdtemp, mkdir, rm, writeFile } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const root = await mkdtemp(join(tmpdir(), "xenon-hover-"));
+  try {
+    const pkg = join(root, "node_modules", "hover-fixture");
+    await mkdir(pkg, { recursive: true });
+    await writeFile(join(pkg, "package.json"), JSON.stringify({ name: "hover-fixture", types: "index.d.ts" }));
+    await writeFile(join(pkg, "index.d.ts"), `/** Configuration for a connection. */
+export interface ConnectionOptions { host: string }
+export class Connection { end(): void }
+export function connect(options: ConnectionOptions): Connection;
+`);
+    const text = `import { connect } from 'hover-fixture'
+import { ConnectionOptions as Options, Connection } from 'hover-fixture'
+public class Main {
+  private var options:Options
+  private var connection:Connection
+  public function Main() { options = { host: 'localhost' }; connection = connect(options) }
+}`;
+    const p = new XenonProject(join(root, "src"));
+    p.set("Main.xn", text);
+    const hover = (needle: string, delta = 1) => p.hover("Main.xn", offset(text, needle, delta));
+    expect(hover("ConnectionOptions as")?.contents).toContain("interface ConnectionOptions");
+    expect(hover("Options, Connection")?.contents).toContain("interface Options");
+    expect(hover("Connection }")?.contents).toContain("class Connection");
+    expect(hover("connect }")?.contents).toContain("function connect");
+    expect(hover("options:Options", 9)?.contents).toContain("typedef Options =");
+    expect(hover("connection:Connection", 12)?.contents).toContain("class Connection");
+    expect(hover("ConnectionOptions as")?.range).toEqual({ start: { line: 1, character: 9 }, end: { line: 1, character: 26 } });
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test("hover still works while another file has errors", () => {
   const p = project({ "zoo/Animal.xn": ANIMAL.replace("return name + secret }", "return nme + secret }"), "Main.xn": MAIN });
   expect(p.diagnostics().get("zoo/Animal.xn")!.map((d) => d.code)).toEqual(["X0425"]);

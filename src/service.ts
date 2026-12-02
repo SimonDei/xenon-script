@@ -232,7 +232,7 @@ function typedefText(td: TypedefInfo): string {
   return text.length > 100 ? `${text.slice(0, 99)}…` : text;
 }
 
-function classText(info: ClassInfo): string {
+function classText(info: ClassInfo, name = info.qname.replace(/^.*#/, "")): string {
   const d = info.decl;
   const modifiers = [
     d.modifiers.static ? "static" : "",
@@ -246,7 +246,7 @@ function classText(info: ClassInfo): string {
   const tps = info.typeParams.length ? `<${info.typeParams.map((p) => `${p.variance === "invariant" ? "" : `${p.variance} `}${p.name}${p.constraint ? ` extends ${boundsText(p)}` : ""}${p.default ? ` = ${typeToString(p.default)}` : ""}`).join(", ")}>` : "";
   const ext = info.parent ? ` extends ${info.parent.decl.name.name}` : "";
   const impl = info.interfaces.length ? ` ${d.isInterface ? "extends" : "implements"} ${info.interfaces.map((i) => i.decl.name.name).join(", ")}` : "";
-  return `${what} ${info.qname.replace(/^.*#/, "")}${tps}${ext}${impl}`;
+  return `${what} ${name}${tps}${ext}${impl}`;
 }
 
 /** A member of a shape, with its declaration in the typedef (for doc comments and go to definition). */
@@ -558,6 +558,8 @@ export class XenonProject {
     const a = this.analyze();
     const ast = this.astOf(a, path);
     if (!ast) return undefined;
+    const imported = this.hoverJsImport(a, ast, offset);
+    if (imported) return imported;
     const chain = nodesAt(ast, offset);
     const info = this.describe(a, chain);
     if (info) {
@@ -575,6 +577,41 @@ export class XenonProject {
     return {
       contents: "```typescript\n" + ts.displayPartsToString(q.displayParts) + "\n```" + (doc ? `\n\n${doc}` : ""),
       range: rangeOf(ast.file, span.start, span.end),
+    };
+  }
+
+  private hoverJsImport(a: Analysis, ast: A.XenonFile, offset: number): Hover | undefined {
+    const imp = ast.imports.find((i): i is A.JsImport => i.kind === "JsImport" && i.span.start <= offset && offset < i.span.end);
+    if (!imp) return undefined;
+    const named = imp.named.find((n) => [n.name, n.alias].some((id) => id && id.span.start <= offset && offset < id.span.end));
+    const id = named
+      ? named.alias && named.alias.span.start <= offset && offset < named.alias.span.end ? named.alias : named.name
+      : [imp.defaultName, imp.namespace].find((n) => n && n.span.start <= offset && offset < n.span.end);
+    if (!id) return undefined;
+    const output = a.outputs.get(ast.file.path);
+    if (!output) return undefined;
+    const file = join(this.virtualRoot, output.path);
+    const source = this.tsService.getProgram()?.getSourceFile(file);
+    if (!source) return undefined;
+    let target: ts.Node | undefined;
+    for (const statement of source.statements) {
+      if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier) || statement.moduleSpecifier.text !== imp.module) continue;
+      const clause = statement.importClause;
+      if (!clause) continue;
+      if (named && clause.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+        const element = clause.namedBindings.elements.find((e) => e.name.text === (named.alias ?? named.name).name && (e.propertyName ?? e.name).text === named.name.name);
+        target = id === named.name ? element?.propertyName ?? element?.name : element?.name;
+      } else if (id === imp.defaultName && clause.name?.text === id.name) target = clause.name;
+      else if (id === imp.namespace && clause.namedBindings && ts.isNamespaceImport(clause.namedBindings) && clause.namedBindings.name.text === id.name) target = clause.namedBindings.name;
+      if (target) break;
+    }
+    if (!target) return undefined;
+    const info = this.tsService.getQuickInfoAtPosition(file, target.getStart(source));
+    if (!info) return undefined;
+    const doc = ts.displayPartsToString(info.documentation);
+    return {
+      contents: "```typescript\n" + ts.displayPartsToString(info.displayParts) + "\n```" + (doc ? `\n\n${doc}` : ""),
+      range: rangeOf(ast.file, id.span.start, id.span.end),
     };
   }
 
@@ -763,11 +800,11 @@ export class XenonProject {
     const typedef = a.result.check.typedefResolutions.get(node);
     if (typedef?.owner) return this.describeTypedef(typedef, span);
     const info = a.result.check.typeResolutions.get(node);
-    if (info) return { text: classText(info), doc: docComment(info.decl.span.file, info.decl.span.start), span, decl: info.decl.name.span, info };
+    if (info) return { text: classText(info, info.file.file.generated && node.kind === "TypeName" ? node.name.map((n) => n.name).join(".") : undefined), doc: docComment(info.decl.span.file, info.decl.span.start), span, decl: info.decl.name.span, info };
     const t = a.result.check.typeNodeTypes.get(node);
     if (!t) return undefined;
     const td = (t.kind === "shape" || t.kind === "method") ? t.typedef : undefined;
-    if (td) return { text: `typedef ${td.decl.name.name} = ${typeToString({ ...t, alias: undefined } as Type)}`, doc: docComment(td.decl.span.file, td.decl.span.start), span, decl: td.decl.name.span };
+    if (td) return { text: `typedef ${td.file.file.generated && node.kind === "TypeName" ? node.name.map((n) => n.name).join(".") : td.decl.name.name} = ${typeToString({ ...t, alias: undefined } as Type)}`, doc: docComment(td.decl.span.file, td.decl.span.start), span, decl: td.decl.name.span };
     // A built-in type (`int`, `String`, `Array<T>`, `Tuple<…>`): the standard library declares it.
     const std = this.stdClassFor(a, nonNull(t));
     if (std) return { text: typeToString(t), doc: docComment(std.decl.span.file, std.decl.span.start), span, decl: std.decl.name.span };
