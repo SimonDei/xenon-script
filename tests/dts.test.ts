@@ -116,6 +116,36 @@ test("relative imports are typed from the importing file's folder; namespaces' t
   }
 });
 
+test("namespace interface aliases and method return types share one exported class", async () => {
+  const { mkdir, rm } = await import("node:fs/promises");
+  const src = join(import.meta.dir, ".dts-alias", "src");
+  await rm(join(src, ".."), { recursive: true, force: true });
+  await mkdir(src, { recursive: true });
+  await Bun.write(join(src, "mysql.d.ts"), `declare class BasePrepare { start(): void }
+export interface Prepare extends BasePrepare {}
+export interface Connection { prepare(sql: string): Prepare }
+export declare function createConnection(): Connection;
+`);
+  await Bun.write(join(src, "mysql.js"), "export const createConnection = () => ({ prepare: () => ({}) });");
+  try {
+    const text = `import * as mysql from './mysql.js'
+
+public class Main {
+  private var connection:mysql.Connection;
+  private var usersStmt:mysql.Prepare;
+  public function Main() {
+    connection = mysql.createConnection()
+    usersStmt = connection.prepare('SELECT 1')
+  }
+}
+`;
+    const result = compileProject([{ path: "Main.xn", text }], { main: "Main", typeRoot: src, assets: [{ path: "mysql.js", text: "// js" }] });
+    expect(result.diagnostics.sorted().filter((d) => d.severity === "error")).toEqual([]);
+  } finally {
+    await rm(join(src, ".."), { recursive: true, force: true });
+  }
+});
+
 test("a misspelled namespace type suggests the export and still counts as using the import", async () => {
   const { mkdir, rm } = await import("node:fs/promises");
   const src = join(import.meta.dir, ".dts-typo", "src");

@@ -301,7 +301,10 @@ function generate(probes: { file: A.XenonFile; local: string; kind: string; prob
         bindings.set(p.local, { kind: "class", qname: `${path}#${p.local}` });
         for (const [name, target] of types) {
           const declared = gen.typeExport(target);
-          if (declared) bindings.set(`${p.local}.${name}`, { kind: declared.kind, qname: `${path}#${declared.name}` });
+          if (declared) {
+            gen.aliasExport(target, `${p.local}.${name}`, declared.name);
+            bindings.set(`${p.local}.${name}`, { kind: declared.kind, qname: `${path}#${declared.name}` });
+          }
         }
         continue;
       }
@@ -337,6 +340,7 @@ class DeclWriter {
   private names: Set<string>;
   private typeNames = new Map<tsModule.Type, string>();
   private classNames = new Map<tsModule.Symbol, string>();
+  private namespaceNames = new Map<string, string>();
   /** JavaScript names of classes reachable through a namespace import (`Sheet.Cell`). */
   readonly jsNames = new Map<tsModule.Symbol, string>();
 
@@ -362,6 +366,31 @@ class DeclWriter {
 
   private full(): boolean {
     return this.decls.length >= MAX_DECLS;
+  }
+
+  /** Alias an exported namespace type and its TypeScript base symbols to the same Xenon class. */
+  aliasExport(sym: tsModule.Symbol, jsName: string, xenonName: string): void {
+    this.namespaceNames.set(sym.name, xenonName);
+    const seen = new Set<tsModule.Symbol>();
+    const visit = (s: tsModule.Symbol) => {
+      if (seen.has(s)) return;
+      seen.add(s);
+      this.classNames.set(s, xenonName);
+      this.jsNames.set(s, jsName);
+      this.namespaceNames.set(s.name, xenonName);
+
+      if (s.flags & this.ts.SymbolFlags.Alias) {
+        visit(this.checker.getAliasedSymbol(s));
+      }
+      const declared = this.checker.getDeclaredTypeOfSymbol(s);
+      if (declared.isClassOrInterface()) {
+        for (const base of this.checker.getBaseTypes(declared) ?? []) {
+          const baseSym = base.getSymbol();
+          if (baseSym) visit(baseSym);
+        }
+      }
+    };
+    visit(sym);
   }
 
   // ---- declarations ----
@@ -477,7 +506,18 @@ class DeclWriter {
   /** A module's exported type, declared to be named as `Ns.Type`: a native class or a typedef shape. */
   typeExport(sym: tsModule.Symbol): { kind: "class" | "typedef"; name: string } | undefined {
     if (this.full() || this.isLib(sym)) return undefined;
-    if (this.isClassLike(sym)) return { kind: "class", name: this.classRefOf(sym) };
+    if (this.isClassLike(sym)) {
+      const declared = this.checker.getDeclaredTypeOfSymbol(sym);
+      if (declared.isClassOrInterface()) {
+        for (const base of this.checker.getBaseTypes(declared) ?? []) {
+          const baseSym = base.getSymbol();
+          if (baseSym && this.isClassLike(baseSym) && !this.isLib(baseSym)) {
+            return { kind: "class", name: this.classRefOf(baseSym) };
+          }
+        }
+      }
+      return { kind: "class", name: this.classRefOf(sym) };
+    }
     const text = this.type(this.checker.getDeclaredTypeOfSymbol(sym), false);
     return [...this.typeNames.values()].includes(text) ? { kind: "typedef", name: text } : undefined;
   }
@@ -668,7 +708,7 @@ class DeclWriter {
     const props = checker.getPropertiesOfType(t);
     if (t.getConstructSignatures().length > 0) return "*"; // a class itself, as a value
     if (calls.length > 0 && props.length === 0) return calls.length === 1 ? this.functionType(calls[0]!) : "Function";
-    if (sym && this.isClassLike(sym)) return this.classNames.get(sym) ?? (this.full() ? "*" : this.classRefOf(sym));
+    if (sym && this.isClassLike(sym)) return this.classNames.get(sym) ?? this.namespaceNames.get(sym.name) ?? (this.full() ? "*" : this.classRefOf(sym));
     return this.shape(t, sym);
   }
 
