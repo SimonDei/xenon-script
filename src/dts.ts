@@ -492,6 +492,15 @@ class DeclWriter {
     if (this.isClassLike(sym)) {
       const known = this.classNames.get(sym);
       if (known) return { kind: "class", name: known };
+      // An empty interface extending one class is a type-only re-export of that class.
+      if ((sym.flags & this.ts.SymbolFlags.Interface) && !sym.members?.size) {
+        const type = this.checker.getDeclaredTypeOfSymbol(sym);
+        const bases = type.isClassOrInterface() ? this.checker.getBaseTypes(type) : [];
+        const base = bases?.length === 1 ? bases[0]?.getSymbol() : undefined;
+        if (base && (base.flags & this.ts.SymbolFlags.Class) && !this.isLib(base)) {
+          return { kind: "class", name: this.classRefOf(base) };
+        }
+      }
       this.classDecl(sym, local, this.jsNames.get(sym) ?? sym.name);
       return { kind: "class", name: local };
     }
