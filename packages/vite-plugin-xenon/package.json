@@ -3,11 +3,28 @@
   "version": "0.1.0",
   "description": "Vite plugin for XenonScript: import .xn files and run Xenon programs with Vite (run Vite with Bun)",
   "license": "CC0-1.0",
-  "private": true,
   "type": "module",
-  "main": "./src/index.ts",
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "xenon": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "prepack": "bun run build",
+    "test": "bun test"
+  },
+  "engines": {
+    "bun": ">=1.2"
   },
   "peerDependencies": {
     "vite": ">=5"

@@ -3,6 +3,7 @@ node_modules/
 
 # build output (xenon build writes `out/` plus its manifest `out/.xenon-outputs`)
 /out/
+packages/*/dist/
 examples/*/out/
 /dist/
 *.tgz

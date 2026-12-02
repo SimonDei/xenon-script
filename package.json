@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build:dist": "bun scripts/build-dist.ts",
+    "pack:vite": "cd packages/vite-plugin-xenon && bun pm pack --destination ../..",
     "test": "bun test",
     "typecheck": "tsc --noEmit",
     "xenon": "bun src/cli.ts"
