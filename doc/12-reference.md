@@ -19,7 +19,7 @@ contextual words in the next section when the syntax permits an otherwise valid 
 | `implements` | Lists interfaces that a class or enum implements. |
 | `function` | Declares a method, accessor, constructor, destructor, local function or function expression. (Package-level functions exist only in the standard library's declarations.) |
 | `var` | Declares a mutable local, field, or loop variable. |
-| `const` | Declares a constant initialized at its declaration; after a method's return type it makes the method read-only; before a type it makes a read-only view (`const Cart`). |
+| `const` | After a method's return type, makes the method read-only; before a type, makes a read-only view (`const Cart`). It isn't a declaration modifier. |
 | `final` | Declares a value assigned once, prevents a class from being extended, or a method from being overridden. |
 | `using` | Calls `dispose()` of an `Disposable` (or awaits that of an `AsyncDisposable`) when its block ends: `using (r = open()) { … }`, `using r = open()`, `using (existing) …`. |
 
@@ -95,7 +95,7 @@ syntax.
 | `use` | Reserved for possible trait/mixin inclusion or similar reuse syntax. |
 | `with` | Reserved for a possible lexical-object or structural-update construct; currently no syntax is planned. |
 | `yield` | Reserved for generator functions. Generators are not currently implemented. |
-| `let` | Reserved for a possible additional local-binding form; mutable and immutable locals already use `var`/`final`/`const`. |
+| `let` | Reserved for a possible additional local-binding form; mutable and immutable locals use `var`/`final`. |
 | `goto` | Reserved for explicit labeled jumps; an addition is intentionally unlikely. |
 
 ## Contextual words
@@ -147,7 +147,7 @@ remain ActionScript-compatible aliases. The generated runtime uses JavaScript va
 ```actionscript
 var x:T = value
 final y:T
-const z:T = value
+final z:T = value
 static constexpr final LIMIT:Int = 10
 
 public final class Name<T> extends Parent<T> implements Interface<T>
@@ -243,7 +243,7 @@ The ones met most often:
 | X0314 | not every path of a function returns a value | [4](04-control-flow-and-functions.md#functions) |
 | X0398 | a value that may be `null` is used as if it weren't | [3](03-types-and-null-safety.md#null-safety) |
 | X0420, X0425, X0426 | unknown type, name or member | |
-| X0501, X0502, X0510 | a `final`/`const` assigned twice, outside its constructor, or read before it's assigned | [2](02-values-and-syntax.md#declarations), [5](05-classes-and-objects.md#fields) |
+| X0501, X0502, X0510 | a `final` assigned twice, outside its constructor, or read before it's assigned | [2](02-values-and-syntax.md#declarations), [5](05-classes-and-objects.md#fields) |
 | X0603 | a member isn't visible here | [5](05-classes-and-objects.md#visibility) |
 | X0720, X0721 | `override` missing, or there is nothing to override | [5](05-classes-and-objects.md#inheritance) |
 | X0787, X0788 | an interface member is missing or doesn't match | [6](06-interfaces-and-generics.md#interfaces) |

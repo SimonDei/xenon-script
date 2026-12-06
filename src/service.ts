@@ -213,7 +213,7 @@ function memberText(m: MemberSig): string {
   const ce = decl.kind === "Method" && (decl.modifiers.consteval ? "consteval " : decl.modifiers.constexpr ? "constexpr " : "");
   if (m.kind === "method" && m.type.kind === "method") return `${st}${abstract}${final}${ce}function ${owner}.${signature(m.type, m.name)}`;
   if (m.kind === "accessor") return `${st}${abstract}${final}${ce}get ${owner}.${m.name}():${typeToString(m.type)}`;
-  const kw = m.readonly === "const" ? "const" : m.readonly === "final" ? "final" : "var";
+  const kw = m.readonly === "final" ? "final" : "var";
   const fieldCe = m.decl.modifiers.constexpr ? "constexpr " : "";
   return `${st}${fieldCe}${kw} ${owner}.${m.name}:${typeToString(m.type)}`;
 }
@@ -1101,7 +1101,7 @@ export class XenonProject {
         if (m.kind === "StaticBlock") return [];
         const sig = m.kind === "Method" && m.isConstructor ? undefined : info?.members.get(m.name.name);
         const kind: SymbolKind = m.kind === "Field"
-          ? (d.isEnum || m.decl === "const" ? "constant" : "field")
+          ? (d.isEnum ? "constant" : "field")
           : m.isConstructor ? "constructor" : m.accessor ? "property" : "method";
         const detail = sig ? (sig.type.kind === "method" ? signature(sig.type, "") : typeToString(sig.type)) : undefined;
         return [{ name: m.kind === "Method" && m.isConstructor ? "constructor" : m.kind === "Method" && m.accessor ? `${m.accessor} ${m.name.name}` : m.name.name, detail, kind, range: r(m.span), selectionRange: r(m.name.span), children: [] }];
@@ -1458,9 +1458,9 @@ export class XenonProject {
 export function isTypePosition(text: string, at: number): boolean {
   const before = text.slice(0, at);
   if (/(?:<|->|\bas|\bis|\bnew|\bextends|\bimplements|\)\s*:)\s*$/.test(before)) return true;
-  if (/\b(?:var|const|final)\s+[A-Za-z_$][\w$]*\s*:\s*$/.test(before)) return true;
+  if (/\b(?:var|final)\s+[A-Za-z_$][\w$]*\s*:\s*$/.test(before)) return true;
   // A destructuring pattern's annotation: `var [key, value]:` / `final { x, y }:`.
-  if (/\b(?:var|const|final)\s*[[{][^=;]*[\]}]\s*:\s*$/.test(before)) return true;
+  if (/\b(?:var|final)\s*[[{][^=;]*[\]}]\s*:\s*$/.test(before)) return true;
   // `(a:int, b:` is a parameter list, `{ ?a:int, b:` a shape, `{ a: 1, b:` an object literal:
   // the innermost open bracket decides; a `{` opens a shape after `typedef X =` or in a type.
   // `Tuple<String, |`: the next type argument, when that `<` follows a type name in a type position.

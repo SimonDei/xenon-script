@@ -546,7 +546,7 @@
           }
         },
         {
-          "match": "\\b(var|const|using)\\s+(?!(?:namespace|use|with|yield|let|goto)\\b)([A-Za-z_$][\\w$]*)",
+          "match": "\\b(var|using)\\s+(?!(?:namespace|use|with|yield|let|goto)\\b)([A-Za-z_$][\\w$]*)",
           "captures": {
             "1": {
               "name": "storage.type.$1.xenon"
@@ -675,7 +675,7 @@
         },
         {
           "name": "storage.type.xenon",
-          "match": "\\b(?:function|var|const|using|class|interface|enum|typedef)\\b"
+          "match": "\\b(?:function|var|using|class|interface|enum|typedef)\\b"
         },
         {
           "name": "variable.language.xenon",

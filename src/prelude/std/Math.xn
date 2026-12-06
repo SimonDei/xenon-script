@@ -10,15 +10,15 @@ package xenon {
   public native class Math {
     private function Math()
 
-    static constexpr const E:Float = 2.718281828459045
-    static constexpr const LN2:Float = 0.6931471805599453
-    static constexpr const LN10:Float = 2.302585092994046
-    static constexpr const LOG2E:Float = 1.4426950408889634
-    static constexpr const LOG10E:Float = 0.4342944819032518
-    static constexpr const PI:Float = 3.141592653589793
-    static constexpr const SQRT2:Float = 1.4142135623730951
+    static constexpr final E:Float = 2.718281828459045
+    static constexpr final LN2:Float = 0.6931471805599453
+    static constexpr final LN10:Float = 2.302585092994046
+    static constexpr final LOG2E:Float = 1.4426950408889634
+    static constexpr final LOG10E:Float = 0.4342944819032518
+    static constexpr final PI:Float = 3.141592653589793
+    static constexpr final SQRT2:Float = 1.4142135623730951
     /** √½ */
-    static constexpr const SQRT1_2:Float = 0.7071067811865476
+    static constexpr final SQRT1_2:Float = 0.7071067811865476
 
     static constexpr function abs(x:Float):Float
     /** −1, 0 or 1 for the sign of `x` (NaN stays NaN). */

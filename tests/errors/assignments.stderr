@@ -1,8 +1,8 @@
-error[X0501]: cannot assign twice to const `limit`
+error[X0501]: cannot assign twice to final `limit`
   --> assignments.xn:10:7
    |
- 9 |       const limit:int = 5
-   |             ----- declared `const` here
+ 9 |       final limit:int = 5
+   |             ----- declared `final` here
 10 |       limit = 6
    |       ^^^^^
 
@@ -14,11 +14,11 @@ error[X0501]: cannot assign twice to final `once`
 12 |       once = 2
    |       ^^^^
 
-error[X0501]: cannot assign to constant `MAX`
+error[X0502]: `MAX` is `final` and can only be assigned in a `static { }` block of its class
   --> assignments.xn:13:7
    |
- 3 |     public static const MAX:int = 10
-   |                         --- declared `const` here
+ 3 |     public static final MAX:int = 10
+   |                         --- declared `final` here
 ...
 13 |       MAX = 11
    |       ^^^

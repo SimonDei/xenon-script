@@ -76,7 +76,7 @@ const cases: [string, string, string, number?][] = [
   ["var c:const Cart = view", "Cart", "entity.name.type.xenon"],
   ["var m:Map<String, const Cart> = view as const Map<String, Cart>", "Cart", "entity.name.type.xenon"],
   ["var m:Map<String, const Cart> = view as const Map<String, Cart>", "Map", "entity.name.type.xenon", 1],
-  ["const LIMIT:Int = 3", "LIMIT", "variable.other.declaration.xenon"],
+  ["const LIMIT:Int = 3", "LIMIT", "variable.other.constant.xenon"],
   ["function pick(final event:const Event):Void {", "event", "source.xenon"],
   ["function pick(a:Int, final b:Int):Void {", "b", "source.xenon"],
   ["function pick(final event:Event):Void {", "final", "storage.type.final.xenon"],

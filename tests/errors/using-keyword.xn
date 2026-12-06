@@ -14,7 +14,7 @@ public class Main {
     using (var a:Res = new Res()) {
       a.use()
     }
-    using (final b = new Res(), const c:Res = new Res()) {
+    using (final b = new Res(), final c:Res = new Res()) {
       b.use()
       c.use()
     }
@@ -26,6 +26,6 @@ public class Main {
   }
 
   public async function run():Promise<void> {
-    await using const f = new AsyncRes()
+    await using final f = new AsyncRes()
   }
 }

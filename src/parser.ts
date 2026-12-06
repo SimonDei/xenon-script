@@ -504,7 +504,7 @@ export class Parser {
 
   /**
    * `enum Name { A, B = 2, C }` / `enum Level { Low = 'low' }` — stored as a ClassDecl whose
-   * members are static `const` fields of the enum type, plus a static `values():Array<Name>`.
+   * members are static `final` fields of the enum type, plus a static `values():Array<Name>`.
    */
   private parseEnum(modifiers: A.Modifiers, start: number): A.ClassDecl {
     this.expect("enum");
@@ -519,7 +519,7 @@ export class Parser {
       members.push({
         kind: "Field",
         modifiers: { visibility: { value: "public", span: memberName.span }, static: memberName.span },
-        decl: "const", name: memberName, type: enumType(memberName.span), init, span: this.sp(mStart),
+        decl: "final", name: memberName, type: enumType(memberName.span), init, span: this.sp(mStart),
       });
       if (!this.eat(",") && !this.tok.nl && !this.is("}")) this.unexpected("`,` or `}`");
     }
@@ -711,7 +711,7 @@ export class Parser {
       return { kind: "StaticBlock", modifiers, body: this.parseBlock(), span: this.sp(start) };
     }
 
-    if (this.is("var") || this.is("const") || this.is("final")) {
+    if (this.is("var") || this.is("final")) {
       const declTok = this.advance();
       const decl = declTok.value as A.Field["decl"];
       const name = this.memberName(); // keywords allowed, as in JS (`var default:int`)
@@ -1028,9 +1028,9 @@ export class Parser {
     if (this.eat(";")) return { kind: "Empty", span: t.span };
 
     const constexpr = this.is("constexpr") ? this.advance().span : undefined;
-    if ((this.is("var") || this.is("const") || this.is("final")) && (this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) {
+    if ((this.is("var") || this.is("final")) && (this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) {
       if (constexpr) this.fail("destructuring can't be `constexpr`", constexpr);
-      const decl = this.advance().value as "var" | "const" | "final";
+      const decl = this.advance().value as "var" | "final";
       const pattern = this.parsePattern();
       const type = this.eat(":") ? this.parseType() : undefined;
       if (!this.is("=")) this.unexpected("`=` and a value to destructure");
@@ -1040,8 +1040,8 @@ export class Parser {
       return { kind: "DestructDecl", decl, pattern, type, init, span: this.sp(start) };
     }
     if (constexpr && (this.is("{") || this.is("["))) this.fail("destructuring can't be `constexpr`", constexpr);
-    if (this.is("var") || this.is("const") || (this.is("final") && this.peekTok().kind === "ident") || (constexpr && this.tok.kind === "ident")) {
-      const decl: A.VarDecl["decl"] = this.is("var") || this.is("const") || this.is("final")
+    if (this.is("var") || (this.is("final") && this.peekTok().kind === "ident") || (constexpr && this.tok.kind === "ident")) {
+      const decl: A.VarDecl["decl"] = this.is("var") || this.is("final")
         ? (this.advance().value as A.VarDecl["decl"])
         : "final";
       const name = this.ident("a variable name");
@@ -1052,7 +1052,7 @@ export class Parser {
       this.endStatement();
       return { kind: "VarDecl", decl, name, type, init, constexpr, span: this.sp(start) };
     }
-    if (constexpr) this.unexpected("a variable name, `final`, or `const` after `constexpr`");
+    if (constexpr) this.unexpected("a variable name or `final` after `constexpr`");
 
     if (this.eat("if")) {
       const open = this.expect("(");
@@ -1361,9 +1361,9 @@ export class Parser {
     }
   }
 
-  /** `var`/`const`/`final` at the start of an `if`/`while` header. */
+  /** `var` or `final` at the start of an `if`/`while` header. */
   private startsBinding(): boolean {
-    return this.is("var") || this.is("const") || (this.is("final") && this.peekTok().kind === "ident");
+    return this.is("var") || (this.is("final") && this.peekTok().kind === "ident");
   }
 
   /** Header of `if (var …)` / `while (var …)`: bindings and conditions separated by commas. */

@@ -22,16 +22,15 @@ shape members, enum members.
 
 ## Declarations
 
-A local is declared with one of three words:
+A local is declared with one of two words:
 
 ```actionscript check
 var count:Int = 0            // can be reassigned
 final id:String = 'a-17'     // assigned exactly once
-const retries:Int = 3        // assigned once, right here
+final retries:Int = 3        // assigned exactly once
 
 count += 1
 id = 'b-2'                   // error X0501
-retries = 4                  // error X0501
 ```
 
 - **`var`** is an ordinary variable (it compiles to JavaScript `let`).
@@ -55,12 +54,11 @@ retries = 4                  // error X0501
   B
   ```
 
-- **`const`** is assigned once *at its declaration* (like JavaScript `const`). Leaving the value out
-  is an error (X0503) that suggests `final`.
-
-All three are block-scoped. Fields use the same words (`public final id:String`, see
-[chapter 5](05-classes-and-objects.md)), and `constexpr final` declares a compile-time constant (see
-[chapter 8](08-compile-time-programming.md)).
+Both declarations are block-scoped.
+Fields use the same words (`public final id:String`, see
+[chapter 5](05-classes-and-objects.md)), and `constexpr` declares a compile-time constant (see
+[chapter 8](08-compile-time-programming.md)). `const` is reserved for read-only types and methods,
+not value declarations.
 
 ### Type inference
 

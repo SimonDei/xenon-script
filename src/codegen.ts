@@ -8,7 +8,7 @@ import type { SourceFile, Span } from "./source.ts";
 
 /**
  * How a field is stored in JavaScript. Private fields are `#name` (really private: invisible to
- * other code, `JSON.stringify` and spread). Other `final`/`const` fields are `#name` behind a
+ * other code, `JSON.stringify` and spread). Other `final` fields are `#name` behind a
  * getter, so JavaScript code can read but not assign them. Everything else is a plain property.
  * Enums, native classes and the prelude keep plain properties.
  */
@@ -1308,7 +1308,7 @@ class ModuleGen {
       case "VarDecl": {
         if (s.constexpr) return; // constexpr constants are pasted at every use
         // A local whose value some `return` hands on is cleared there (see `Return`), so it can't be `const`.
-        const kw = s.decl === "var" || this.check.scopedLocals.get(s.name)?.handedOff ? "let" : s.decl === "const" ? "const" : s.init ? "const" : "let";
+        const kw = s.decl === "var" || this.check.scopedLocals.get(s.name)?.handedOff ? "let" : s.init ? "const" : "let";
         let init: string | undefined;
         // With temporaries the declaration comes first (`let n;`) and the statement assigns it.
         this.withTemps(() => {

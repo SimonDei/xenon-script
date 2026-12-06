@@ -70,7 +70,7 @@ error[X0604]: no overload of `toPrecision` accepts (Float)
   = note: `toPrecision():String`
   = note: `toPrecision(precision:Int):String`
 
-error[X0501]: cannot assign to constant `NaN`
+error[X0504]: `NaN` is read-only
   --> std-float.xn:10:13
    |
 10 |       Float.NaN = 0
@@ -78,8 +78,8 @@ error[X0501]: cannot assign to constant `NaN`
    |
   ::: <xenon prelude>/xenon/Float.xn:43:28
    |
-43 |     static constexpr const NaN:Float = 0.0 / 0
-   |                            --- declared `const` here
+43 |     static constexpr final NaN:Float = 0.0 / 0
+   |                            --- declared `final` here
 
 error[X0420]: cannot find type `Number`
   --> std-float.xn:11:13

@@ -1,6 +1,6 @@
 package {
   public class Main {
-    public static const LIMIT:UInt = 4000000000
+    public static final LIMIT:UInt = 4000000000
     private static var created:Int = 0
     private var _name:String = 'anon'
     private final id:Int

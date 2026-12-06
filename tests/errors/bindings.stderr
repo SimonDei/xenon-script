@@ -30,7 +30,7 @@ help: give the binding a different name
 error[X0107]: use `var` for a binding in a condition
   --> bindings.xn:10:11
    |
-10 |       if (const c:Main = parent) trace(c)
+10 |       if (final c:Main = parent) trace(c)
    |           ^^^^^
    |
 help: replace it with `var`

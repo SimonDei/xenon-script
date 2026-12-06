@@ -583,7 +583,7 @@ public class Main {
 
 test("type positions: annotations, parameters, return types; not object literal values or `? :`", () => {
   const at = (code: string) => isTypePosition(code, code.length);
-  expect([at("var c:"), at("const N:"), at("function f(a:Int, b:"), at("function f(...rest:"), at("function f():"), at("x as "), at("x is "), at("new "), at("Array<"), at("(a:Int) -> "), at("class A extends ")])
+  expect([at("var c:"), at("final N:"), at("function f(a:Int, b:"), at("function f(...rest:"), at("function f():"), at("x as "), at("x is "), at("new "), at("Array<"), at("(a:Int) -> "), at("class A extends ")])
     .toEqual([true, true, true, true, true, true, true, true, true, true, true]);
   // Shapes: in a typedef (members on their own lines, optional, final, nested) and in an annotation.
   expect([at("typedef Sheet = {\n  columns:"), at("typedef P<T> = { ?x:"), at("typedef A = { final id:Int, b:"), at("typedef A = { b:{ c:"), at("var p:{ x:"), at("f(a:Array<{ x:")])
@@ -602,7 +602,7 @@ test("hover shows the standard library's constexpr members and inline constants 
   expect(first("trim")).toBe("constexpr function String.trim():String");
   expect(first("floor")).toBe("static constexpr function Math.floor(x:Float):Float");
   expect(first("length")).toBe("constexpr get String.length():Int");
-  expect(first("PI")).toBe("static constexpr const Math.PI:Float");
+  expect(first("PI")).toBe("static constexpr final Math.PI:Float");
   expect(first("split")).toBe("function String.split(separator:String):Array<String>");
   expect(first("replace")).toBe("constexpr function String.replace(pattern:String, replacement:String):String");
 });

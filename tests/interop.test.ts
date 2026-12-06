@@ -41,13 +41,13 @@ console.log(p.speak(), p.calories, p instanceof Animal, Animal.population);
   }
 });
 
-test("fields as JavaScript sees them: private ones are #private, final/const ones read-only", async () => {
+test("fields as JavaScript sees them: private ones are #private, final and readonly ones read-only", async () => {
   const sources = [
     { path: "Account.xn", text: `public class Account {
   public var balance:Float = 0
   private var pin:int = 1234
   public final id:int
-  public const CURRENCY:String = 'EUR'
+  public final CURRENCY:String = 'EUR'
   public static final START:int
   private static var opened:int = 0
   static { START = 100 }

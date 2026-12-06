@@ -98,11 +98,11 @@ help: declare it `constexpr final`
    |                 ~~~~~
 
 error[X0523]: `constexpr` initializer is not a compile-time constant
-  --> inline.xn:17:33
+  --> inline.xn:17:27
    |
-17 |       constexpr const y:Array = []
-   |                       -         ^^ array and object literals are not compile-time constants
-   |                       |
-   |                       `y` is declared `constexpr`
+17 |       constexpr y:Array = []
+   |                 -         ^^ array and object literals are not compile-time constants
+   |                 |
+   |                 `y` is declared `constexpr`
    |
    = note: allowed: literals, other `constexpr` constants, operators, `constexpr` calls and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`

@@ -12,8 +12,8 @@ package xenon {
     override function valueOf():Byte
 
     /** 127 (2^7 − 1), the largest `Byte`. */
-    public static constexpr const MAX_VALUE:Byte = 127
+    public static constexpr final MAX_VALUE:Byte = 127
     /** -128 (−2^7), the smallest `Byte`. */
-    public static constexpr const MIN_VALUE:Byte = -128
+    public static constexpr final MIN_VALUE:Byte = -128
   }
 }

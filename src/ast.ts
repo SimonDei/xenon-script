@@ -92,7 +92,7 @@ export interface Field {
   kind: "Field";
   attributes?: Attribute[];
   modifiers: Modifiers;
-  decl: "var" | "const" | "final";
+  decl: "var" | "final";
   name: Ident;
   type?: TypeNode;
   init?: Expr;
@@ -151,7 +151,7 @@ export interface ClassDecl {
   typeParams?: TypeParam[];
   /** `interface`: no bodies or fields; `implements` then lists the interfaces it extends. */
   isInterface?: boolean;
-  /** `enum`: members are synthesized static `const` fields (in order), plus a static `values()`. */
+  /** `enum`: members are synthesized static `final` fields (in order), plus a static `values()`. */
   isEnum?: boolean;
   modifiers: Modifiers;
   name: Ident;
@@ -199,7 +199,7 @@ export interface Block {
 
 export interface VarDecl {
   kind: "VarDecl";
-  decl: "var" | "const" | "final";
+  decl: "var" | "final";
   /** `constexpr`: folded at compile time and pasted at every use. */
   constexpr?: Span;
   name: Ident;
@@ -225,7 +225,7 @@ export type HeaderItem =
 
 /** Loop variable declared in a `for (… in/of …)` header. */
 export interface LoopVar {
-  decl: "var" | "const" | "final";
+  decl: "var" | "final";
   name: Ident;
   /** `for (var [k, v] of map)`: a destructuring pattern instead of a single name. */
   pattern?: Pattern;
@@ -268,7 +268,7 @@ export type Stmt =
   | Block
   | { kind: "Try"; block: Block; catches: CatchClause[]; finally?: Block; span: Span }
   | { kind: "FuncDecl"; fn: FunctionNode & { name: Ident; body: Block }; span: Span }
-  | { kind: "DestructDecl"; decl: "var" | "const" | "final"; pattern: Pattern; type?: TypeNode; init: Expr; span: Span }
+  | { kind: "DestructDecl"; decl: "var" | "final"; pattern: Pattern; type?: TypeNode; init: Expr; span: Span }
   /** `[await] using name:T = expr` — disposed when the enclosing block ends. */
   | { kind: "UsingDecl"; isAwait: boolean; name: Ident; type?: TypeNode; init: Expr; span: Span }
   /** `[await] using (a:T = e, …) body` or `using (expr) body`. */

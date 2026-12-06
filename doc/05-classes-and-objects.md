@@ -37,8 +37,8 @@ public class Main {
 10 5
 ```
 
-- **Fields** are declared with `var` (changeable), `final` (assigned once) or `const` (a constant
-  value), a type and an optional initial value.
+- **Fields** are declared with `var` (changeable) or `final` (assigned once), a type and an optional
+  initial value.
 - **The constructor** is the function named like the class. It has no return type.
 - Inside the class, members are reached by their plain names (`value`, `step`); `this.value` works
   too and is needed where a parameter has the same name (`this.step = step`).
@@ -50,7 +50,7 @@ public class Main {
 class Account {
   public var owner:String = 'nobody'      // changeable, with an initial value
   public final id:Int                     // assigned once, in the constructor
-  public const kind:String = 'basic'      // a constant, the same for every instance
+  public final kind:String = 'basic'      // a constant, the same for every instance
   public var note:String? = null          // nullable: may stay null
   public static var created:Int = 0       // one value for the whole class
 

@@ -507,7 +507,7 @@ class DeclWriter {
     }
     const t = this.type(type, false);
     const keyword = KEYWORDS.has(name);
-    if (this.readonly(sym)) return isStatic && !keyword ? `${doc}${indent}static const ${name}:${t}` : `${doc}${indent}${st}function get ${name}():${t}`;
+    if (this.readonly(sym)) return isStatic && !keyword ? `${doc}${indent}static final ${name}:${t}` : `${doc}${indent}${st}function get ${name}():${t}`;
     if (keyword) return `${doc}${indent}${st}function get ${name}():${t}\n${indent}${st}function set ${name}(value:${t}):void`;
     return `${doc}${indent}${st}var ${name}:${t}`;
   }

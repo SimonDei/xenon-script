@@ -3,22 +3,22 @@ package xenon {
   public native class NodeFilter {
     private function NodeFilter()
 
-    static constexpr const FILTER_ACCEPT:Int = 1
-    static constexpr const FILTER_REJECT:Int = 2
-    static constexpr const FILTER_SKIP:Int = 3
+    static constexpr final FILTER_ACCEPT:Int = 1
+    static constexpr final FILTER_REJECT:Int = 2
+    static constexpr final FILTER_SKIP:Int = 3
 
-    static constexpr const SHOW_ALL:UInt = 0xffffffff
-    static constexpr const SHOW_ELEMENT:UInt = 0x1
-    static constexpr const SHOW_ATTRIBUTE:UInt = 0x2
-    static constexpr const SHOW_TEXT:UInt = 0x4
-    static constexpr const SHOW_CDATA_SECTION:UInt = 0x8
-    static constexpr const SHOW_ENTITY_REFERENCE:UInt = 0x10
-    static constexpr const SHOW_ENTITY:UInt = 0x20
-    static constexpr const SHOW_PROCESSING_INSTRUCTION:UInt = 0x40
-    static constexpr const SHOW_COMMENT:UInt = 0x80
-    static constexpr const SHOW_DOCUMENT:UInt = 0x100
-    static constexpr const SHOW_DOCUMENT_TYPE:UInt = 0x200
-    static constexpr const SHOW_DOCUMENT_FRAGMENT:UInt = 0x400
-    static constexpr const SHOW_NOTATION:UInt = 0x800
+    static constexpr final SHOW_ALL:UInt = 0xffffffff
+    static constexpr final SHOW_ELEMENT:UInt = 0x1
+    static constexpr final SHOW_ATTRIBUTE:UInt = 0x2
+    static constexpr final SHOW_TEXT:UInt = 0x4
+    static constexpr final SHOW_CDATA_SECTION:UInt = 0x8
+    static constexpr final SHOW_ENTITY_REFERENCE:UInt = 0x10
+    static constexpr final SHOW_ENTITY:UInt = 0x20
+    static constexpr final SHOW_PROCESSING_INSTRUCTION:UInt = 0x40
+    static constexpr final SHOW_COMMENT:UInt = 0x80
+    static constexpr final SHOW_DOCUMENT:UInt = 0x100
+    static constexpr final SHOW_DOCUMENT_TYPE:UInt = 0x200
+    static constexpr final SHOW_DOCUMENT_FRAGMENT:UInt = 0x400
+    static constexpr final SHOW_NOTATION:UInt = 0x800
   }
 }

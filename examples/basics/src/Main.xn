@@ -5,7 +5,7 @@ package {
     private var count:Int
     private var ratio:Float
     private var ready:Bool
-    public static const GREETING:String = 'Hello'
+    public static final GREETING:String = 'Hello'
 
     public function Main() {
       trace(count, ratio, ready)
