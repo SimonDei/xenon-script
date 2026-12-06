@@ -49,8 +49,8 @@ package {
       return 'text ' + v.length
     }
 
-    public function get name():String { return _name }
-    public function set name(value:String):Void { _name = value.toUpperCase() }
+    public get name():String { return _name }
+    public set name(value:String):Void { _name = value.toUpperCase() }
 
     private function describe(n:Int, suffix:String = '.'):String {
       return 'n=' + n + suffix

@@ -20,6 +20,6 @@ package {
     }
 
     private function forgotten():void {}
-    private function get secret():int { return 1 }
+    private get secret():int { return 1 }
   }
 }

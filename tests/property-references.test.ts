@@ -13,7 +13,7 @@ test("property references read fields/getters and dispatch methods with the supp
     { path: "User.xn", text: `public class User {
   public final name:String
   public function User(name:String) { this.name = name }
-  public function get upper():String => name.toUpperCase()
+  public get upper():String => name.toUpperCase()
   public function label(prefix:String):String => prefix + name
   public function shout():String => name.toUpperCase()
 }` },

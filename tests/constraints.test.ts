@@ -140,15 +140,15 @@ public class Main {
 });
 
 const NAMED_SIZED = [
-  { path: "INamed.xn", text: "public interface INamed { function get name():String }" },
-  { path: "ISized.xn", text: "public interface ISized { function get size():Int }" },
+  { path: "INamed.xn", text: "public interface INamed { get name():String }" },
+  { path: "ISized.xn", text: "public interface ISized { get size():Int }" },
   { path: "Doc.xn", text: `public class Doc implements INamed, ISized {
   public function Doc() {}
-  public function get name():String => 'doc'
-  public function get size():Int => 3
+  public get name():String => 'doc'
+  public get size():Int => 3
   public var label:String = 'L'
 }` },
-  { path: "OnlyNamed.xn", text: "public class OnlyNamed implements INamed { public function OnlyNamed() {} public function get name():String => 'n' }" },
+  { path: "OnlyNamed.xn", text: "public class OnlyNamed implements INamed { public function OnlyNamed() {} public get name():String => 'n' }" },
 ];
 
 test("intersection constraints: `T extends A & B` sees every bound's members and fits each bound", () => {

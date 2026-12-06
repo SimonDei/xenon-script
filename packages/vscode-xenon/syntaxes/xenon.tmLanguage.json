@@ -499,15 +499,12 @@
       }
     },
     "function-declaration": {
-      "match": "\\b(function)\\b(?:\\s+(?:(get|set)\\s+(?=[A-Za-z_$][\\w$]*))?(operator\\s*(?:\\[\\]|==|[-+*/])|[A-Za-z_$][\\w$]*))?",
+      "match": "\\b(function)\\b(?:\\s+(operator\\s*(?:\\[\\]|==|[-+*/])|[A-Za-z_$][\\w$]*))?",
       "captures": {
         "1": {
           "name": "storage.type.function.xenon"
         },
         "2": {
-          "name": "storage.type.property.xenon"
-        },
-        "3": {
           "name": "entity.name.function.xenon"
         }
       }

@@ -64,8 +64,8 @@ package {
 
     private var _width:Int = 1
     private var calls:Int = 0
-    public function get width():Int => _width
-    public function set width(value:Int):Void => _width = value < 0 ? 0 : value
+    public get width():Int => _width
+    public set width(value:Int):Void => _width = value < 0 ? 0 : value
     public static function square(n:Int):Int => n * n
     private function describe2():String => $'{label} {total} {width}'
     private function counter():() -> Int => () => ++calls

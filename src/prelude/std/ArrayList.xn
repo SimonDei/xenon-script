@@ -7,7 +7,7 @@ package xenon {
       this.values = Array.from(source)
     }
 
-    public function get length():Int => values.length
+    public get length():Int => values.length
 
     public function isEmpty():Bool => values.length == 0
 

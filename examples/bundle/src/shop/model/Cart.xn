@@ -7,7 +7,7 @@ package shop.model {
       return this
     }
 
-    public function get total():Int {
+    public get total():Int {
       return items.reduce((sum:Int, item:Item):Int => sum + item.cents, 0)
     }
 

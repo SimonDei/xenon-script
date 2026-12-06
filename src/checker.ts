@@ -1750,7 +1750,7 @@ class Env {
         continue;
       }
       if (m.kind === "Field") {
-        this.diags.error("X0781", "interfaces can't have fields", m.name.span).help("declare a getter instead: `function get x():T`");
+        this.diags.error("X0781", "interfaces can't have fields", m.name.span).help("declare a getter instead: `get x():T`");
         continue;
       }
       if (m.body) {
@@ -2885,8 +2885,8 @@ function stubFor(m: MemberSig, indent: string, override = false): string {
   if (m.kind === "accessor") {
     const halves = accessorHalves(m);
     return halves.map((h) => h === "get"
-      ? `${indent}${vis} function get ${m.name}():${ret} ${body}`
-      : `${indent}${vis} function set ${m.name}(value:${ret}):void ${body}`).join("\n");
+      ? `${indent}${vis} get ${m.name}():${ret} ${body}`
+      : `${indent}${vis} set ${m.name}(value:${ret}):void ${body}`).join("\n");
   }
   return `${indent}${vis} ${d.modifiers.async ? "async " : ""}function ${m.name}(${params.join(", ")}):${ret} ${body}`;
 }
@@ -5018,7 +5018,7 @@ class BodyChecker {
   }
 
   /**
-   * The methods and accessors of an object literal (`function f() {…}`, `function get x():T {…}`):
+   * The methods and accessors of an object literal (`function f() {…}`, `get x():T {…}`):
    * accessors have the shape of a class's (X0205/X0206/X0211/X0761, typed: X0850), and a name is
    * declared once (a getter and a setter pair up).
    */
@@ -5821,10 +5821,10 @@ class BodyChecker {
       const member = shape.members.get(name)!;
       if (a.get && !a.set && !member.readonly) {
         this.diags.error("X0879", `\`${name}\` can be assigned in \`${typeToString(shape)}\`, but the object only has a getter`, a.get.span, "no setter")
-          .help(`declare it \`final ${name}:…\` in the shape, or add \`function set ${name}(value:…):Void\``);
+          .help(`declare it \`final ${name}:…\` in the shape, or add \`set ${name}(value:…):Void\``);
       } else if (a.set && !a.get) {
         this.diags.error("X0879", `\`${name}\` is read in \`${typeToString(shape)}\`, but the object only has a setter`, a.set.span, "no getter")
-          .help(`add \`function get ${name}():…\``);
+          .help(`add \`get ${name}():…\``);
       }
     }
     const missing = spread ? [] : [...shape.members.values()].filter((m) => !m.optional && !given.has(m.name));

@@ -278,10 +278,10 @@ native class Widget extends Element {
   var label:String
   final count:Int
   /** Reads the style object; assigning a `String` replaces all inline styles. */
-  function get style():CSSStyleProperties
-  function set style(cssText:String):Void
-  public override function get textContent():String   // never null here (Node's is `String?`)
-  public override function set textContent(value:String?):Void
+  get style():CSSStyleProperties
+  set style(cssText:String):Void
+  public override get textContent():String   // never null here (Node's is `String?`)
+  public override set textContent(value:String?):Void
 }
 ```
 

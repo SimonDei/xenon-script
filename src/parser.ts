@@ -536,7 +536,7 @@ export class Parser {
     return { kind: "Class", isEnum: true, modifiers, name, implements: [], members, span };
   }
 
-  /** `interface Name extends A, B { function f():T; function get x():T }` — stored as a ClassDecl. */
+  /** `interface Name extends A, B { function f():T; get x():T }` — stored as a ClassDecl. */
   private parseInterface(modifiers: A.Modifiers, start: number): A.ClassDecl {
     this.expect("interface");
     const name = this.ident("an interface name");
@@ -761,14 +761,20 @@ export class Parser {
     return { kind: "Method", modifiers, name, isConstructor: false, isDestructor: true, params, returnType, isConst: false, body, span: this.sp(start) };
   }
 
-  /** `function name<T>(…):R { … }` (or without a body), after its modifiers. */
+  /** `function name<T>(…):R { … }` or `get|set name(…):R { … }` (or without a body), after its modifiers. */
   private parseMethod(modifiers: A.Modifiers, start: number, className: string, short = false): A.Method {
-    if (!short) this.advance();
-    if (this.is("~")) return this.parseDestructor(modifiers, start);
     let accessor: "get" | "set" | undefined;
-    if (short) accessor = this.advance().value as "get" | "set";
-    else if ((this.isIdent("get") || this.isIdent("set")) && (this.peekTok().kind === "ident" || this.peekTok().kind === "keyword")) {
+    if (short) {
       accessor = this.advance().value as "get" | "set";
+    } else {
+      const fn = this.advance();
+      if (this.is("~")) return this.parseDestructor(modifiers, start);
+      if ((this.isIdent("get") || this.isIdent("set")) && (this.peekTok().kind === "ident" || this.peekTok().kind === "keyword")) {
+        const word = this.advance();
+        this.diags.error("X0100", `\`${word.value}\` accessors don't use \`function\``, cover(fn.span, word.span), "remove `function`")
+          .help(`write \`${word.value} ${this.tok.value}\``, [{ span: span(this.file, fn.span.start, word.span.start), text: "" }]);
+        accessor = word.value as "get" | "set";
+      }
     }
     let name: A.Ident;
     if (!className && !this.is("[") && this.tok.kind === "keyword") this.unexpected("a function name");
@@ -1952,11 +1958,12 @@ export class Parser {
   }
 
   /** `get total(` / `set total(` (an accessor without `function`). Nothing is consumed. */
-  private startsShortAccessor(): boolean {
-    if (!(this.isIdent("get") || this.isIdent("set"))) return false;
-    const next = this.peekTok();
-    const afterName = this.tokens[this.i + 2];
-    return (next.kind === "ident" || next.kind === "keyword") && !this.is("function", next) && !!afterName && this.is("(", afterName);
+  private startsShortAccessor(offset = 0): boolean {
+    const first = this.tokens[this.i + offset];
+    if (!first || first.kind !== "ident" || (first.value !== "get" && first.value !== "set")) return false;
+    const next = this.tokens[this.i + offset + 1];
+    const afterName = this.tokens[this.i + offset + 2];
+    return !!next && (next.kind === "ident" || next.kind === "keyword") && !this.is("function", next) && !!afterName && this.is("(", afterName);
   }
 
   /** `get function area():T {…}`: both forms at once. Nothing is consumed. */
@@ -1975,16 +1982,19 @@ export class Parser {
     return this.parseObjectFunction(word.value as "get" | "set", word.span.start);
   }
 
-  /** A method or accessor of an object literal: `[async] function [get|set] name(params)[:T] { … }`. */
-  private parseObjectFunction(preset?: "get" | "set", from?: number): A.ObjectProp {
+  /** A method or accessor of an object literal: `[async] function name(params)[:T] { … }` or `get|set name(params)[:T] { … }`. */
+  private parseObjectFunction(preset?: "get" | "set", from?: number, presetAsync = false): A.ObjectProp {
     const start = from ?? this.tok.span.start;
     let accessor = preset;
-    let isAsync = false;
+    let isAsync = presetAsync;
     if (!preset) {
       isAsync = !!this.eat("async");
-      this.expect("function");
+      const fn = this.expect("function");
       if ((this.isIdent("get") || this.isIdent("set")) && (this.peekTok().kind === "ident" || this.peekTok().kind === "keyword")) {
-        accessor = this.advance().value as "get" | "set";
+        const word = this.advance();
+        this.diags.error("X0100", `\`${word.value}\` accessors don't use \`function\``, cover(fn.span, word.span), "remove `function`")
+          .help(`write \`${word.value} ${this.tok.value}\``, [{ span: span(this.file, fn.span.start, word.span.start), text: "" }]);
+        accessor = word.value as "get" | "set";
       }
     }
     const key = this.memberName();
@@ -2025,9 +2035,10 @@ export class Parser {
         props.push({ kind: "Prop", key: { kind: "StringKey", value: key }, value: this.parseAssign(), span: this.sp(pStart) });
       } else if (this.startsObjectFunction()) {
         props.push(this.parseObjectFunction());
-      } else if (this.startsShortAccessor()) {
+      } else if (this.startsShortAccessor() || (this.is("async") && this.startsShortAccessor(1))) {
+        const isAsync = !!this.eat("async");
         const word = this.advance();
-        props.push(this.parseObjectFunction(word.value as "get" | "set", word.span.start));
+        props.push(this.parseObjectFunction(word.value as "get" | "set", pStart, isAsync));
       } else if (this.reversedAccessor()) {
         props.push(this.parseReversedAccessor());
       } else {

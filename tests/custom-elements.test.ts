@@ -31,7 +31,7 @@ class Greeting extends HTMLElement {
     root.adoptedStyleSheets = [sheet]
   }
 
-  public static function get observedAttributes():Array<String> => ['name']
+  public static get observedAttributes():Array<String> => ['name']
 
   public function attributeChangedCallback(attr:String, old:String?, value:String?):Void {
     name = value ?? 'world'

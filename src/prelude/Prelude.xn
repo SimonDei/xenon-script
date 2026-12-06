@@ -185,7 +185,7 @@ package xenon {
    * Collection is invariant because its values cross both input and output positions.
    */
   public interface Collection<T> extends Iterable<T> {
-    function get length():Int
+    get length():Int
     function isEmpty():Bool
     function contains(value:T):Bool
     function add(value:T):Bool

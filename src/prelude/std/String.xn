@@ -24,7 +24,7 @@ package xenon {
     static constexpr function fromCodePoint(...points:Array<Int>):String
 
     /** Number of UTF-16 code units. */
-    constexpr function get length():Int
+    constexpr get length():Int
 
     // ---- characters ----
     constexpr function charAt(index:Int = 0):String

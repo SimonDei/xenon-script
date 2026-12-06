@@ -55,7 +55,7 @@ class Page {
   public function colored():void {}
 
   [Route('/')]                                      // X0834: getter
-  public function get size():int { return 0 }
+  public get size():int { return 0 }
 
   [Deprecated('use list()')]
   public function old():void { old() }              // no warning inside itself

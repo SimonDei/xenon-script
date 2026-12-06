@@ -15,7 +15,7 @@ const code = `class Bag<T> implements Collection<T> {
   private final values:Array<T> = []
 
   public function Bag() {}
-  public function get length():Int => values.length
+  public get length():Int => values.length
   public function isEmpty():Bool => length == 0
   public function contains(value:T):Bool => values.includes(value)
   public function add(value:T):Bool {

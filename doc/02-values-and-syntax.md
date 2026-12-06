@@ -376,8 +376,7 @@ comprehension even if no iteration reached an `await`.
 
 ### Methods and accessors in object literals
 
-An object literal can have methods and accessors, written like a class's (`get`/`set`, or
-`function get`/`function set`):
+An object literal can have methods and accessors, written like a class's (`get`/`set`):
 
 ```actionscript check
 var counter = {

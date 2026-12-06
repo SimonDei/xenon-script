@@ -12,21 +12,21 @@ member with a fitting signature:
 ```actionscript check
 interface Shape {
   function area():Float
-  function get name():String
+  get name():String
 }
 
 class Circle implements Shape {
   private final r:Float
   public function Circle(r:Float) { this.r = r }
   public function area():Float => Math.PI * r * r
-  public function get name():String => 'circle'
+  public get name():String => 'circle'
 }
 
 class Square implements Shape {
   private final side:Float
   public function Square(side:Float) { this.side = side }
   public function area():Float => side * side
-  public function get name():String => 'square'
+  public get name():String => 'square'
 }
 
 public class Main {
@@ -64,7 +64,7 @@ true true
 
   ```actionscript
   public interface Collection<T> extends Iterable<T> {
-    function get length():Int
+    get length():Int
     function isEmpty():Bool
     function contains(value:T):Bool
     function add(value:T):Bool
@@ -270,12 +270,12 @@ When an argument needs several capabilities, list the bounds with `&`. The argum
 every one of them, and inside the declaration `T` has the members of all of them:
 
 ```actionscript check
-interface INamed { function get name():String }
-interface ISized { function get size():Int }
+interface INamed { get name():String }
+interface ISized { get size():Int }
 
 class Doc implements INamed, ISized {
-  public function get name():String => 'notes'
-  public function get size():Int => 3
+  public get name():String => 'notes'
+  public get size():Int => 3
 }
 
 public class Main {

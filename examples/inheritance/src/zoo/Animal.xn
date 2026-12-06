@@ -12,8 +12,8 @@ package zoo {
 
     public function describe():String { return $'{name} says {speak()}' }
 
-    public function get name():String { return _name }
-    public function set name(value:String):Void { _name = value }
+    public get name():String { return _name }
+    public set name(value:String):Void { _name = value }
 
     public final function id():String { return 'animal:' + _name }
 

@@ -12,7 +12,7 @@ package {
       var e:Errror = null
     }
 
-    public function get size():int { return 1 }
+    public get size():int { return 1 }
 
     private function oops():void {
       size = 2

@@ -10,7 +10,7 @@ afterAll(() => Promise.all([rm(out, { recursive: true, force: true }), rm(join(i
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
 
 const code = `interface INamed {
-  function get name():String
+  get name():String
 }
 
 class Person implements INamed {

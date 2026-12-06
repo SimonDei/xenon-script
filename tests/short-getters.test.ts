@@ -95,6 +95,35 @@ test("`get function` in an object literal is reported with a fix", () => {
   expect(errors(compileProject([{ path: "Main.xn", text }], { main: "Main" }))).toEqual(["X0100 `get` and `function` together"]);
 });
 
+test("old `function get` and `function set` syntax is rejected with a fix, while methods named `get`/`set` still work", () => {
+  for (const [source, expected] of [
+    [`public class Main { public function get x():Int => 1 }`, "X0100 `get` accessors don't use `function`"],
+    [`public class Main { public function set x(v:Int):Void {} }`, "X0100 `set` accessors don't use `function`"],
+    [`interface I { function get x():Int } public class Main {}`, "X0100 `get` accessors don't use `function`"],
+    [`public class Main { public function Main() { trace({ function get x():Int => 1 }) } }`, "X0100 `get` accessors don't use `function`"],
+    [`public class Main { public function Main() { trace({ function set x(v:Int):Void {} }) } }`, "X0100 `set` accessors don't use `function`"],
+  ] as const) {
+    const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main" });
+    expect(errors(result)).toEqual([expected]);
+    const fix = result.diagnostics.items.find((d) => d.code === "X0100")?.help[0]?.edits?.[0];
+    expect(fix?.text).toBe("");
+  }
+  const ok = compileProject([{
+    path: "Main.xn",
+    text: `public class Main {
+  private var _v:Int = 0
+  public function Main() {
+    var o = { function get():Int => 1, function set(v:Int):Void {} }
+    set(get() + o.get())
+    o.set(2)
+  }
+  public function get():Int => _v
+  public function set(v:Int):Void { _v = v }
+}`,
+  }], { main: "Main" });
+  expect(errors(ok)).toEqual([]);
+});
+
 test("the TypeScript output of inferred getters type-checks", () => {
   const result = compile("ts");
   expect(errors(result)).toEqual([]);

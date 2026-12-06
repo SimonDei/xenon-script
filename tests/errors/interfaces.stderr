@@ -10,7 +10,7 @@ error[X0781]: interfaces can't have fields
 3 |     var size:int
   |         ^^^^
   |
-help: declare a getter instead: `function get x():T`
+help: declare a getter instead: `get x():T`
 
 error[X0782]: interface members are always `public`
  --> interfaces/IBad.xn:4:5
@@ -71,15 +71,15 @@ help: add the missing members (the stubs throw `NotImplementedException`)
 5 |   }
 
 error[X0788]: `Partial.name` doesn't match `IShape.name`
- --> interfaces/Partial.xn:4:26
+ --> interfaces/Partial.xn:4:17
   |
-4 |     private function get name():String { return '' }
-  |                          ^^^^
+4 |     private get name():String { return '' }
+  |                 ^^^^
   |
- ::: interfaces/IShape.xn:4:18
+ ::: interfaces/IShape.xn:4:9
   |
-4 |     function get name():String
-  |                  ---- required by this interface member
+4 |     get name():String
+  |         ---- required by this interface member
   |
   = note: it must be `public` (it is `private`)
 

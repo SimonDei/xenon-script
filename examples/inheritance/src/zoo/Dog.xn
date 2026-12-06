@@ -10,8 +10,8 @@ package zoo {
     override public function speak():String { return 'woof' }
 
     // Only the getter is overridden; the inherited setter keeps working.
-    override public function get name():String { return 'Dog ' + super.name }
+    override public get name():String { return 'Dog ' + super.name }
 
-    public function get tricks():Int { return _tricks }
+    public get tricks():Int { return _tricks }
   }
 }

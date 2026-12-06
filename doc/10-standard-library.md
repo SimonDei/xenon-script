@@ -394,7 +394,7 @@ Some details:
 - A class can extend `HTMLElement` (its constructor is `protected`: `super()` only) and be registered
   with `customElements.define('x-name', Cls)`. The browser calls `connectedCallback()`,
   `disconnectedCallback()` and `attributeChangedCallback(name, old, value)` for the names a
-  `public static function get observedAttributes():Array<String>` lists. The subclass shares its
+  `public static get observedAttributes():Array<String>` lists. The subclass shares its
   member names with the DOM's: a method `remove()` would override `Element.remove`.
 - The DOM's names (`Node`, `Element`, …) aren't reserved: a program's own `Node` class shadows the
   DOM's.

@@ -722,11 +722,11 @@ public class Main {
   public function Main() {
     var b:Box = {
       width: 1,
-      function get area():int { return 2; },
+      get area():int { return 2; },
       name: 'x',
 
     };
-    var c = { function init():Void { }, function get total():int { return 1; } };
+    var c = { function init():Void { }, get total():int { return 1; } };
     trace(b, c.total)
   }
 }
@@ -761,9 +761,9 @@ ${getter}
 }
 `;
   for (const getter of [
-    "      function get rows():String {\n        return state.\n      },", // fine
-    "      function get rows():String {\n        return state.\n      }", // no comma before the next member
-    "      get rows():String {\n        return state.\n      }", // JavaScript's way round: reported, still parsed
+    "      get rows():String {\n        return state.\n      },", // fine
+    "      get rows():String {\n        return state.\n      }", // no comma before the next member
+    "      function get rows():String {\n        return state.\n      },", // old form: reported, still parsed
     "      get function rows():String {\n        return state.\n      },",
   ]) {
     const text = member(getter);
@@ -777,7 +777,7 @@ test("semantic tokens paint plain keys as properties, not methods and accessors 
   public function Main() {
     var o = {
       rows: 1,
-      function get total():int { return 1 },
+      get total():int { return 1 },
       function init():Void { },
       handler: function():Void { }
     }
@@ -850,8 +850,8 @@ test("type parameters: completion and hover on a value come from its bounds (`T 
   public function Main() {}
   public static function both<T extends INamed & ISized>(x:T):String => x.name + x.size
 }
-interface INamed { function get name():String }
-interface ISized { function get size():Int }
+interface INamed { get name():String }
+interface ISized { get size():Int }
 `;
   const p = project({ "Main.xn": text });
   const labels = p.completions("Main.xn", offset(text, "x.name", 2)).map((i) => i.label);

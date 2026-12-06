@@ -1,4 +1,4 @@
-/** Methods and accessors in object literals: `function name() {}`, `function get x():T {}`, `function set x(v:T):Void {}`. */
+/** Methods and accessors in object literals: `function name() {}`, `get x():T {}`, `set x(v:T):Void {}`. */
 import { afterAll, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -18,10 +18,10 @@ public class Main {
       rows: ['b', 'a', 'c'],
       search: '',
       count: 0,
-      function get total():Int { return this.rows.length; },
-      function get visible():Array<String> { return this.rows.filter(r => r.includes(this.search)); },
-      function set query(value:String):Void { this.search = value.trim(); },
-      function get query():String { return this.search; },
+      get total():Int { return this.rows.length; },
+      get visible():Array<String> { return this.rows.filter(r => r.includes(this.search)); },
+      set query(value:String):Void { this.search = value.trim(); },
+      get query():String { return this.search; },
       function init():Void { this.count = this.count + 1; },
       function bump(by:Int):Int { this.count = this.count + by; return this.count; },
       async function load(id:String):Promise<String> { return id + this.rows.length; },
@@ -35,7 +35,7 @@ public class Main {
   public static function box(w:Int):Box {
     return {
       width: w,
-      function get area():Int { return w * 2; },
+      get area():Int { return w * 2; },
       name: 'box'
     }
   }
@@ -82,7 +82,7 @@ test("an accessor of a literal is typed against the shape it is checked against"
 public class Main {
   public function Main() {}
   public static function f():Box {
-    return { function get area():String { return 'x'; }, name: 'n' }
+    return { get area():String { return 'x'; }, name: 'n' }
   }
 }
 `;
@@ -100,9 +100,9 @@ test("methods and accessors of an object literal may have an expression body (`=
     var log:Array<String> = []
     var o = {
       count: 2,
-      function get total():Int => rows.length,
-      function get first():Int? => rows.at(0),
-      function set size(n:Int):Void => this.count = n,
+      get total():Int => rows.length,
+      get first():Int? => rows.at(0),
+      set size(n:Int):Void => this.count = n,
       function twice(n:Int):Int => n * 2,
       function note():Void => log.push('noted')
     }
@@ -124,7 +124,7 @@ test("an expression body returns its promise unless the method is `async` and gi
   const text = `public class Main {
   private var done:Promise<Void> = Promise.resolve()
   public function Main() {}
-  public function get ready():Promise<Void> => done
+  public get ready():Promise<Void> => done
   public function wait():Promise<Void> => done
   public async function settle():Promise<Void> => await done
 }

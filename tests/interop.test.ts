@@ -109,7 +109,7 @@ test("private methods and fully private properties are #private: JavaScript can'
   }
   public static function make():Counter { return Counter.fresh() }
   private function step():void { n++ }
-  private function get value():int { return n }
+  private get value():int { return n }
   private static function fresh():Counter { return new Counter() }
 }
 ` },

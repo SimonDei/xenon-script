@@ -18,7 +18,7 @@ test("an object literal's shape is inferred wherever it is used, also with short
     var d:String = [{ n: 1 }, { n: 2 }][0].n
     var make = () => ({ ok: true, nested: { size: 2.5 } })
     var e:String = make().nested.size
-    var f:String = { function get total():Int { return 3 } }.total
+    var f:String = { get total():Int { return 3 } }.total
     var g = p.nope`)).toEqual(["Int", "Int", "Bool", "Int", "Float", "Int", "nope on { name:String, age:Int }"]);
 });
 

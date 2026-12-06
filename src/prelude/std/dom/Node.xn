@@ -29,7 +29,7 @@ package xenon {
     /** Is the node part of a document? */
     final isConnected:Bool
     /** The document the node belongs to (`null` for a document itself). */
-    function get ownerDocument():Document?
+    get ownerDocument():Document?
 
     // ---- the tree ----
     final parentNode:Node?
@@ -50,8 +50,8 @@ package xenon {
     /** The text of a text or comment node; `null` for elements and documents. */
     var nodeValue:String?
     /** All text inside the node, concatenated; setting it replaces the children with one text node. */
-    function get textContent():String?
-    function set textContent(value:String?):Void
+    get textContent():String?
+    set textContent(value:String?):Void
     /** Joins adjacent text nodes and removes empty ones, below this node. */
     function normalize():Void
 

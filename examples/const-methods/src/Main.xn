@@ -34,7 +34,7 @@ class Inventory implements IReport {
 
   public function count():Int const { return items.length }
 
-  public function get isEmpty():Bool const { return items.length == 0 }
+  public get isEmpty():Bool const { return items.length == 0 }
 
   public function report():String const {
     Inventory.reports++                      // static state isn't `this`

@@ -10,11 +10,11 @@ package xenon {
     function DocumentFragment()
 
     /** The document the fragment belongs to. */
-    public override function get ownerDocument():Document
+    public override get ownerDocument():Document
 
     /** The fragment's text, the text of all its descendants. */
-    public override function get textContent():String
-    public override function set textContent(value:String?):Void
+    public override get textContent():String
+    public override set textContent(value:String?):Void
 
     // ---- finding elements ----
     /** The element with this `id`, or `null`. */

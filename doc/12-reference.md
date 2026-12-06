@@ -102,7 +102,7 @@ syntax.
 
 | Word | Context |
 |---|---|
-| `get`, `set` | member accessors, in classes and object literals (`get name()`, also `function get name()`) |
+| `get`, `set` | member accessors, in classes and object literals (`get name()`, `set name(v:T)`) |
 | `operator` | operator method names |
 | `from` | JavaScript import clause |
 | `of` | `for … of` |
@@ -161,8 +161,8 @@ public enum Kind { A, B = 4 }
 public function method(a:T):R
 public static constexpr function folded(n:Int):Int
 public static consteval function compileOnly(n:Int):Int
-public function get property():T
-public function set property(value:T):Void
+public get property():T
+public set property(value:T):Void
 public function operator+(other:This):This
 public function ~Resource()
 public function count():Int const                           // a const method
@@ -178,8 +178,8 @@ Methods and accessors of an object literal use the same words:
 ```actionscript
 var component = {
   count: 0,
-  function get double():Int { return this.count * 2 },
-  function set value(n:Int):Void { this.count = n },
+  get double():Int { return this.count * 2 },
+  set value(n:Int):Void { this.count = n },
   async function load():Promise<Void> { … }
 }
 ```
