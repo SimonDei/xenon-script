@@ -1,6 +1,6 @@
 import type * as A from "./ast.ts";
 import type { DiagnosticBag } from "./diagnostics.ts";
-import { lex, type Token } from "./lexer.ts";
+import { type HtmlToken, lex, type Token } from "./lexer.ts";
 import { cover, type SourceFile, type Span, span } from "./source.ts";
 
 class ParseError extends Error {}
@@ -1776,6 +1776,9 @@ export class Parser {
         }
         return { kind: "Template", parts, span: t.span };
       }
+      case "html":
+        this.advance();
+        return this.parseHtmlNode(t.html!);
       case "keyword":
         switch (t.value) {
           case "this": this.advance(); return { kind: "This", span: t.span };
@@ -1846,6 +1849,42 @@ export class Parser {
         break;
     }
     this.unexpected("an expression");
+  }
+
+  private parseHtmlExpr(tokens: Token[], exprSpan: Span): A.Expr {
+    const sub = new Parser(tokens, this.file, this.diags);
+    try {
+      const expr = sub.parseExpr();
+      if (sub.tok.kind !== "eof") sub.unexpected("`}`");
+      return expr;
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      return { kind: "Error", span: exprSpan };
+    }
+  }
+
+  private parseHtmlNode(node: HtmlToken): A.Expr {
+    const children: A.HtmlChild[] = node.children.map((ch) => {
+      if (ch.kind === "text") return { kind: "Text", value: ch.value, span: ch.span };
+      if (ch.kind === "node") {
+        const expr = this.parseHtmlNode(ch.node);
+        return { kind: "Expr", expr, span: ch.node.span };
+      }
+      return { kind: "Expr", expr: this.parseHtmlExpr(ch.tokens, ch.span), span: ch.span };
+    });
+    if (node.kind === "fragment") return { kind: "HtmlFragment", children, span: node.span };
+    const attrs: A.HtmlAttr[] = node.attrs.map((a) => {
+      if (a.kind === "spread") {
+        return { kind: "Spread", arg: this.parseHtmlExpr(a.tokens, a.span), span: a.span };
+      }
+      const value: A.Expr | undefined = a.value
+        ? a.value.kind === "string"
+          ? { kind: "String", value: a.value.value, span: a.value.span }
+          : this.parseHtmlExpr(a.value.tokens, a.value.span)
+        : undefined;
+      return { kind: "Attr", name: { name: a.name, span: a.nameSpan }, value, span: a.span };
+    });
+    return { kind: "HtmlElement", tag: { name: node.tag, span: node.tagSpan }, attrs, children, span: node.span };
   }
 
   private parseComprehension(open: Token, start: number): A.Expr {

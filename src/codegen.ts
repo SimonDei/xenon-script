@@ -417,6 +417,36 @@ function $suppressed(error${ts ? ": unknown" : ""}, suppressed${ts ? ": unknown"
   e.error = error;
   e.suppressed = suppressed;
   return e;
+}
+function $append(parent${ts ? ": Node" : ""}, child${any})${ts ? ": void" : ""} {
+  if (child == null || child === false || child === true) return;
+  if (typeof Node !== "undefined" && child instanceof Node) parent.appendChild(child);
+  else if (typeof child !== "string" && typeof child[Symbol.iterator] === "function") {
+    for (const item of child) $append(parent, item);
+  } else parent.appendChild(document.createTextNode(String(child)));
+}
+/** Builds a DOM element for an HTML literal (\`<div class='card'>…</div>\`). */
+${ts ? `export function $html<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, any> | null, ...children: any[]): HTMLElementTagNameMap[K];
+export function $html(tag: string, attrs?: Record<string, any> | null, ...children: any[]): HTMLElement;
+export function $html(tag: string, attrs?: Record<string, any> | null, ...children: any[]): HTMLElement {` : `export function $html(tag, attrs, ...children) {`}
+  const el = document.createElement(tag);
+  if (attrs != null) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k.startsWith("on") && k.length > 2 && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
+      else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+      else if (v === true) el.setAttribute(k, "");
+      else el.setAttribute(k, String(v));
+    }
+  }
+  for (const child of children) $append(el, child);
+  return el;
+}
+/** Builds a DOM \`DocumentFragment\` for an HTML fragment literal (\`<>…</>\`). */
+export function $frag(...children${ts ? ": any[]" : ""})${ts ? ": DocumentFragment" : ""} {
+  const frag = document.createDocumentFragment();
+  for (const child of children) $append(frag, child);
+  return frag;
 }`;
 }
 
@@ -444,7 +474,7 @@ class ModuleGen {
   private stmtTemps: { name: string; async: boolean }[] | null = null;
 
   /** A scope helper of the prelude, imported on demand (the prelude itself defines them). */
-  private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index"): string {
+  private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index" | "$html" | "$frag"): string {
     if (!this.file.file.prelude || this.file.file.path !== "xenon/Prelude.xn") this.helpers.add(name);
     return name;
   }
@@ -1781,6 +1811,25 @@ class ModuleGen {
         let code = "`";
         for (const p of e.parts) code += p.kind === "text" ? templateText(p.value) : "${" + this.expr(p.expr).code + "}";
         return { code: code + "`", prec: P.primary };
+      }
+      case "HtmlElement": {
+        const fn = this.helper("$html");
+        const attrs = e.attrs.length === 0
+          ? (e.children.length === 0 ? undefined : "null")
+          : `{ ${e.attrs.map((a) => {
+            if (a.kind === "Spread") return `...${this.wrap(this.expr(a.arg), P.assign)}`;
+            const key = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(a.name.name) ? a.name.name : jsString(a.name.name);
+            const val = a.value ? this.wrap(this.expr(a.value), P.assign) : "true";
+            return `${key}: ${val}`;
+          }).join(", ")} }`;
+        const children = e.children.map((c) => (c.kind === "Text" ? jsString(c.value) : this.wrap(this.expr(c.expr), P.assign)));
+        const args = [jsString(e.tag.name), ...(attrs !== undefined ? [attrs] : []), ...children];
+        return { code: `${fn}(${args.join(", ")})`, prec: P.call };
+      }
+      case "HtmlFragment": {
+        const fn = this.helper("$frag");
+        const children = e.children.map((c) => (c.kind === "Text" ? jsString(c.value) : this.wrap(this.expr(c.expr), P.assign)));
+        return { code: `${fn}(${children.join(", ")})`, prec: P.call };
       }
       case "Array":
         return { code: `[${this.args(e.elements)}]`, prec: P.primary };

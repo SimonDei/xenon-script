@@ -4732,6 +4732,36 @@ class BodyChecker {
       case "Template":
         for (const p of e.parts) if (p.kind === "expr") this.valueExpr(p.expr, scope);
         return T.String;
+      case "HtmlElement": {
+        const eventInfo = this.env.classes.get("xenon.Event");
+        const eventHandler: Type | undefined = eventInfo
+          ? { kind: "method", params: [{ name: "event", type: { kind: "class", info: eventInfo }, optional: false, rest: false }], ret: T.void }
+          : undefined;
+        for (const attr of e.attrs) {
+          if (attr.kind === "Spread") this.valueExpr(attr.arg, scope);
+          else if (attr.value) {
+            if (eventHandler && attr.name.name.startsWith("on") && attr.name.name.length > 2 && attr.value.kind !== "String") {
+              this.checkAssign(attr.value, eventHandler, undefined, scope);
+            } else {
+              this.valueExpr(attr.value, scope);
+            }
+          }
+        }
+        for (const child of e.children) if (child.kind === "Expr") this.valueExpr(child.expr, scope);
+        const tag = e.tag.name.toLowerCase();
+        const specific = tag === "input" ? "xenon.HTMLInputElement"
+          : tag === "select" ? "xenon.HTMLSelectElement"
+          : tag === "option" ? "xenon.HTMLOptionElement"
+          : tag === "template" ? "xenon.HTMLTemplateElement"
+          : "xenon.HTMLElement";
+        const info = this.env.classes.get(specific) ?? this.env.classes.get("xenon.HTMLElement");
+        return info ? { kind: "class", info } : T.any;
+      }
+      case "HtmlFragment": {
+        for (const child of e.children) if (child.kind === "Expr") this.valueExpr(child.expr, scope);
+        const info = this.env.classes.get("xenon.DocumentFragment");
+        return info ? { kind: "class", info } : T.any;
+      }
       case "Regex": {
         const regexp = this.env.regexpClass;
         return regexp ? { kind: "class", info: regexp } : T.any;

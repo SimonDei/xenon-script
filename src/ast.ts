@@ -314,6 +314,14 @@ export interface FunctionNode {
 
 export type TemplateExprPart = { kind: "text"; value: string } | { kind: "expr"; expr: Expr };
 
+export type HtmlAttr =
+  | { kind: "Attr"; name: Ident; value?: Expr; span: Span }
+  | { kind: "Spread"; arg: Expr; span: Span };
+
+export type HtmlChild =
+  | { kind: "Text"; value: string; span: Span }
+  | { kind: "Expr"; expr: Expr; span: Span };
+
 export type Expr =
   | { kind: "Ident"; name: string; span: Span }
   | { kind: "This"; span: Span }
@@ -321,6 +329,10 @@ export type Expr =
   | { kind: "Number"; raw: string; value: number; span: Span }
   | { kind: "String"; value: string; span: Span }
   | { kind: "Template"; parts: TemplateExprPart[]; span: Span }
+  /** `<div class='card'>{title}</div>`: evaluates to a DOM `HTMLElement` (or specific subclass). */
+  | { kind: "HtmlElement"; tag: Ident; attrs: HtmlAttr[]; children: HtmlChild[]; span: Span }
+  /** `<>…</>`: evaluates to a DOM `DocumentFragment`. */
+  | { kind: "HtmlFragment"; children: HtmlChild[]; span: Span }
   | { kind: "Regex"; pattern: string; flags: string; span: Span }
   | { kind: "Bool"; value: boolean; span: Span }
   | { kind: "Null"; span: Span }

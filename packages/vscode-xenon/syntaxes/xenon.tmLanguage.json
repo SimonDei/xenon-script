@@ -23,6 +23,9 @@
           "include": "#regex"
         },
         {
+          "include": "#html"
+        },
+        {
           "include": "#numbers"
         },
         {
@@ -352,6 +355,116 @@
           "name": "keyword.other.flag.regexp.xenon"
         }
       }
+    },
+    "html": {
+      "patterns": [
+        {
+          "name": "meta.html.fragment.xenon",
+          "begin": "<>",
+          "end": "</>",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.tag.xenon"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.tag.xenon"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#html-children"
+            }
+          ]
+        },
+        {
+          "name": "meta.html.element.xenon",
+          "begin": "(?<![A-Za-z0-9_$\\]])(<)([a-z][A-Za-z0-9:-]*)(?=[\\s/>])",
+          "end": "(/>)|(</)(\\2)\\s*(>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.xenon"
+            },
+            "2": {
+              "name": "entity.name.tag.xenon"
+            }
+          },
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.end.xenon"
+            },
+            "2": {
+              "name": "punctuation.definition.tag.begin.xenon"
+            },
+            "3": {
+              "name": "entity.name.tag.xenon"
+            },
+            "4": {
+              "name": "punctuation.definition.tag.end.xenon"
+            }
+          },
+          "patterns": [
+            {
+              "begin": ">",
+              "end": "(?=</)",
+              "beginCaptures": {
+                "0": {
+                  "name": "punctuation.definition.tag.end.xenon"
+                }
+              },
+              "patterns": [
+                {
+                  "include": "#html-children"
+                }
+              ]
+            },
+            {
+              "include": "#html-attributes"
+            }
+          ]
+        }
+      ]
+    },
+    "html-attributes": {
+      "patterns": [
+        {
+          "include": "#interpolation"
+        },
+        {
+          "name": "string.quoted.single.xenon",
+          "begin": "'",
+          "end": "'"
+        },
+        {
+          "name": "string.quoted.double.xenon",
+          "begin": "\"",
+          "end": "\""
+        },
+        {
+          "match": "\\b[A-Za-z_:][A-Za-z0-9_.:-]*",
+          "name": "entity.other.attribute-name.xenon"
+        }
+      ]
+    },
+    "html-children": {
+      "patterns": [
+        {
+          "name": "comment.block.html.xenon",
+          "begin": "<!--",
+          "end": "-->"
+        },
+        {
+          "include": "#html"
+        },
+        {
+          "include": "#interpolation"
+        },
+        {
+          "name": "constant.character.entity.html.xenon",
+          "match": "&(#x[0-9a-fA-F]+|#[0-9]+|[A-Za-z]+);"
+        }
+      ]
     },
     "numbers": {
       "patterns": [

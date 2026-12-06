@@ -1,9 +1,22 @@
 import type { DiagnosticBag } from "./diagnostics.ts";
 import { type SourceFile, type Span, span } from "./source.ts";
 
-export type TokenKind = "ident" | "keyword" | "number" | "string" | "template" | "regex" | "punct" | "eof";
+export type TokenKind = "ident" | "keyword" | "number" | "string" | "template" | "html" | "regex" | "punct" | "eof";
 
 export type TemplatePart = { kind: "text"; value: string; span: Span } | { kind: "expr"; tokens: Token[]; span: Span };
+
+export type HtmlAttrToken =
+  | { kind: "attr"; name: string; nameSpan: Span; value?: { kind: "string"; value: string; span: Span } | { kind: "expr"; tokens: Token[]; span: Span }; span: Span }
+  | { kind: "spread"; tokens: Token[]; span: Span };
+
+export type HtmlChildToken =
+  | { kind: "text"; value: string; span: Span }
+  | { kind: "expr"; tokens: Token[]; span: Span }
+  | { kind: "node"; node: HtmlToken };
+
+export type HtmlToken =
+  | { kind: "element"; tag: string; tagSpan: Span; attrs: HtmlAttrToken[]; children: HtmlChildToken[]; span: Span }
+  | { kind: "fragment"; children: HtmlChildToken[]; span: Span };
 
 export interface Token {
   kind: TokenKind;
@@ -14,6 +27,8 @@ export interface Token {
   nl: boolean;
   /** Template string parts. */
   parts?: TemplatePart[];
+  /** HTML literal AST-like token tree. */
+  html?: HtmlToken;
   /** Regex pattern and flags. */
   pattern?: string;
   flags?: string;
@@ -69,6 +84,7 @@ export function lex(file: SourceFile, diags: DiagnosticBag): Token[] {
 
 class Lexer {
   private pos = 0;
+  private prev: Token | undefined;
   private readonly text: string;
 
   constructor(
@@ -127,6 +143,12 @@ class Lexer {
   }
 
   next(): Token {
+    const t = this.nextToken();
+    this.prev = t;
+    return t;
+  }
+
+  private nextToken(): Token {
     const nl = this.skipTrivia();
     const start = this.pos;
     if (this.pos >= this.text.length) return { kind: "eof", value: "", span: this.sp(start), nl };
@@ -139,6 +161,7 @@ class Lexer {
     if (c === "'") return this.string(start, nl);
     if (c === '"' || c === "`") return this.foreignString(start, nl);
     if (c === "~" && this.peek(1) === "/") return this.regex(start, nl);
+    if (c === "<" && this.startsHtml()) return this.htmlLiteral(start, nl);
     if (isDigit(c) || (c === "." && isDigit(this.peek(1)))) return this.number(start, nl);
 
     if (isIdentStart(c)) {
@@ -158,7 +181,7 @@ class Lexer {
 
     this.pos++;
     this.diags.error("X0364", `unexpected character \`${c}\``, this.sp(start));
-    return this.next();
+    return this.nextToken();
   }
 
   private number(start: number, nl: boolean): Token {
@@ -393,14 +416,16 @@ class Lexer {
     return { kind: "string", value: parts.map((p) => (p.kind === "text" ? p.value : "")).join(""), span: this.sp(start), nl };
   }
 
-  /** `{expr}` in a template string, from its `{` (at `exprStart`, already consumed) to the matching `}`. */
-  private interpolation(exprStart: number): TemplatePart & { kind: "expr" } {
+  /** `{expr}` in a template string or HTML literal, from its `{` (at `exprStart`, already consumed) to the matching `}`. */
+  private interpolation(exprStart: number, where = "template string"): TemplatePart & { kind: "expr" } {
+    const savedPrev = this.prev;
+    this.prev = undefined;
     const tokens: Token[] = [];
     let depth = 0;
     for (;;) {
       const t = this.next();
       if (t.kind === "eof") {
-        this.diags.error("X0366", "unclosed `{` in template string", this.sp(exprStart, exprStart + 1), "interpolation starts here");
+        this.diags.error("X0366", `unclosed \`{\` in ${where}`, this.sp(exprStart, exprStart + 1), "interpolation starts here");
         tokens.push(t);
         break;
       }
@@ -411,10 +436,227 @@ class Lexer {
       }
       tokens.push(t);
     }
+    this.prev = savedPrev;
     const exprSpan = this.sp(exprStart);
-    if (tokens.length === 0) this.diags.error("X0367", "empty interpolation in template string", exprSpan);
+    if (tokens.length === 0) this.diags.error("X0367", `empty interpolation in ${where}`, exprSpan);
     tokens.push({ kind: "eof", value: "", span: this.sp(this.pos - 1, this.pos - 1), nl: false });
     return { kind: "expr", tokens, span: exprSpan };
+  }
+
+  /** Whether `<` at `this.pos` begins an HTML literal (`<tag…>` or `<>`). */
+  private startsHtml(): boolean {
+    const next = this.peek(1);
+    if (next !== ">" && !/[a-z]/.test(next)) return false;
+    const prev = this.prev;
+    if (!prev) return this.looksLikeHtmlOpenTag();
+    if (prev.kind === "keyword") {
+      return prev.value === "return" || prev.value === "throw" || prev.value === "await" ||
+        prev.value === "else" || prev.value === "case" || prev.value === "yield";
+    }
+    if (prev.kind === "punct") {
+      if (prev.value === "]" || prev.value === "++" || prev.value === "--") return false;
+      if (prev.value === ")") return this.looksLikeHtmlOpenTag();
+      return true;
+    }
+    return false;
+  }
+
+  /** Lookahead after `)` (e.g. `[for (x of xs) <li>{x}</li>]`): checks that `<` starts a complete opening tag. */
+  private looksLikeHtmlOpenTag(): boolean {
+    let i = this.pos + 1;
+    if (this.text[i] === ">") return true;
+    if (!/[A-Za-z]/.test(this.text[i] ?? "")) return false;
+    while (i < this.text.length && /[A-Za-z0-9:-]/.test(this.text[i]!)) i++;
+    while (i < this.text.length) {
+      const ch = this.text[i]!;
+      if (ch === ">") return true;
+      if (ch === "/" && this.text[i + 1] === ">") return true;
+      if (ch === " " || ch === "\t" || ch === "\r" || ch === "\n") { i++; continue; }
+      if (ch === "'" || ch === '"') {
+        i++;
+        while (i < this.text.length && this.text[i] !== ch) i++;
+        if (i < this.text.length) i++;
+        continue;
+      }
+      if (ch === "{") {
+        let d = 1;
+        i++;
+        while (i < this.text.length && d > 0) {
+          if (this.text[i] === "{") d++;
+          else if (this.text[i] === "}") d--;
+          i++;
+        }
+        continue;
+      }
+      if (/[A-Za-z0-9_.:=-]/.test(ch)) { i++; continue; }
+      return false;
+    }
+    return false;
+  }
+
+  private htmlLiteral(start: number, nl: boolean): Token {
+    const html = this.readHtmlNode();
+    return { kind: "html", value: "", html, span: this.sp(start), nl };
+  }
+
+  private readHtmlNode(): HtmlToken {
+    const start = this.pos;
+    this.pos++; // `<`
+    if (this.peek() === ">") {
+      this.pos++; // `>`
+      const children = this.readHtmlChildren(undefined, this.sp(start, this.pos));
+      return { kind: "fragment", children, span: this.sp(start) };
+    }
+    const tagStart = this.pos;
+    while (this.pos < this.text.length && /[A-Za-z0-9:-]/.test(this.peek())) this.pos++;
+    const tag = this.text.slice(tagStart, this.pos);
+    const tagSpan = this.sp(tagStart, this.pos);
+    const attrs: HtmlAttrToken[] = [];
+    let selfClosing = false;
+    for (;;) {
+      while (this.pos < this.text.length && /[ \t\r\n]/.test(this.peek())) this.pos++;
+      if (this.pos >= this.text.length) {
+        this.diags.error("X0100", `unclosed opening tag \`<${tag}>\``, tagSpan);
+        return { kind: "element", tag, tagSpan, attrs, children: [], span: this.sp(start) };
+      }
+      if (this.peek() === "/" && this.peek(1) === ">") {
+        this.pos += 2;
+        selfClosing = true;
+        break;
+      }
+      if (this.peek() === ">") {
+        this.pos++;
+        break;
+      }
+      if (this.peek() === "{") {
+        const spStart = this.pos;
+        this.pos++;
+        const part = this.interpolation(spStart, "HTML attribute");
+        const first = part.tokens[0];
+        if (first?.kind === "punct" && first.value === "...") {
+          attrs.push({ kind: "spread", tokens: part.tokens.slice(1), span: part.span });
+        } else {
+          this.diags.error("X0100", "expected `...` in HTML attribute spread", part.span);
+        }
+        continue;
+      }
+      const attrStart = this.pos;
+      if (/[A-Za-z_:]/.test(this.peek())) {
+        while (this.pos < this.text.length && /[A-Za-z0-9_.:-]/.test(this.peek())) this.pos++;
+      }
+      if (this.pos === attrStart) {
+        this.diags.error("X0100", `unexpected character \`${this.peek()}\` in \`<${tag}>\` tag`, this.sp(attrStart, attrStart + 1));
+        this.pos++;
+        continue;
+      }
+      const name = this.text.slice(attrStart, this.pos);
+      const nameSpan = this.sp(attrStart, this.pos);
+      while (this.pos < this.text.length && /[ \t\r\n]/.test(this.peek())) this.pos++;
+      let value: (HtmlAttrToken & { kind: "attr" })["value"];
+      if (this.peek() === "=") {
+        this.pos++;
+        while (this.pos < this.text.length && /[ \t\r\n]/.test(this.peek())) this.pos++;
+        const q = this.peek();
+        if (q === "'" || q === '"') {
+          const vStart = this.pos;
+          this.pos++;
+          const contentStart = this.pos;
+          while (this.pos < this.text.length && this.peek() !== q) this.pos++;
+          const raw = this.text.slice(contentStart, this.pos);
+          if (this.peek() === q) this.pos++;
+          else this.diags.error("X0361", "unterminated HTML attribute string", this.sp(vStart));
+          value = { kind: "string", value: decodeHtmlEntities(raw), span: this.sp(vStart) };
+        } else if (q === "{") {
+          const vStart = this.pos;
+          this.pos++;
+          const part = this.interpolation(vStart, "HTML attribute");
+          value = { kind: "expr", tokens: part.tokens, span: part.span };
+        } else {
+          this.diags.error("X0100", `expected attribute value after \`${name}=\``, this.sp(this.pos, Math.min(this.pos + 1, this.text.length)));
+        }
+      }
+      attrs.push({ kind: "attr", name, nameSpan, value, span: this.sp(attrStart) });
+    }
+    const children = selfClosing ? [] : this.readHtmlChildren(tag, tagSpan);
+    return { kind: "element", tag, tagSpan, attrs, children, span: this.sp(start) };
+  }
+
+  private readHtmlChildren(tag: string | undefined, openSpan: Span): HtmlChildToken[] {
+    const children: HtmlChildToken[] = [];
+    let rawText = "";
+    let textStart = this.pos;
+    const flush = () => {
+      if (rawText.length === 0) return;
+      const text = normalizeHtmlText(rawText);
+      if (text.length > 0) children.push({ kind: "text", value: text, span: this.sp(textStart, this.pos) });
+      rawText = "";
+    };
+    while (this.pos < this.text.length) {
+      if (this.text.startsWith("<!--", this.pos)) {
+        flush();
+        const cStart = this.pos;
+        const end = this.text.indexOf("-->", this.pos + 4);
+        if (end < 0) {
+          this.diags.error("X0100", "unterminated HTML comment", this.sp(cStart, cStart + 4));
+          this.pos = this.text.length;
+          return children;
+        }
+        this.pos = end + 3;
+        continue;
+      }
+      if (this.peek() === "<" && this.peek(1) === "/") {
+        flush();
+        const closeStart = this.pos;
+        this.pos += 2;
+        if (tag === undefined) {
+          while (this.pos < this.text.length && /[ \t\r\n]/.test(this.peek())) this.pos++;
+          if (this.peek() === ">") this.pos++;
+          else this.diags.error("X0100", "expected `</>` to close HTML fragment", this.sp(closeStart));
+          return children;
+        }
+        const closeNameStart = this.pos;
+        while (this.pos < this.text.length && /[A-Za-z0-9:-]/.test(this.peek())) this.pos++;
+        const closeName = this.text.slice(closeNameStart, this.pos);
+        while (this.pos < this.text.length && /[ \t\r\n]/.test(this.peek())) this.pos++;
+        if (this.peek() === ">") this.pos++;
+        else this.diags.error("X0100", `expected \`>\` to close \`</${closeName}>\``, this.sp(closeStart));
+        if (closeName !== tag) {
+          this.diags.error("X0100", `mismatched closing tag \`</${closeName}>\` (expected \`</${tag}>\`)`, this.sp(closeStart))
+            .secondary(openSpan, `opened \`<${tag}>\` here`);
+        }
+        return children;
+      }
+      if (this.peek() === "<") {
+        flush();
+        if (this.peek(1) === ">" || /[A-Za-z]/.test(this.peek(1))) {
+          children.push({ kind: "node", node: this.readHtmlNode() });
+        } else {
+          this.diags.error("X0100", "unexpected `<` in HTML text (use `&lt;`)", this.sp(this.pos, this.pos + 1));
+          this.pos++;
+        }
+        continue;
+      }
+      if (this.peek() === "{") {
+        flush();
+        const eStart = this.pos;
+        this.pos++;
+        const part = this.interpolation(eStart, "HTML");
+        children.push({ kind: "expr", tokens: part.tokens, span: part.span });
+        continue;
+      }
+      if (this.peek() === "}") {
+        flush();
+        this.diags.error("X0100", "unexpected `}` in HTML text (use `{'}'}`)", this.sp(this.pos, this.pos + 1));
+        this.pos++;
+        continue;
+      }
+      if (rawText.length === 0) textStart = this.pos;
+      rawText += this.peek();
+      this.pos++;
+    }
+    flush();
+    this.diags.error("X0100", tag === undefined ? "unclosed HTML fragment `<>`" : `unclosed \`<${tag}>\` tag`, openSpan);
+    return children;
   }
 
   /** `"…"` and `` `…` `` are not Xenon strings: report with a fix-it, then recover. */
@@ -504,4 +746,40 @@ class Lexer {
     }
     return { kind: "regex", value: `/${pattern}/${flags}`, pattern, flags, span: this.sp(start), nl };
   }
+}
+
+const HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: "\u00A0",
+};
+
+function decodeHtmlEntities(raw: string): string {
+  return raw.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[A-Za-z]+);/g, (m, code: string) => {
+    if (code.startsWith("#x") || code.startsWith("#X")) {
+      const cp = parseInt(code.slice(2), 16);
+      return Number.isFinite(cp) && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    }
+    if (code.startsWith("#")) {
+      const cp = parseInt(code.slice(1), 10);
+      return Number.isFinite(cp) && cp <= 0x10ffff ? String.fromCodePoint(cp) : m;
+    }
+    return HTML_ENTITIES[code] ?? m;
+  });
+}
+
+function normalizeHtmlText(raw: string): string {
+  if (!raw.includes("\n") && !raw.includes("\r")) return decodeHtmlEntities(raw);
+  const lines = raw.replace(/\r\n?/g, "\n").split("\n");
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i]!;
+    if (i > 0) line = line.replace(/^[ \t]+/, "");
+    if (i < lines.length - 1) line = line.replace(/[ \t]+$/, "");
+    if (line.length > 0) out.push(line);
+  }
+  return decodeHtmlEntities(out.join(" "));
 }
