@@ -1,0 +1,45 @@
+// An explicitly observed value. Changes are batched until the next microtask.
+package xenon {
+  public final class Signal<T> {
+    private var current:T
+    private final listeners:Array<(value:T) -> Void> = []
+    private var pending:Bool = false
+
+    public function Signal(value:T) {
+      current = value
+    }
+
+    public get value():T => current
+
+    public set value(value:T):Void {
+      if (Object.is(current, value)) return
+      current = value
+      if (!pending) {
+        pending = true
+        queueMicrotask(flush)
+      }
+    }
+
+    /** Subscribes to notifications; the returned function removes this subscription. */
+    public function subscribe(listener:(value:T) -> Void):() -> Void {
+      var active = true
+      var wrapped = (value:T):Void => {
+        if (active) listener(value)
+      }
+      listeners.push(wrapped)
+      return ():Void => {
+        if (active) {
+          active = false
+          var index = listeners.indexOf(wrapped)
+          if (index >= 0) listeners.splice(index, 1)
+        }
+      }
+    }
+
+    private function flush():Void {
+      pending = false
+      var value = current
+      for (var listener of listeners.slice()) listener(value)
+    }
+  }
+}

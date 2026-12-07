@@ -401,6 +401,29 @@ Some details:
 - The DOM exists only in browsers. Type checking works everywhere, but running DOM code in Bun or
   Node needs a DOM implementation such as happy-dom.
 
+### Signals and targeted DOM updates
+
+`Signal<T>` holds an explicitly observed value. Assigning `value` changes it immediately; subscribers
+are notified in a microtask, with multiple changes batched into one notification of the latest value.
+Assigning an `Object.is`-equal value does nothing. `subscribe` returns an unsubscribe function; it
+does not call the listener immediately, although an already-pending notification can still reach it.
+Unsubscribing also prevents a queued notification from calling that subscriber.
+
+HTML literals still evaluate their expressions once: they do not track signals automatically. Bind a
+signal explicitly to a DOM node to update it without replacing the surrounding elements:
+
+```actionscript
+var count = new Signal<Int>(0)
+var text = document.createTextNode($'{count.value}')
+var view = <span>{text}</span>
+var stop = count.subscribe((value) => { text.data = $'{value}' })
+count.value++
+// Call stop() when the binding is no longer needed.
+```
+
+In a custom element, subscribe in `connectedCallback` and unsubscribe in `disconnectedCallback`.
+On reconnection, refresh the node from `count.value` before subscribing again.
+
 ```actionscript
 function chosen(input:HTMLInputElement):Array<File> {
   if (var files:FileList = input.files) {
