@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">RadonScript file icon: prism</title>
+  <desc id="desc">A violet hexagonal prism with an abstract white R and a lime slash.</desc>
+  <path d="M128 18 222 72v112l-94 54-94-54V72Z" fill="#5b42c9"/>
+  <path d="M128 18v220l-94-54V72Z" fill="#7257e4"/>
+  <path d="M77 187V68h57c26 0 41 13 41 35 0 17-9 28-25 33l29 51h-34l-25-46H108v46Zm31-72h22c9 0 14-4 14-12s-5-12-14-12h-22Z" fill="#fff" fill-rule="evenodd"/>
+  <path d="m177 151 19-28h18l-19 28Z" fill="#d2ff79"/>
+</svg>

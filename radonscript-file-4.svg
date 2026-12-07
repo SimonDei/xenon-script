@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">RadonScript file icon: ribbon</title>
+  <desc id="desc">An angular orange R formed from two ribbons.</desc>
+  <path d="M56 34h80c42 0 65 21 65 56 0 26-14 44-38 52l43 75h-45l-39-69H96v69H56V34Zm40 35v46h36c19 0 29-8 29-23s-10-23-29-23H96Z" fill="#ff8068" fill-rule="evenodd"/>
+  <path d="M146 151h39l37 66h-39Z" fill="#ffd17a"/>
+</svg>

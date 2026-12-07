@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">RadonScript file icon: signal</title>
+  <desc id="desc">A luminous teal signal around a diamond-shaped core.</desc>
+  <path d="M129 25a103 103 0 1 0 102 116h-27a77 77 0 1 1-75-89 76 76 0 0 1 62 32l20-18a102 102 0 0 0-82-41Z" fill="#38dbc9"/>
+  <path d="M128 76 180 128l-52 52-52-52Zm0 37-15 15 15 15 15-15Z" fill="#38dbc9" fill-rule="evenodd"/>
+  <circle cx="213" cy="106" r="13" fill="#a5ffde"/>
+</svg>
