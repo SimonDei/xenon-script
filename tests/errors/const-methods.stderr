@@ -63,8 +63,8 @@ help: if `add` doesn't change the object, make it `const`
 error[X0902]: cannot use non-const getter `v` in const method `report`
   --> const-methods.xn:21:13
    |
-10 |     public function get v():int { return _v }
-   |                         - `v` is not `const`
+10 |     public get v():int { return _v }
+   |                - `v` is not `const`
 ...
 21 |       trace(v)
    |             ^
@@ -72,8 +72,8 @@ error[X0902]: cannot use non-const getter `v` in const method `report`
    = note: it might change the object; mark it `const` if it doesn't
 help: if `v` doesn't change the object, make it `const`
    |
-10 |     public function get v():int const { return _v }
-   |                                ++++++
+10 |     public get v():int const { return _v }
+   |                       ++++++
 
 error[X0902]: cannot use non-const method `add` in const method `report`
   --> const-methods.xn:22:24
@@ -120,10 +120,10 @@ error[X0903]: static methods can't be `const`
    = note: `const` restricts `this`, which static methods don't have
 
 error[X0903]: setters can't be `const`
-  --> const-methods.xn:30:25
+  --> const-methods.xn:30:16
    |
-30 |     public function set w(x:int):void const {}
-   |                         ^
+30 |     public set w(x:int):void const {}
+   |                ^
    |
    = note: `const` means the method doesn't change `this`
 

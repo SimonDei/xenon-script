@@ -4,7 +4,7 @@ package zoo {
 
     private function Singleton() {}
 
-    public static function get instance():Singleton {
+    public static get instance():Singleton {
       var made = _instance ?? new Singleton()
       _instance = made
       return made

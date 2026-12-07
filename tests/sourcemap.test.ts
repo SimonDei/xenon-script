@@ -16,7 +16,7 @@ const KEEPER = `package zoo {
     public function Keeper(name:String) {
       this.name = name + 'L9'
     }
-    public function get label():String {
+    public get label():String {
       return 'L12' + name
     }
     public function feed(items:Array<String>):void {

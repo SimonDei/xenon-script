@@ -83,14 +83,14 @@ error[X0711]: `Square` doesn't implement the abstract member `sides`
 2 |   public class Square extends Shape {
   |                ^^^^^^ inherits 1 abstract member
   |
- ::: abstract/Shape.xn:4:34
+ ::: abstract/Shape.xn:4:25
   |
-4 |     public abstract function get sides():int
-  |                                  ----- declared abstract in `Shape`
+4 |     public abstract get sides():int
+  |                         ----- declared abstract in `Shape`
   |
 help: add the missing members (the stubs throw `NotImplementedException`)
   |
-+ |     override public function get sides():Int { throw new NotImplementedException() }
++ |     override public get sides():Int { throw new NotImplementedException() }
 4 |   }
 
 error[X0720]: `area` overrides `Shape.area` but is not marked `override`

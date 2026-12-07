@@ -116,7 +116,7 @@ the important edge cases.
 |---|---|---|
 | Packages and classes | `package com.zoo { public class Animal { … } }`; a file's package matches its folder | [`zoo`](examples/zoo) |
 | Inheritance | `extends`, `override`, `super`, `abstract`, `final`, `protected` | [`inheritance`](examples/inheritance), [`abstract`](examples/abstract) |
-| Properties | `function get color()` / `function set color(v)`; the setter may be narrower (`private set`) | [`interfaces`](examples/interfaces) |
+| Properties | `get color()` / `set color(v)`; the setter may be narrower (`private set`) | [`interfaces`](examples/interfaces) |
 | Interfaces | `interface IShape { function area():Float }`, checked `implements`; `Collection<T>`, `Equatable<T>`, `Comparable<T>`, `Clonable<T>`, and `Serializable` provide common capabilities | [`interfaces`](examples/interfaces) |
 | `ArrayList<T>` | Growable list implementing `Collection<T>`, `Clonable<ArrayList<T>>`, and `Serializable`; supports indexed access, shallow cloning, and iteration | [`std`](examples/std) |
 | `Optional<T>` | Null-safe container with `isPresent`, `get`, defaults, callbacks, `map`, `flatMap`, and `filter` | [`std`](examples/std) |
@@ -134,7 +134,7 @@ the important edge cases.
 | Enums | `enum Color { Red, Green }`, string enums | [`enums`](examples/enums) |
 | Functions | arrows with lexical `this`, closures, `async`/`await`, function types `(a:Int) -> Int`, expression bodies `function area():Float => w * h` | [`functions`](examples/functions), [`closures`](examples/closures) |
 | Control flow | ranges `for (var n:Int of 0..10)`, `0..=10 step 5`, `for … of`, `switch`, and LIFO `defer` cleanup | [`control`](examples/control) |
-| Object literals | methods and accessors in the literal, written like a class's: `{ count: 0, function get double():Int { return this.count * 2 }, function bump():Void { … } }` (`this` is the object; checked against a typedef when there is one); handy for Alpine components | |
+| Object literals | methods and accessors in the literal, written like a class's: `{ count: 0, get double():Int { return this.count * 2 }, function bump():Void { … } }` (`this` is the object; checked against a typedef when there is one); handy for Alpine components | |
 | Properties | `public var label:String = '' { set => label = value.trim() }`: accessors on the property, `value` the new value, the property's own name its storage inside them; a missing half reads or writes the storage | |
 | Read-only views | `function total(cart:const Cart)`: through a `const T` nothing can be changed (fields, setters, non-`const` methods), transitively (`cart.owner` is a `const Person`), also arrays, maps and sets (`const Array<Cart>` has no `push`); a read-only view is covariant (`const Array<Animal>` takes an `Array<Dog>`); `unconst(view)` is the explicit way out | [`const-methods`](examples/const-methods) |
 | Destructuring | `var [first, , third, ...tail] = list`, `var { name, address: { city } } = user` | [`destructuring`](examples/destructuring) |
@@ -243,7 +243,7 @@ Paths in `xenon.json` are relative to the file.
   source map next to each module. Debuggers and `node --enable-source-maps` show the `.xn` files,
   and `xenon run` maps stack traces itself.
   Visibility holds at runtime too: `private` fields and methods become JavaScript `#private` ones, and
-  `final`/`const` fields are read through a getter, so JavaScript code can read but not assign them.
+  `final` fields are read through a getter, so JavaScript code can read but not assign them.
   Plain `var` fields stay ordinary properties (for `JSON.stringify`, spread and proxies).
 - **Bundle (`--bundle`):** all compiled modules in one `out/xenon-main.js`, built with Bun's
   bundler, with unused prelude classes left out. npm packages, `node:`/`bun:` modules and your

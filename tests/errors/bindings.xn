@@ -7,7 +7,7 @@ package {
       if (var m:Main = parent, m.parent) trace(m)
       var node:Main = this
       while (var node:Main = node.parent) trace(node)
-      if (const c:Main = parent) trace(c)
+      if (final c:Main = parent) trace(c)
     }
 
     private function count():int { return 1 }

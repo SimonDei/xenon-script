@@ -1,5 +1,5 @@
 package {
   public interface IPriced {
-    function get price():Float
+    get price():Float
   }
 }

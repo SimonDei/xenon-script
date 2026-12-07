@@ -23,10 +23,10 @@ package xenon {
     var className:String
     /** The class names as a `DOMTokenList` (`add`, `remove`, `toggle`, `contains`). */
     /** The CSS classes (`add`, `remove`, `toggle`, `contains`); assigning a `String` replaces the `class` attribute. */
-    function get classList():DOMTokenList
-    function set classList(value:String):Void
+    get classList():DOMTokenList
+    set classList(value:String):Void
     /** Inline CSS properties; dynamic because CSSStyleDeclaration has hundreds of properties. */
-    function get style():*
+    get style():*
 
     // ---- attributes ----
     final attributes:NamedNodeMap
@@ -80,8 +80,8 @@ package xenon {
     function insertAdjacentHTML(where:String, html:String):Void
 
     /** The element's text, or `''` when it has no text. */
-    public override function get textContent():String
-    public override function set textContent(value:String?):Void
+    public override get textContent():String
+    public override set textContent(value:String?):Void
 
     // ---- shadow DOM ----
     /** Gives the element a shadow tree (once): `attachShadow({ mode: 'open' })`. */

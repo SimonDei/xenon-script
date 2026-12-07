@@ -49,8 +49,8 @@ error[X0420]: cannot find type `Errror`
 error[X0504]: `size` has a getter but no setter
   --> members.xn:18:7
    |
-15 |     public function get size():int { return 1 }
-   |                         ---- getter declared here
+15 |     public get size():int { return 1 }
+   |                ---- getter declared here
 ...
 18 |       size = 2
    |       ^^^^

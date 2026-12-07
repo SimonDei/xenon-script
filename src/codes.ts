@@ -163,10 +163,9 @@ export const CODES: Record<string, CodeInfo> = {
   X0444: c("invalid typedef in a class body", "A typedef inside a class takes only a visibility (`public`, `protected`, `internal`, `private`); it belongs to the class, not to its instances, so `static` and other modifiers don't apply. Interfaces can't declare typedefs; declare the typedef in its own file or in a class."),
 
   // ---- assignment and definite assignment ----
-  X0501: c("assigned twice", "`const` and `final` values can be assigned only once.",
+  X0501: c("assigned twice", "`final` values can be assigned only once.",
     "final id:String = 'a'\nid = 'b'", "var id:String = 'a'\nid = 'b'"),
   X0502: c("final field assigned outside its constructor", "A `final` field is assigned in its own class's constructor (or a `static { }` block for static ones)."),
-  X0503: c("uninitialized constant", "`const` needs a value where it is declared; `final` can be assigned later."),
   X0504: c("read-only property", "The property has a getter but no setter, or is a `final` property of a native (JavaScript) class, like TypeScript's `readonly`."),
   X0505: c("assignment to a method", "Methods can't be replaced."),
   X0506: c("write-only property", "The property has a setter but no getter."),
@@ -177,7 +176,7 @@ export const CODES: Record<string, CodeInfo> = {
   X0514: c("final not always assigned", "A `final` field must be assigned on every path through the constructor (or the static blocks)."),
   X0515: c("final field never assigned", "The class has no constructor to assign this `final` field; give it a value."),
   X0520: c("misplaced `constexpr`", "A `constexpr` field must be `static` (`static constexpr NAME:T = …`)."),
-  X0521: c("`constexpr var`", "Compile-time constants never change: declare them `constexpr` (or `constexpr final`/`constexpr const`), not `var`."),
+  X0521: c("`constexpr var`", "Compile-time constants never change: declare them `constexpr` (or `constexpr final`), not `var."),
   X0522: c("`constexpr` without value", "A `constexpr` constant needs a compile-time initializer."),
   X0526: c("invalid compile-time function", "A `constexpr` or `consteval` function or method (implicitly `const`: it never changes its object) takes and returns compile-time values and only uses parameters and locals, literals, operators, `?:`, conversions, `constexpr` constants, `Math` functions and other compile-time functions; its statements are local variables, assignments to them, `if`, `while`, `do`, `for`, range loops, `switch`, `return`, `break` and `continue`."),
   X0527: c("`constexpr` evaluation failed", "A `constexpr` call with constant arguments is evaluated at compile time: at most 1000 calls deep, 100000 calls and 1000000 steps in all, and it must return a value."),
@@ -334,7 +333,7 @@ export const CODES: Record<string, CodeInfo> = {
     "[Route(base + '/users')]", "[Route('/api/users')]"),
   X0838: c("wrapping attribute on a constexpr method", "An attribute that defines `wrap` replaces the method at run time, but calls of a `constexpr` method with constant arguments are computed when compiling and leave no call behind: the wrapper would run only for some calls. Remove `constexpr`, or use an attribute without `wrap` (attributes that are only data are fine on `constexpr` methods).",
     "[Logged]\npublic static constexpr function kib(n:Int):Int => n * 1024", "[Logged]\npublic static function kib(n:Int):Int => n * 1024"),
-  X0837: c("unknown named attribute value", "`name = value` in an attribute sets a public, writable field or setter of the attribute class after its constructor ran. `final`/`const` fields and members that aren't public can't be set.",
+  X0837: c("unknown named attribute value", "`name = value` in an attribute sets a public, writable field or setter of the attribute class after its constructor ran. `final` fields and members that aren't public can't be set.",
     "[Route('/', method = 'POST')]  // the field is `verb`", "[Route('/', verb = 'POST')]"),
 
   // ---- enums ----

@@ -37,7 +37,7 @@ test("token mappings cover the same text on both sides", async () => {
 const SHAPES = `package geo {
   public interface IShape {
     function area():Float
-    function get name():String
+    get name():String
   }
 }
 `;
@@ -48,7 +48,7 @@ const BOX = `package geo {
     public var label:String?
     public function Box(first:T) { items.push(first) }
     public function area():Float { return items.length }
-    public function get name():String { return 'box' }
+    public get name():String { return 'box' }
     public function map<U>(f:(item:T) -> U):Box<U> { return new Box<U>(f(items[0])) }
   }
 }

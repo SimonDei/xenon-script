@@ -113,7 +113,7 @@ export interface MemberSig {
   delegate?: "get" | "set";
   /** Native classes only: all signatures of an overloaded method (the first is `type`). */
   overloads?: { decl: A.Method; type: MethodType }[];
-  readonly?: "const" | "final" | "getter";
+  readonly?: "final" | "getter";
 }
 
 /** How `x is T` / `x as T` is tested at runtime (all plain JS, no helpers). */
@@ -352,7 +352,7 @@ interface Local {
   used?: boolean;
   /** Folded value of an `inline` local constant. */
   inline?: ConstValue;
-  kind: "var" | "const" | "final" | "param" | "range";
+  kind: "var" | "final" | "param" | "range";
   nameSpan: Span;
   typeSpan?: Span;
 }
@@ -473,7 +473,7 @@ class Scope {
         const narrowed = s.narrowed.get(local);
         const changed = local.captureUnstable || local.writes?.some((write) =>
           write.deferred || (crossedAt !== undefined && write.at > crossedAt));
-        if (narrowed && crossedAt !== undefined && local.kind !== "final" && local.kind !== "const" && changed) {
+        if (narrowed && crossedAt !== undefined && local.kind !== "final" && changed) {
           return { type: local.type, blocked: crossed };
         }
         return { type: narrowed ?? local.type, blocked: false };
@@ -504,7 +504,7 @@ class Scope {
             const local = target.local;
             const changed = local.captureUnstable || local.writes?.some((write) =>
               write.deferred || (crossedAt !== undefined && write.at > crossedAt));
-            if (local.kind !== "final" && local.kind !== "const" && changed) return { blocked: crossed };
+            if (local.kind !== "final" && changed) return { blocked: crossed };
           }
         }
         return { type: entry.type, blocked: false };
@@ -1752,7 +1752,7 @@ class Env {
         continue;
       }
       if (m.kind === "Field") {
-        this.diags.error("X0781", "interfaces can't have fields", m.name.span).help("declare a getter instead: `function get x():T`");
+        this.diags.error("X0781", "interfaces can't have fields", m.name.span).help("declare a getter instead: `get x():T`");
         continue;
       }
       if (m.body) {
@@ -2354,13 +2354,9 @@ class Env {
       }
       if (m.kind === "Field") {
         const type = m.type ? this.resolveType(m.type, scope, false, this.memberParams(info, m)) : this.untyped(m.name.span, "field", m.init);
-        if (m.decl === "const" && !m.init && !decl.isEnum && !isNative(info)) {
-          this.diags.error("X0503", `constant \`${m.name.name}\` must be initialized`, m.name.span)
-            .help("use `final` for a value assigned once in the constructor");
-        }
         info.members.set(m.name.name, {
           name: m.name.name, owner: info, decl: m, isStatic, kind: "field", type, typeSpan: m.type?.span,
-          readonly: m.decl === "var" ? undefined : m.decl,
+          readonly: m.decl === "var" ? undefined : "final",
         });
       } else {
         const ret = m.returnType ? this.resolveType(m.returnType, scope, true, this.memberParams(info, m)) : this.untypedReturn(m.name, m.span, m.body);
@@ -2891,8 +2887,8 @@ function stubFor(m: MemberSig, indent: string, override = false): string {
   if (m.kind === "accessor") {
     const halves = accessorHalves(m);
     return halves.map((h) => h === "get"
-      ? `${indent}${vis} function get ${m.name}():${ret} ${body}`
-      : `${indent}${vis} function set ${m.name}(value:${ret}):void ${body}`).join("\n");
+      ? `${indent}${vis} get ${m.name}():${ret} ${body}`
+      : `${indent}${vis} set ${m.name}(value:${ret}):void ${body}`).join("\n");
   }
   return `${indent}${vis} ${d.modifiers.async ? "async " : ""}function ${m.name}(${params.join(", ")}):${ret} ${body}`;
 }
@@ -3526,7 +3522,7 @@ class BodyChecker {
           if (this.env.result.inlineValues.has(e)) return true;
           // A `constexpr` getter of the standard library: `s.length`.
           if (constexprMethod(this.env.result.exprTypes.get(e.object), e.name.name)) return ok(e.object);
-          // A field of an object: only `final`/`const` fields, which a `constexpr` constructor can fill in.
+          // A field of an object: only `final` fields, which a `constexpr` constructor can fill in.
           const t = this.env.result.exprTypes.get(e.object);
           const n = t && nonNull(t);
           const f = n?.kind === "class" ? findMember(n.info, e.name.name) : undefined;
@@ -3698,7 +3694,7 @@ class BodyChecker {
       }
       const sig = this.fnSignature(s.fn, true);
       this.fnSigs.set(s.fn, sig);
-      const fnLocal: Local = { type: sig, kind: "const", nameSpan: s.fn.name.span };
+      const fnLocal: Local = { type: sig, kind: "final", nameSpan: s.fn.name.span };
       this.declared.push({ local: fnLocal, name: s.fn.name, fn: true });
       scope.declare(s.fn.name.name, fnLocal);
     }
@@ -3831,7 +3827,7 @@ class BodyChecker {
         return;
       case "UsingDecl": {
         const type = this.usingResource(s.init, s.type, s.isAwait, s.span, scope);
-        scope.declare(s.name.name, { type, kind: "const", nameSpan: s.name.span, typeSpan: s.type?.span });
+        scope.declare(s.name.name, { type, kind: "final", nameSpan: s.name.span, typeSpan: s.type?.span });
         return;
       }
       case "UsingBlock": {
@@ -3839,7 +3835,7 @@ class BodyChecker {
         for (const r of s.resources) {
           if (r.kind === "Decl") {
             const type = this.usingResource(r.init, r.type, s.isAwait, s.span, inner);
-            inner.declare(r.name.name, { type, kind: "const", nameSpan: r.name.span, typeSpan: r.type?.span });
+            inner.declare(r.name.name, { type, kind: "final", nameSpan: r.name.span, typeSpan: r.type?.span });
           } else this.usingResource(r.expr, undefined, s.isAwait, s.span, inner);
         }
         this.nested(s.body, inner);
@@ -3898,10 +3894,6 @@ class BodyChecker {
       }
     }
     const type = inferred ?? this.resolveT(s.type!, this.scope);
-    if (s.decl === "const" && !s.init) {
-      this.diags.error("X0503", `constant \`${s.name.name}\` must be initialized`, s.name.span)
-        .help("use `final` for a value assigned once later");
-    }
     const local: Local = { type, kind: s.decl, nameSpan: s.name.span, typeSpan: s.type?.span };
     if (inferred) this.env.result.bindingTypes.set(s.name, type);
     this.declared.push({ local, name: s.name });
@@ -4742,6 +4734,36 @@ class BodyChecker {
       case "Template":
         for (const p of e.parts) if (p.kind === "expr") this.valueExpr(p.expr, scope);
         return T.String;
+      case "HtmlElement": {
+        const eventInfo = this.env.classes.get("xenon.Event");
+        const eventHandler: Type | undefined = eventInfo
+          ? { kind: "method", params: [{ name: "event", type: { kind: "class", info: eventInfo }, optional: false, rest: false }], ret: T.void }
+          : undefined;
+        for (const attr of e.attrs) {
+          if (attr.kind === "Spread") this.valueExpr(attr.arg, scope);
+          else if (attr.value) {
+            if (eventHandler && attr.name.name.startsWith("on") && attr.name.name.length > 2 && attr.value.kind !== "String") {
+              this.checkAssign(attr.value, eventHandler, undefined, scope);
+            } else {
+              this.valueExpr(attr.value, scope);
+            }
+          }
+        }
+        for (const child of e.children) if (child.kind === "Expr") this.valueExpr(child.expr, scope);
+        const tag = e.tag.name.toLowerCase();
+        const specific = tag === "input" ? "xenon.HTMLInputElement"
+          : tag === "select" ? "xenon.HTMLSelectElement"
+          : tag === "option" ? "xenon.HTMLOptionElement"
+          : tag === "template" ? "xenon.HTMLTemplateElement"
+          : "xenon.HTMLElement";
+        const info = this.env.classes.get(specific) ?? this.env.classes.get("xenon.HTMLElement");
+        return info ? { kind: "class", info } : T.any;
+      }
+      case "HtmlFragment": {
+        for (const child of e.children) if (child.kind === "Expr") this.valueExpr(child.expr, scope);
+        const info = this.env.classes.get("xenon.DocumentFragment");
+        return info ? { kind: "class", info } : T.any;
+      }
       case "Regex": {
         const regexp = this.env.regexpClass;
         return regexp ? { kind: "class", info: regexp } : T.any;
@@ -4924,7 +4946,7 @@ class BodyChecker {
       if (isConstView(self)) this.constViewUse(e, self, member, e.span);
       const result = this.viewedMember(self, member, this.seenThrough(self, member));
       if (!this.writing && member.kind === "field") {
-        const isFinal = member.decl.decl === "final" || member.decl.decl === "const";
+        const isFinal = member.decl.decl === "final";
         const target: NarrowTarget | undefined = member.isStatic
           ? (isFinal ? { kind: "static", owner: member.owner, path: member.decl.name.name, stable: true } : undefined)
           : (this.dynamicThis === 0 && (isFinal || isConstView(self)) ? { kind: "this", path: member.decl.name.name, stable: isFinal } : undefined);
@@ -4940,7 +4962,7 @@ class BodyChecker {
       const result = this.staticImportRef(e, imported);
       if (!this.writing && imported.length === 1 && imported[0]!.member.kind === "field") {
         const m = imported[0]!.member;
-        const isFinal = m.decl.decl === "final" || m.decl.decl === "const";
+        const isFinal = m.decl.decl === "final";
         if (isFinal) {
           const seen = scope.pathType({ kind: "static", owner: m.owner, path: m.decl.name.name, stable: true });
           if (seen.blocked) this.narrowingBlocked.set(e, seen.blocked);
@@ -5028,7 +5050,7 @@ class BodyChecker {
   }
 
   /**
-   * The methods and accessors of an object literal (`function f() {…}`, `function get x():T {…}`):
+   * The methods and accessors of an object literal (`function f() {…}`, `get x():T {…}`):
    * accessors have the shape of a class's (X0205/X0206/X0211/X0761, typed: X0850), and a name is
    * declared once (a getter and a setter pair up).
    */
@@ -5831,10 +5853,10 @@ class BodyChecker {
       const member = shape.members.get(name)!;
       if (a.get && !a.set && !member.readonly) {
         this.diags.error("X0879", `\`${name}\` can be assigned in \`${typeToString(shape)}\`, but the object only has a getter`, a.get.span, "no setter")
-          .help(`declare it \`final ${name}:…\` in the shape, or add \`function set ${name}(value:…):Void\``);
+          .help(`declare it \`final ${name}:…\` in the shape, or add \`set ${name}(value:…):Void\``);
       } else if (a.set && !a.get) {
         this.diags.error("X0879", `\`${name}\` is read in \`${typeToString(shape)}\`, but the object only has a setter`, a.set.span, "no getter")
-          .help(`add \`function get ${name}():…\``);
+          .help(`add \`get ${name}():…\``);
       }
     }
     const missing = spread ? [] : [...shape.members.values()].filter((m) => !m.optional && !given.has(m.name));
@@ -5951,7 +5973,7 @@ class BodyChecker {
    * Matches a pattern against a value of type `source`. With `decl` it declares the bound
    * names (types come from the source); without it, leaves are assignment targets.
    */
-  private bindPattern(p: A.Pattern, source: Type, scope: Scope, decl?: "var" | "const" | "final") {
+  private bindPattern(p: A.Pattern, source: Type, scope: Scope, decl?: "var" | "final") {
     if (p.init) {
       // A default replaces a missing (`undefined`) value; it must fit the slot's type.
       this.checkAssign(p.init, source, undefined, scope);
@@ -6130,7 +6152,7 @@ class BodyChecker {
       inner.boundaryAt = f.span.start;
       inner.boundaryKind = "function";
       if (!f.arrow) inner.dynamicThisBoundary = true;
-      if (f.name && !this.fnSigs.has(f)) inner.declare(f.name.name, { type: sig, kind: "const", nameSpan: f.name.span }); // named function expression
+      if (f.name && !this.fnSigs.has(f)) inner.declare(f.name.name, { type: sig, kind: "final", nameSpan: f.name.span }); // named function expression
       f.params.forEach((p, i) => {
         const pt = sig.params[i]!.type;
         if (p.init) this.checkAssign(p.init, pt, p.type && { span: p.type.span, label: "parameter type declared here" }, inner);
@@ -7212,7 +7234,7 @@ class BodyChecker {
         if (this.nonNullLocals.has(local)) return { type, commit: () => this.da.set(local, "yes") };
         return { type, commit: () => this.daWrite(local, target.span, local.nameSpan, `final \`${target.name}\``) };
       }
-      if (local && (local.kind === "const" || local.kind === "final")) {
+      if (local?.kind === "final") {
         this.diags.error("X0501", `cannot assign twice to ${local.kind} \`${target.name}\``, target.span)
           .secondary(local.nameSpan, `declared \`${local.kind}\` here`);
         return { type, commit: none };
@@ -7288,9 +7310,7 @@ class BodyChecker {
     }
     // A non-null `var` field being given its first value (any number of times; reads before it are errors).
     if (own && this.nonNullFields.has(m) && this.da.has(m)) return () => this.da.set(m, "yes");
-    if (m.readonly === "const") {
-      this.diags.error("X0501", `cannot assign to constant \`${name}\``, at).secondary(m.decl.name.span, "declared `const` here");
-    } else if (m.readonly === "getter") {
+    if (m.readonly === "getter") {
       this.diags.error("X0504", `\`${name}\` has a getter but no setter`, at).secondary(m.decl.name.span, "getter declared here");
     } else if (m.kind === "method") {
       this.diags.error("X0505", `cannot assign to method \`${name}\``, at);
@@ -7370,19 +7390,19 @@ class BodyChecker {
     }
   }
 
-  /** Whether reading `name` on `objType` is safe to narrow: `final`/`const` field or shape member, or any field/member through a `const` view. */
+  /** Whether reading `name` on `objType` is safe to narrow: a `final` field or shape member, or any member through a `const` view. */
   private narrowStep(objType: Type, name: string): { ok: boolean; stable: boolean } {
     if (objType.kind === "class") {
       const m = findMember(objType.info, name);
       if (m?.kind !== "field") return { ok: false, stable: false };
-      const isFinal = m.decl.decl === "final" || m.decl.decl === "const";
+      const isFinal = m.decl.decl === "final";
       if (!isFinal && !isConstView(objType)) return { ok: false, stable: false };
       return { ok: true, stable: isFinal };
     }
     if (objType.kind === "classRef") {
       const m = findMember(objType.info, name);
       if (m?.kind !== "field" || !m.isStatic) return { ok: false, stable: false };
-      const isFinal = m.decl.decl === "final" || m.decl.decl === "const";
+      const isFinal = m.decl.decl === "final";
       return { ok: isFinal, stable: isFinal };
     }
     if (objType.kind === "shape") {
@@ -7403,8 +7423,8 @@ class BodyChecker {
   }
 
   /**
-   * Resolves an expression to a narrowable target: a local, a `final`/`const` field chain on
-   * `this` or a class, or a member chain off a local whose steps are `final`/`const` or read
+   * Resolves an expression to a narrowable target: a local, a `final` field chain on
+   * `this` or a class, or a member chain off a local whose steps are `final` or read
    * through a `const` view.
    */
   private narrowPath(e: A.Expr, scope: Scope, knownObjType?: Type): NarrowTarget | undefined {
@@ -7415,7 +7435,7 @@ class BodyChecker {
       if (res?.kind === "member") {
         const member = findMember(res.owner, e.name);
         if (member?.kind !== "field") return undefined;
-        const isFinal = member.decl.decl === "final" || member.decl.decl === "const";
+        const isFinal = member.decl.decl === "final";
         if (res.isStatic) {
           return isFinal ? { kind: "static", owner: member.owner, path: member.decl.name.name, stable: true } : undefined;
         }

@@ -14,7 +14,7 @@ package {
 
     public function Main() {
       constexpr var x:int = 1
-      constexpr const y:Array = []
+      constexpr y:Array = []
     }
 
     private static function now():int { return 1 }

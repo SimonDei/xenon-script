@@ -87,15 +87,15 @@ error[X0723]: `Base.id` is `final` and can't be overridden
    |            ----- declared `final` here
 
 error[X0722]: `area` doesn't match the member it overrides
-  --> inheritance/Child.xn:13:34
+  --> inheritance/Child.xn:13:25
    |
-13 |     override public function get area():int { return 0 }
-   |                                  ^^^^
+13 |     override public get area():int { return 0 }
+   |                         ^^^^
    |
-  ::: inheritance/Base.xn:11:25
+  ::: inheritance/Base.xn:11:16
    |
-11 |     public function get area():Float { return 0 }
-   |                         ---- `Base.area` declared here
+11 |     public get area():Float { return 0 }
+   |                ---- `Base.area` declared here
    |
    = note: type `Int` instead of `Float`
 

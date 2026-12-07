@@ -130,7 +130,7 @@ test("keeps mutable fields, getters, reassigned locals, and const-view closures 
 
 class Box {
   public var value:Int? = 1;
-  public function get computed():Int? const => value
+  public get computed():Int? const => value
 }
 
 public class Main {

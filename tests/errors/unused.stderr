@@ -53,9 +53,9 @@ warning[X0862]: private method `forgotten` is never used
 help: remove it, or use it
 
 warning[X0862]: private property `secret` is never used
-  --> unused.xn:23:26
+  --> unused.xn:23:17
    |
-23 |     private function get secret():int { return 1 }
-   |                          ^^^^^^ declared here
+23 |     private get secret():int { return 1 }
+   |                 ^^^^^^ declared here
    |
 help: remove it, or use it

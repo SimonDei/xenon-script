@@ -15,7 +15,7 @@ public class Main {
   public static constexpr final AREA:Int = WIDTH * 480
 
   public function Main() {
-    constexpr const greeting = 'hi ' + 'there'
+    constexpr greeting = 'hi ' + 'there'
     trace(WIDTH, AREA, greeting)
   }
 }
@@ -31,7 +31,7 @@ The generated JavaScript has no `WIDTH` property and no multiplication:
 console.log(640, 307200, 'hi there');
 ```
 
-- `constexpr final` (fields) and `constexpr const` (locals) take a constant expression: literals, enum
+- `constexpr final` fields and `constexpr` locals take a constant expression: literals, enum
   members, other inline constants, operators, `?:`, the conversions `Int()`, `UInt()`, `Float()`,
   `String()`, `Bool()`, and calls of `constexpr` functions (below). Anything else is X0523.
 - The value must fit the declared type (`constexpr final B:Byte = 300` is an error), and constants that

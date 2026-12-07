@@ -17,10 +17,10 @@ error[X0504]: `length` has a getter but no setter
  5 |     s.length = 3
    |       ^^^^^^
    |
-  ::: <xenon prelude>/xenon/String.xn:27:28
+  ::: <xenon prelude>/xenon/String.xn:27:19
    |
-27 |     constexpr function get length():Int
-   |                            ------ getter declared here
+27 |     constexpr get length():Int
+   |                   ------ getter declared here
 
 error[X0426]: no member `lenght` on `String`
  --> std-string.xn:6:13

@@ -533,6 +533,16 @@ class ScopedChecker {
       case "Template":
         for (const p of e.parts) if (p.kind === "expr") this.visit(p.expr, "use");
         return;
+      case "HtmlElement":
+        for (const a of e.attrs) {
+          if (a.kind === "Spread") this.visit(a.arg, "use");
+          else if (a.value) this.visit(a.value, "store", "stored in an HTML element");
+        }
+        for (const c of e.children) if (c.kind === "Expr") this.visit(c.expr, "store", "stored in an HTML element");
+        return;
+      case "HtmlFragment":
+        for (const c of e.children) if (c.kind === "Expr") this.visit(c.expr, "store", "stored in an HTML fragment");
+        return;
       case "Array":
         for (const el of e.elements) this.visit(el.kind === "Spread" ? el.arg : el, "store", "stored in an array");
         return;

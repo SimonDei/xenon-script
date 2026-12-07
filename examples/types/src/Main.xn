@@ -1,6 +1,6 @@
 package {
   public class Main {
-    public static const LIMIT:UInt = 4000000000
+    public static final LIMIT:UInt = 4000000000
     private static var created:Int = 0
     private var _name:String = 'anon'
     private final id:Int
@@ -49,8 +49,8 @@ package {
       return 'text ' + v.length
     }
 
-    public function get name():String { return _name }
-    public function set name(value:String):Void { _name = value.toUpperCase() }
+    public get name():String { return _name }
+    public set name(value:String):Void { _name = value.toUpperCase() }
 
     private function describe(n:Int, suffix:String = '.'):String {
       return 'n=' + n + suffix

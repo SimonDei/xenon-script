@@ -1,6 +1,6 @@
 import type * as A from "./ast.ts";
 import type { DiagnosticBag } from "./diagnostics.ts";
-import { lex, type Token } from "./lexer.ts";
+import { type HtmlToken, lex, type Token } from "./lexer.ts";
 import { cover, type SourceFile, type Span, span } from "./source.ts";
 
 class ParseError extends Error {}
@@ -504,7 +504,7 @@ export class Parser {
 
   /**
    * `enum Name { A, B = 2, C }` / `enum Level { Low = 'low' }` — stored as a ClassDecl whose
-   * members are static `const` fields of the enum type, plus a static `values():Array<Name>`.
+   * members are static `final` fields of the enum type, plus a static `values():Array<Name>`.
    */
   private parseEnum(modifiers: A.Modifiers, start: number): A.ClassDecl {
     this.expect("enum");
@@ -519,7 +519,7 @@ export class Parser {
       members.push({
         kind: "Field",
         modifiers: { visibility: { value: "public", span: memberName.span }, static: memberName.span },
-        decl: "const", name: memberName, type: enumType(memberName.span), init, span: this.sp(mStart),
+        decl: "final", name: memberName, type: enumType(memberName.span), init, span: this.sp(mStart),
       });
       if (!this.eat(",") && !this.tok.nl && !this.is("}")) this.unexpected("`,` or `}`");
     }
@@ -536,7 +536,7 @@ export class Parser {
     return { kind: "Class", isEnum: true, modifiers, name, implements: [], members, span };
   }
 
-  /** `interface Name extends A, B { function f():T; function get x():T }` — stored as a ClassDecl. */
+  /** `interface Name extends A, B { function f():T; get x():T }` — stored as a ClassDecl. */
   private parseInterface(modifiers: A.Modifiers, start: number): A.ClassDecl {
     this.expect("interface");
     const name = this.ident("an interface name");
@@ -711,7 +711,7 @@ export class Parser {
       return { kind: "StaticBlock", modifiers, body: this.parseBlock(), span: this.sp(start) };
     }
 
-    if (this.is("var") || this.is("const") || this.is("final")) {
+    if (this.is("var") || this.is("final")) {
       const declTok = this.advance();
       const decl = declTok.value as A.Field["decl"];
       const name = this.memberName(); // keywords allowed, as in JS (`var default:int`)
@@ -761,14 +761,20 @@ export class Parser {
     return { kind: "Method", modifiers, name, isConstructor: false, isDestructor: true, params, returnType, isConst: false, body, span: this.sp(start) };
   }
 
-  /** `function name<T>(…):R { … }` (or without a body), after its modifiers. */
+  /** `function name<T>(…):R { … }` or `get|set name(…):R { … }` (or without a body), after its modifiers. */
   private parseMethod(modifiers: A.Modifiers, start: number, className: string, short = false): A.Method {
-    if (!short) this.advance();
-    if (this.is("~")) return this.parseDestructor(modifiers, start);
     let accessor: "get" | "set" | undefined;
-    if (short) accessor = this.advance().value as "get" | "set";
-    else if ((this.isIdent("get") || this.isIdent("set")) && (this.peekTok().kind === "ident" || this.peekTok().kind === "keyword")) {
+    if (short) {
       accessor = this.advance().value as "get" | "set";
+    } else {
+      const fn = this.advance();
+      if (this.is("~")) return this.parseDestructor(modifiers, start);
+      if ((this.isIdent("get") || this.isIdent("set")) && (this.peekTok().kind === "ident" || this.peekTok().kind === "keyword")) {
+        const word = this.advance();
+        this.diags.error("X0100", `\`${word.value}\` accessors don't use \`function\``, cover(fn.span, word.span), "remove `function`")
+          .help(`write \`${word.value} ${this.tok.value}\``, [{ span: span(this.file, fn.span.start, word.span.start), text: "" }]);
+        accessor = word.value as "get" | "set";
+      }
     }
     let name: A.Ident;
     if (!className && !this.is("[") && this.tok.kind === "keyword") this.unexpected("a function name");
@@ -1028,9 +1034,9 @@ export class Parser {
     if (this.eat(";")) return { kind: "Empty", span: t.span };
 
     const constexpr = this.is("constexpr") ? this.advance().span : undefined;
-    if ((this.is("var") || this.is("const") || this.is("final")) && (this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) {
+    if ((this.is("var") || this.is("final")) && (this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) {
       if (constexpr) this.fail("destructuring can't be `constexpr`", constexpr);
-      const decl = this.advance().value as "var" | "const" | "final";
+      const decl = this.advance().value as "var" | "final";
       const pattern = this.parsePattern();
       const type = this.eat(":") ? this.parseType() : undefined;
       if (!this.is("=")) this.unexpected("`=` and a value to destructure");
@@ -1040,8 +1046,8 @@ export class Parser {
       return { kind: "DestructDecl", decl, pattern, type, init, span: this.sp(start) };
     }
     if (constexpr && (this.is("{") || this.is("["))) this.fail("destructuring can't be `constexpr`", constexpr);
-    if (this.is("var") || this.is("const") || (this.is("final") && this.peekTok().kind === "ident") || (constexpr && this.tok.kind === "ident")) {
-      const decl: A.VarDecl["decl"] = this.is("var") || this.is("const") || this.is("final")
+    if (this.is("var") || (this.is("final") && this.peekTok().kind === "ident") || (constexpr && this.tok.kind === "ident")) {
+      const decl: A.VarDecl["decl"] = this.is("var") || this.is("final")
         ? (this.advance().value as A.VarDecl["decl"])
         : "final";
       const name = this.ident("a variable name");
@@ -1052,7 +1058,7 @@ export class Parser {
       this.endStatement();
       return { kind: "VarDecl", decl, name, type, init, constexpr, span: this.sp(start) };
     }
-    if (constexpr) this.unexpected("a variable name, `final`, or `const` after `constexpr`");
+    if (constexpr) this.unexpected("a variable name or `final` after `constexpr`");
 
     if (this.eat("if")) {
       const open = this.expect("(");
@@ -1361,9 +1367,9 @@ export class Parser {
     }
   }
 
-  /** `var`/`const`/`final` at the start of an `if`/`while` header. */
+  /** `var` or `final` at the start of an `if`/`while` header. */
   private startsBinding(): boolean {
-    return this.is("var") || this.is("const") || (this.is("final") && this.peekTok().kind === "ident");
+    return this.is("var") || (this.is("final") && this.peekTok().kind === "ident");
   }
 
   /** Header of `if (var …)` / `while (var …)`: bindings and conditions separated by commas. */
@@ -1770,6 +1776,9 @@ export class Parser {
         }
         return { kind: "Template", parts, span: t.span };
       }
+      case "html":
+        this.advance();
+        return this.parseHtmlNode(t.html!);
       case "keyword":
         switch (t.value) {
           case "this": this.advance(); return { kind: "This", span: t.span };
@@ -1840,6 +1849,42 @@ export class Parser {
         break;
     }
     this.unexpected("an expression");
+  }
+
+  private parseHtmlExpr(tokens: Token[], exprSpan: Span): A.Expr {
+    const sub = new Parser(tokens, this.file, this.diags);
+    try {
+      const expr = sub.parseExpr();
+      if (sub.tok.kind !== "eof") sub.unexpected("`}`");
+      return expr;
+    } catch (e) {
+      if (!(e instanceof ParseError)) throw e;
+      return { kind: "Error", span: exprSpan };
+    }
+  }
+
+  private parseHtmlNode(node: HtmlToken): A.Expr {
+    const children: A.HtmlChild[] = node.children.map((ch) => {
+      if (ch.kind === "text") return { kind: "Text", value: ch.value, span: ch.span };
+      if (ch.kind === "node") {
+        const expr = this.parseHtmlNode(ch.node);
+        return { kind: "Expr", expr, span: ch.node.span };
+      }
+      return { kind: "Expr", expr: this.parseHtmlExpr(ch.tokens, ch.span), span: ch.span };
+    });
+    if (node.kind === "fragment") return { kind: "HtmlFragment", children, span: node.span };
+    const attrs: A.HtmlAttr[] = node.attrs.map((a) => {
+      if (a.kind === "spread") {
+        return { kind: "Spread", arg: this.parseHtmlExpr(a.tokens, a.span), span: a.span };
+      }
+      const value: A.Expr | undefined = a.value
+        ? a.value.kind === "string"
+          ? { kind: "String", value: a.value.value, span: a.value.span }
+          : this.parseHtmlExpr(a.value.tokens, a.value.span)
+        : undefined;
+      return { kind: "Attr", name: { name: a.name, span: a.nameSpan }, value, span: a.span };
+    });
+    return { kind: "HtmlElement", tag: { name: node.tag, span: node.tagSpan }, attrs, children, span: node.span };
   }
 
   private parseComprehension(open: Token, start: number): A.Expr {
@@ -1952,11 +1997,12 @@ export class Parser {
   }
 
   /** `get total(` / `set total(` (an accessor without `function`). Nothing is consumed. */
-  private startsShortAccessor(): boolean {
-    if (!(this.isIdent("get") || this.isIdent("set"))) return false;
-    const next = this.peekTok();
-    const afterName = this.tokens[this.i + 2];
-    return (next.kind === "ident" || next.kind === "keyword") && !this.is("function", next) && !!afterName && this.is("(", afterName);
+  private startsShortAccessor(offset = 0): boolean {
+    const first = this.tokens[this.i + offset];
+    if (!first || first.kind !== "ident" || (first.value !== "get" && first.value !== "set")) return false;
+    const next = this.tokens[this.i + offset + 1];
+    const afterName = this.tokens[this.i + offset + 2];
+    return !!next && (next.kind === "ident" || next.kind === "keyword") && !this.is("function", next) && !!afterName && this.is("(", afterName);
   }
 
   /** `get function area():T {…}`: both forms at once. Nothing is consumed. */
@@ -1975,16 +2021,19 @@ export class Parser {
     return this.parseObjectFunction(word.value as "get" | "set", word.span.start);
   }
 
-  /** A method or accessor of an object literal: `[async] function [get|set] name(params)[:T] { … }`. */
-  private parseObjectFunction(preset?: "get" | "set", from?: number): A.ObjectProp {
+  /** A method or accessor of an object literal: `[async] function name(params)[:T] { … }` or `get|set name(params)[:T] { … }`. */
+  private parseObjectFunction(preset?: "get" | "set", from?: number, presetAsync = false): A.ObjectProp {
     const start = from ?? this.tok.span.start;
     let accessor = preset;
-    let isAsync = false;
+    let isAsync = presetAsync;
     if (!preset) {
       isAsync = !!this.eat("async");
-      this.expect("function");
+      const fn = this.expect("function");
       if ((this.isIdent("get") || this.isIdent("set")) && (this.peekTok().kind === "ident" || this.peekTok().kind === "keyword")) {
-        accessor = this.advance().value as "get" | "set";
+        const word = this.advance();
+        this.diags.error("X0100", `\`${word.value}\` accessors don't use \`function\``, cover(fn.span, word.span), "remove `function`")
+          .help(`write \`${word.value} ${this.tok.value}\``, [{ span: span(this.file, fn.span.start, word.span.start), text: "" }]);
+        accessor = word.value as "get" | "set";
       }
     }
     const key = this.memberName();
@@ -2025,9 +2074,10 @@ export class Parser {
         props.push({ kind: "Prop", key: { kind: "StringKey", value: key }, value: this.parseAssign(), span: this.sp(pStart) });
       } else if (this.startsObjectFunction()) {
         props.push(this.parseObjectFunction());
-      } else if (this.startsShortAccessor()) {
+      } else if (this.startsShortAccessor() || (this.is("async") && this.startsShortAccessor(1))) {
+        const isAsync = !!this.eat("async");
         const word = this.advance();
-        props.push(this.parseObjectFunction(word.value as "get" | "set", word.span.start));
+        props.push(this.parseObjectFunction(word.value as "get" | "set", pStart, isAsync));
       } else if (this.reversedAccessor()) {
         props.push(this.parseReversedAccessor());
       } else {

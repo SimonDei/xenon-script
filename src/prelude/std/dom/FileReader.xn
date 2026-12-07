@@ -14,9 +14,9 @@ package xenon {
     function FileReader()
 
     // ---- states (`readyState`) ----
-    static constexpr const EMPTY:Int = 0
-    static constexpr const LOADING:Int = 1
-    static constexpr const DONE:Int = 2
+    static constexpr final EMPTY:Int = 0
+    static constexpr final LOADING:Int = 1
+    static constexpr final DONE:Int = 2
 
     /** `EMPTY`, `LOADING` or `DONE`. */
     final readyState:Int

@@ -52,7 +52,7 @@ error[X0601]: this call takes 2 arguments but 1 was given
 43 |     static constexpr function pow(base:Float, exponent:Float):Float
    |                               --- `pow` defined here
 
-error[X0501]: cannot assign to constant `PI`
+error[X0504]: `PI` is read-only
   --> std-math.xn:7:63
    |
  7 |     trace(Math.sqroot(4), Math.max('3', 4), Math.pow(2), Math.PI = 3)
@@ -60,8 +60,8 @@ error[X0501]: cannot assign to constant `PI`
    |
   ::: <xenon prelude>/xenon/Math.xn:18:28
    |
-18 |     static constexpr const PI:Float = 3.141592653589793
-   |                            -- declared `const` here
+18 |     static constexpr final PI:Float = 3.141592653589793
+   |                            -- declared `final` here
 
 error[X0308]: mismatched types
   --> std-math.xn:8:20

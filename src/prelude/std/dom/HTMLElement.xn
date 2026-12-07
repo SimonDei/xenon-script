@@ -14,9 +14,9 @@ package xenon {
     /** Typed CSS declarations from the `style` attribute. */
     final attributeStyleMap:*
     /** The live inline styles. Assigning a `String` replaces `cssText`. */
-    public override function get style():CSSStyleProperties
+    public override get style():CSSStyleProperties
     /** `el.style = 'color: red'`: replaces all inline styles (the `style` attribute). */
-    public override function set style(cssText:String):Void
+    public override set style(cssText:String):Void
     var autocapitalize:String
     var autocorrect:Bool
     var autofocus:Bool

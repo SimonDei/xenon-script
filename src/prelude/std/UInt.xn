@@ -13,8 +13,8 @@ package xenon {
     override function valueOf():UInt
 
     /** 4294967295 (2^32 − 1), the largest `UInt`. */
-    public static constexpr const MAX_VALUE:UInt = 4294967295
+    public static constexpr final MAX_VALUE:UInt = 4294967295
     /** 0, the smallest `UInt`. */
-    public static constexpr const MIN_VALUE:UInt = 0
+    public static constexpr final MIN_VALUE:UInt = 0
   }
 }

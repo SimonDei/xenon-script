@@ -47,6 +47,6 @@ class Loud extends Base {
 class Temperature {
   private var _c:Float = 0
 
-  public function set celsius(v:Float):Void { _c = v }
-  public function get fahrenheit():Float { return _c * 9 / 5 + 32 }
+  public set celsius(v:Float):Void { _c = v }
+  public get fahrenheit():Float { return _c * 9 / 5 + 32 }
 }

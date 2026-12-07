@@ -156,7 +156,7 @@ with a check that throws, or a fallback.
 
 ### What is and isn't narrowed
 
-In addition to locals and parameters, checks narrow **`final` / `const` fields** (instance,
+In addition to locals and parameters, checks narrow **`final` fields** (instance,
 `static final`, and `final` shape members) and **member paths through `const` views**
 (`if (cart.customer != null && cart.customer.email != null)`), as long as the root variable isn't
 reassigned.

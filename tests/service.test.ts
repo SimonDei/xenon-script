@@ -620,7 +620,7 @@ public class Main {
 
 test("type positions: annotations, parameters, return types; not object literal values or `? :`", () => {
   const at = (code: string) => isTypePosition(code, code.length);
-  expect([at("var c:"), at("const N:"), at("function f(a:Int, b:"), at("function f(...rest:"), at("function f():"), at("x as "), at("x is "), at("new "), at("Array<"), at("(a:Int) -> "), at("class A extends ")])
+  expect([at("var c:"), at("final N:"), at("function f(a:Int, b:"), at("function f(...rest:"), at("function f():"), at("x as "), at("x is "), at("new "), at("Array<"), at("(a:Int) -> "), at("class A extends ")])
     .toEqual([true, true, true, true, true, true, true, true, true, true, true]);
   // Shapes: in a typedef (members on their own lines, optional, final, nested) and in an annotation.
   expect([at("typedef Sheet = {\n  columns:"), at("typedef P<T> = { ?x:"), at("typedef A = { final id:Int, b:"), at("typedef A = { b:{ c:"), at("var p:{ x:"), at("f(a:Array<{ x:")])
@@ -639,7 +639,7 @@ test("hover shows the standard library's constexpr members and inline constants 
   expect(first("trim")).toBe("constexpr function String.trim():String");
   expect(first("floor")).toBe("static constexpr function Math.floor(x:Float):Float");
   expect(first("length")).toBe("constexpr get String.length():Int");
-  expect(first("PI")).toBe("static constexpr const Math.PI:Float");
+  expect(first("PI")).toBe("static constexpr final Math.PI:Float");
   expect(first("split")).toBe("function String.split(separator:String):Array<String>");
   expect(first("replace")).toBe("constexpr function String.replace(pattern:String, replacement:String):String");
 });
@@ -759,11 +759,11 @@ public class Main {
   public function Main() {
     var b:Box = {
       width: 1,
-      function get area():int { return 2; },
+      get area():int { return 2; },
       name: 'x',
 
     };
-    var c = { function init():Void { }, function get total():int { return 1; } };
+    var c = { function init():Void { }, get total():int { return 1; } };
     trace(b, c.total)
   }
 }
@@ -798,9 +798,9 @@ ${getter}
 }
 `;
   for (const getter of [
-    "      function get rows():String {\n        return state.\n      },", // fine
-    "      function get rows():String {\n        return state.\n      }", // no comma before the next member
-    "      get rows():String {\n        return state.\n      }", // JavaScript's way round: reported, still parsed
+    "      get rows():String {\n        return state.\n      },", // fine
+    "      get rows():String {\n        return state.\n      }", // no comma before the next member
+    "      function get rows():String {\n        return state.\n      },", // old form: reported, still parsed
     "      get function rows():String {\n        return state.\n      },",
   ]) {
     const text = member(getter);
@@ -814,7 +814,7 @@ test("semantic tokens paint plain keys as properties, not methods and accessors 
   public function Main() {
     var o = {
       rows: 1,
-      function get total():int { return 1 },
+      get total():int { return 1 },
       function init():Void { },
       handler: function():Void { }
     }
@@ -887,8 +887,8 @@ test("type parameters: completion and hover on a value come from its bounds (`T 
   public function Main() {}
   public static function both<T extends INamed & ISized>(x:T):String => x.name + x.size
 }
-interface INamed { function get name():String }
-interface ISized { function get size():Int }
+interface INamed { get name():String }
+interface ISized { get size():Int }
 `;
   const p = project({ "Main.xn": text });
   const labels = p.completions("Main.xn", offset(text, "x.name", 2)).map((i) => i.label);

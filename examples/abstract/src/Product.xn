@@ -5,7 +5,7 @@ package {
 
     protected function Product(title:String) { this.title = title }
 
-    public abstract function get price():Float
+    public abstract get price():Float
     public abstract function category():String
 
     // template method calling abstract members

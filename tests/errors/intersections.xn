@@ -19,9 +19,9 @@ public class Main {
   }
 }
 
-interface INamed { function get name():String }
-interface ISized { function get size():Int }
+interface INamed { get name():String }
+interface ISized { get size():Int }
 class Doc implements INamed, ISized {
-  public function get name():String => 'doc'
-  public function get size():Int => 3
+  public get name():String => 'doc'
+  public get size():Int => 3
 }

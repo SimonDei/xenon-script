@@ -10,11 +10,11 @@ package {
       var f:Function? = other?.helper
     }
 
-    public function set writeOnly(v:int):int { _v = v; return v }
+    public set writeOnly(v:int):int { _v = v; return v }
 
-    public function get mixed():int { return _v }
-    private function set mixed(v:int):void { _v = v }
-    public function set aliased(v:int):Void { _v = v }        // fine: `Void` is `void`
+    public get mixed():int { return _v }
+    private set mixed(v:int):void { _v = v }
+    public set aliased(v:int):Void { _v = v }        // fine: `Void` is `void`
 
     public function helper():void {}
   }

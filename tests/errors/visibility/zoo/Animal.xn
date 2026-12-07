@@ -8,7 +8,7 @@ package zoo {
 
     public function Animal() {}
 
-    public function get name():String { return _name }
+    public get name():String { return _name }
     private function secret():void {}
     protected function grow():void {}
   }

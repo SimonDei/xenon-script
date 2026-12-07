@@ -92,7 +92,7 @@ export interface Field {
   kind: "Field";
   attributes?: Attribute[];
   modifiers: Modifiers;
-  decl: "var" | "const" | "final";
+  decl: "var" | "final";
   name: Ident;
   type?: TypeNode;
   init?: Expr;
@@ -151,7 +151,7 @@ export interface ClassDecl {
   typeParams?: TypeParam[];
   /** `interface`: no bodies or fields; `implements` then lists the interfaces it extends. */
   isInterface?: boolean;
-  /** `enum`: members are synthesized static `const` fields (in order), plus a static `values()`. */
+  /** `enum`: members are synthesized static `final` fields (in order), plus a static `values()`. */
   isEnum?: boolean;
   modifiers: Modifiers;
   name: Ident;
@@ -199,7 +199,7 @@ export interface Block {
 
 export interface VarDecl {
   kind: "VarDecl";
-  decl: "var" | "const" | "final";
+  decl: "var" | "final";
   /** `constexpr`: folded at compile time and pasted at every use. */
   constexpr?: Span;
   name: Ident;
@@ -225,7 +225,7 @@ export type HeaderItem =
 
 /** Loop variable declared in a `for (… in/of …)` header. */
 export interface LoopVar {
-  decl: "var" | "const" | "final";
+  decl: "var" | "final";
   name: Ident;
   /** `for (var [k, v] of map)`: a destructuring pattern instead of a single name. */
   pattern?: Pattern;
@@ -268,7 +268,7 @@ export type Stmt =
   | Block
   | { kind: "Try"; block: Block; catches: CatchClause[]; finally?: Block; span: Span }
   | { kind: "FuncDecl"; fn: FunctionNode & { name: Ident; body: Block }; span: Span }
-  | { kind: "DestructDecl"; decl: "var" | "const" | "final"; pattern: Pattern; type?: TypeNode; init: Expr; span: Span }
+  | { kind: "DestructDecl"; decl: "var" | "final"; pattern: Pattern; type?: TypeNode; init: Expr; span: Span }
   /** `[await] using name:T = expr` — disposed when the enclosing block ends. */
   | { kind: "UsingDecl"; isAwait: boolean; name: Ident; type?: TypeNode; init: Expr; span: Span }
   /** `[await] using (a:T = e, …) body` or `using (expr) body`. */
@@ -314,6 +314,14 @@ export interface FunctionNode {
 
 export type TemplateExprPart = { kind: "text"; value: string } | { kind: "expr"; expr: Expr };
 
+export type HtmlAttr =
+  | { kind: "Attr"; name: Ident; value?: Expr; span: Span }
+  | { kind: "Spread"; arg: Expr; span: Span };
+
+export type HtmlChild =
+  | { kind: "Text"; value: string; span: Span }
+  | { kind: "Expr"; expr: Expr; span: Span };
+
 export type Expr =
   | { kind: "Ident"; name: string; span: Span }
   | { kind: "This"; span: Span }
@@ -321,6 +329,10 @@ export type Expr =
   | { kind: "Number"; raw: string; value: number; span: Span }
   | { kind: "String"; value: string; span: Span }
   | { kind: "Template"; parts: TemplateExprPart[]; span: Span }
+  /** `<div class='card'>{title}</div>`: evaluates to a DOM `HTMLElement` (or specific subclass). */
+  | { kind: "HtmlElement"; tag: Ident; attrs: HtmlAttr[]; children: HtmlChild[]; span: Span }
+  /** `<>…</>`: evaluates to a DOM `DocumentFragment`. */
+  | { kind: "HtmlFragment"; children: HtmlChild[]; span: Span }
   | { kind: "Regex"; pattern: string; flags: string; span: Span }
   | { kind: "Bool"; value: boolean; span: Span }
   | { kind: "Null"; span: Span }
@@ -358,7 +370,7 @@ export type Expr =
 export type ObjectProp =
   /** `method`: written `function name(…) {…}` (the value is that function). */
   | { kind: "Prop"; key: Ident | { kind: "Computed"; expr: Expr } | { kind: "StringKey"; value: string }; value: Expr; method?: boolean; span: Span }
-  /** `function get area():Int {…}` / `function set area(v:Int) {…}` in an object literal. */
+  /** `get area():Int {…}` / `set area(v:Int) {…}` in an object literal. */
   | { kind: "Accessor"; accessor: "get" | "set"; key: Ident; fn: FunctionNode; span: Span }
   | { kind: "Shorthand"; name: Ident; span: Span }
   | { kind: "SpreadProp"; arg: Expr; span: Span };

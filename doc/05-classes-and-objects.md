@@ -20,7 +20,7 @@ class Counter {
     return value
   }
 
-  public function get current():Int => value
+  public get current():Int => value
 }
 
 public class Main {
@@ -37,8 +37,8 @@ public class Main {
 10 5
 ```
 
-- **Fields** are declared with `var` (changeable), `final` (assigned once) or `const` (a constant
-  value), a type and an optional initial value.
+- **Fields** are declared with `var` (changeable) or `final` (assigned once), a type and an optional
+  initial value.
 - **The constructor** is the function named like the class. It has no return type.
 - Inside the class, members are reached by their plain names (`value`, `step`); `this.value` works
   too and is needed where a parameter has the same name (`this.step = step`).
@@ -50,7 +50,7 @@ public class Main {
 class Account {
   public var owner:String = 'nobody'      // changeable, with an initial value
   public final id:Int                     // assigned once, in the constructor
-  public const kind:String = 'basic'      // a constant, the same for every instance
+  public final kind:String = 'basic'      // a constant, the same for every instance
   public var note:String? = null          // nullable: may stay null
   public static var created:Int = 0       // one value for the whole class
 
@@ -172,7 +172,7 @@ public class Main {
 212
 ```
 
-An accessor is `get name()` or `set name(value:T)`; the longer `function get name()` means the same.
+An accessor is `get name()` or `set name(value:T)`.
 A getter written `=> expr` may leave out its type and take the expression's, like a local variable
 (`freezing` is a `Bool`); with a block body it needs one. A getter whose expression uses itself,
 directly or through other getters without a type, can't be typed that way (X0908). When the getter
@@ -520,8 +520,8 @@ A `Cart` fits a `const Cart`, so callers pass their objects as usual. The code t
 
   class Shop {
     private var _owner:Person = new Person()
-    public function get owner():Person const => _owner          // error X0308: a const Person here
-    public function get boss():const Person const => _owner     // fine
+    public get owner():Person const => _owner          // error X0308: a const Person here
+    public get boss():const Person const => _owner     // fine
   }
   ```
 

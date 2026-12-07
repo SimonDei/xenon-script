@@ -1,12 +1,12 @@
 package {
   public class Main {
-    public static const MAX:int = 10
+    public static final MAX:int = 10
     private final id:String
     private var total:int
 
     public function Main() {
       id = 'a'
-      const limit:int = 5
+      final limit:int = 5
       limit = 6
       final once:int = 1
       once = 2

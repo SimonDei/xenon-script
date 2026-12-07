@@ -278,10 +278,10 @@ native class Widget extends Element {
   var label:String
   final count:Int
   /** Reads the style object; assigning a `String` replaces all inline styles. */
-  function get style():CSSStyleProperties
-  function set style(cssText:String):Void
-  public override function get textContent():String   // never null here (Node's is `String?`)
-  public override function set textContent(value:String?):Void
+  get style():CSSStyleProperties
+  set style(cssText:String):Void
+  public override get textContent():String   // never null here (Node's is `String?`)
+  public override set textContent(value:String?):Void
 }
 ```
 
@@ -349,7 +349,7 @@ call their public members and subclass them. What JavaScript sees:
 |---|---|
 | a public class | an exported class of the same name, in `<package path>/<Name>.js` |
 | `private` members | `#private` fields and methods: really inaccessible |
-| `final` fields, `const` fields, getters without setters | read-only properties |
+| `final` fields, getters without setters | read-only properties |
 | `protected`, `internal` | ordinary public properties (the restriction is compile-time only) |
 | a method used as a value | a bound function, the same one every time |
 | an enum | a frozen object of numbers or strings |

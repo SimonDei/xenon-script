@@ -7,8 +7,8 @@ package {
     public function Main() {}
 
     public function add(x:*):void { items.push(x) }
-    public function get v():int { return _v }
-    public function set v(x:int):void { _v = x }
+    public get v():int { return _v }
+    public set v(x:int):void { _v = x }
     public function count():int const { return items.length }
 
     public function report():String const {
@@ -27,7 +27,7 @@ package {
     }
 
     public static function make():Main? const { return null }
-    public function set w(x:int):void const {}
+    public set w(x:int):void const {}
   }
 }
 

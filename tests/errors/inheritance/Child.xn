@@ -10,7 +10,7 @@ package {
     public function speak():String { return 'hi' }
     override public function move(dx:Float, dy:int):int { return 0 }
     override public function id():String { return '' }
-    override public function get area():int { return 0 }
+    override public get area():int { return 0 }
     override public function hiden():void {}
     override public function hidden():void {}
     public function count():void {}

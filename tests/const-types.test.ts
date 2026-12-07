@@ -17,10 +17,10 @@ ${body}
 class Cart {
   public var total:Int = 0
   private var _label:String = ''
-  public function get label():String const => _label
-  public function set label(v:String):Void { _label = v }
-  public function get cheap():Bool const => total < 10
-  public function get expensive():Bool => total > 10
+  public get label():String const => _label
+  public set label(v:String):Void { _label = v }
+  public get cheap():Bool const => total < 10
+  public get expensive():Bool => total > 10
   public function count():Int const => total
   public function add(n:Int):Void { total += n }
 }
@@ -177,7 +177,7 @@ afterAll(() => rm(join(import.meta.dir, ".const-types-ts"), { recursive: true, f
 test("in a const method `this` is a `const Self`: it can't leave as a changeable object", () => {
   expect(codes(program("", `class Doc {
   public var title:String = ''
-  public function get self():Doc const => this
+  public get self():Doc const => this
   public function view():const Doc const => this
   public function leak():Void const {
     var me:Doc = this
@@ -233,7 +233,7 @@ class Holder<T> { public var value:T; public function Holder(v:T) { value = v } 
 class Shop {
   public var owner:Person = new Person()
   public var holder:Holder<Person> = new Holder(new Person())
-  public function get boss():const Person const => owner
+  public get boss():const Person const => owner
   public function makeOwner():Person const => new Person()
 }`;
 
@@ -275,8 +275,8 @@ class Store {
     owner.name = 'q'
     this.owner.rename('r')
   }
-  public function get leak():Person const => owner
-  public function get view():const Person const => owner
+  public get leak():Person const => owner
+  public get view():const Person const => owner
 }`))).toEqual([
     "X0904 cannot change `name` through a `const Person`",
     "X0905 cannot use non-const method `rename` through a `const Person`",

@@ -1,11 +1,11 @@
 public class Main {
   private var _color:String = 'red'
-  public function get color():String { return _color }
-  private function set color(value:String):void { _color = value }   // fine: less visible than the getter
+  public get color():String { return _color }
+  private set color(value:String):void { _color = value }   // fine: less visible than the getter
 
   private var _size:int
-  private function get size():int { return _size }
-  public function set size(value:int):void { _size = value }         // a setter more visible than its getter
+  private get size():int { return _size }
+  public set size(value:int):void { _size = value }         // a setter more visible than its getter
 
   public function Main() {
     color = 'blue'                                                     // fine inside the class
