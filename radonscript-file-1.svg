@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">RadonScript file icon: monogram</title>
+  <desc id="desc">A dark file with a folded corner and a cyan-to-violet R.</desc>
+  <defs>
+    <linearGradient id="accent" x1="58" y1="84" x2="191" y2="200" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#35e4e6"/>
+      <stop offset="1" stop-color="#9b7aff"/>
+    </linearGradient>
+  </defs>
+  <path d="M56 18h102l54 54v147a19 19 0 0 1-19 19H56a19 19 0 0 1-19-19V37a19 19 0 0 1 19-19Z" fill="#141b32"/>
+  <path d="M158 18v40a14 14 0 0 0 14 14h40" fill="#263250"/>
+  <path d="M85 190V87h43c23 0 37 12 37 32 0 16-9 27-25 31l33 40h-23l-30-37h-16v37Zm19-54h23c12 0 19-6 19-17s-7-16-19-16h-23Z" fill="url(#accent)"/>
+  <circle cx="185" cy="190" r="7" fill="#e1a3ff"/>
+</svg>
