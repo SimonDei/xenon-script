@@ -443,6 +443,8 @@ expressions containing `await`, and HTML literals outside custom elements retain
 evaluation behavior. Explicit `subscribe` remains available for other bindings; unsubscribe when
 they are no longer needed. Shadow roots containing bindings are observed; moving a detached binding
 into a newly created, previously unobserved shadow root does not activate it automatically.
+With `--bundle`, unused components and their signal helpers can be tree-shaken. Constant expressions
+and direct reads of local values do not require a reactive binding.
 
 ```actionscript
 function chosen(input:HTMLInputElement):Array<File> {

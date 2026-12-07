@@ -2,7 +2,7 @@ import { posix } from "node:path";
 import type * as A from "./ast.ts";
 import { accessorHalf, type CheckResult, chainDestructor, type ClassInfo, findMember, isManualDisposable, isNative, jsNameOf, type MemberSig, type RuntimeCheck, type TypedefInfo, visibilityOf } from "./checker.ts";
 import { bind, isSubclass, nonNull, subst, supertypes, type Type } from "./types.ts";
-import { constToJs } from "./consteval.ts";
+import { constToJs, fold, isPrimitive } from "./consteval.ts";
 import { buildSourceMap, type LineOrigin, originOf } from "./sourcemap.ts";
 import type { SourceFile, Span } from "./source.ts";
 
@@ -93,13 +93,13 @@ function containsAwait(value: unknown): boolean {
   return Object.entries(value).some(([key, child]) => key !== "span" && key !== "file" && containsAwait(child));
 }
 
-function containsHtmlExpression(value: unknown): boolean {
+function containsHtmlExpression(value: unknown, check: CheckResult): boolean {
   if (!value || typeof value !== "object") return false;
-  if (Array.isArray(value)) return value.some(containsHtmlExpression);
+  if (Array.isArray(value)) return value.some((child) => containsHtmlExpression(child, check));
   if ("kind" in value && (value.kind === "HtmlElement" || value.kind === "HtmlFragment")
       && "children" in value && Array.isArray(value.children)
-      && value.children.some((child: A.HtmlChild) => child.kind === "Expr")) return true;
-  return Object.entries(value).some(([key, child]) => key !== "span" && key !== "file" && containsHtmlExpression(child));
+      && value.children.some((child: A.HtmlChild) => child.kind === "Expr" && needsTextBinding(child.expr, check))) return true;
+  return Object.entries(value).some(([key, child]) => key !== "span" && key !== "file" && containsHtmlExpression(child, check));
 }
 
 function isTextBindingType(type: Type | undefined): boolean {
@@ -110,12 +110,27 @@ function isTextBindingType(type: Type | undefined): boolean {
   return false;
 }
 
-function hasElementBindings(info: ClassInfo): boolean {
+function containsCall(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  if (Array.isArray(value)) return value.some(containsCall);
+  if ("kind" in value && (value.kind === "Call" || value.kind === "New")) return true;
+  return Object.entries(value).some(([key, child]) => key !== "span" && key !== "file" && containsCall(child));
+}
+
+function needsTextBinding(expr: A.Expr, check: CheckResult): boolean {
+  if (containsAwait(expr) || !isTextBindingType(check.exprTypes.get(expr))) return false;
+  if (expr.kind === "Ident" && check.resolutions.get(expr)?.kind === "local") return false;
+  if (containsCall(expr)) return true;
+  const constant = fold(expr, () => undefined);
+  return !constant.ok || !isPrimitive(constant.value);
+}
+
+function hasElementBindings(info: ClassInfo, check: CheckResult): boolean {
   if (info.decl.isInterface || info.decl.modifiers.native || info.file.file.generated) return false;
-  let hasHtmlExpression = containsHtmlExpression(info.decl.members);
+  let hasHtmlExpression = containsHtmlExpression(info.decl.members, check);
   for (let parent = info.parent; parent; parent = parent.parent) {
     if (parent.qname === "xenon.HTMLElement") return hasHtmlExpression;
-    if (containsHtmlExpression(parent.decl.members)) hasHtmlExpression = true;
+    if (containsHtmlExpression(parent.decl.members, check)) hasHtmlExpression = true;
   }
   return false;
 }
@@ -303,7 +318,7 @@ function moduleOf(file: A.XenonFile): string {
 /** Generates one ES module per source file with classes (file-private classes go into the same module). */
 export function generate(files: A.XenonFile[], check: CheckResult, mainClass: ClassInfo | undefined, options: GenerateOptions = {}): OutputFile[] {
   const ts = options.target === "ts";
-  const needsBindings = [...check.classes.values()].some(hasElementBindings);
+  const needsBindings = [...check.classes.values()].some((info) => hasElementBindings(info, check));
   const toTs = (module: string) => (ts ? module.replace(/\.js$/, ".ts") : module);
   const out: OutputFile[] = [];
   // One ES module per source file: its package-level classes are exported, file-private ones are not.
@@ -491,8 +506,8 @@ type $Binding = { owner: HTMLElement; node: Text; read: () => any;
   deps: Set<$Signal>; stops: (() => void)[]; active: boolean; dirty: boolean; queued: boolean; epoch: number };
 type $BindingState = { bindings: Set<$Binding>; observer: MutationObserver | null; roots: Set<Node> };
 ` : ""}
-const $bindingOwners${ts ? ": WeakMap<HTMLElement, $BindingState>" : ""} = new WeakMap();
-const $bindingNodes${ts ? ": WeakMap<Node, $Binding>" : ""} = new WeakMap();
+const $bindingOwners${ts ? ": WeakMap<HTMLElement, $BindingState>" : ""} = /* @__PURE__ */ new WeakMap();
+const $bindingNodes${ts ? ": WeakMap<Node, $Binding>" : ""} = /* @__PURE__ */ new WeakMap();
 function $bindingState(owner${ts ? ": HTMLElement" : ""})${ts ? ": $BindingState" : ""} {
   let state = $bindingOwners.get(owner);
   if (!state) {
@@ -599,7 +614,7 @@ function $syncBindings(owner${ts ? ": HTMLElement" : ""})${voidType} {
   for (const root of state.roots) state.observer.observe(root, { childList: true, subtree: true });
 }
 /** Wraps custom-element callbacks without requiring user lifecycle methods. */
-export function $component(type${any})${voidType} {
+export function $component(type${any})${any} {
   const proto = type.prototype;
   const connected = proto.connectedCallback;
   const disconnected = proto.disconnectedCallback;
@@ -613,6 +628,7 @@ export function $component(type${any})${voidType} {
       $pauseBindings(this);
       return disconnected?.apply(this, args);
     } });
+  return type;
 }
 /** Creates a tracked text child when an expression reads one or more signals. */
 export function $bind(owner${ts ? ": HTMLElement" : ""}, read${ts ? ": () => any" : ""}, track${ts ? ": $Binding['track']" : ""})${any} {
@@ -1001,10 +1017,22 @@ class ModuleGen {
       return;
     }
     const previousElementClass = this.elementClass;
-    this.elementClass = hasElementBindings(info);
+    this.elementClass = hasElementBindings(info, this.check);
+    // The wrapper mutates only this otherwise unobservable class; static initialization and
+    // computed interface marks can expose it or cause side effects and must stay eager.
+    const shakeable = this.elementClass && !this.ts && info.parent?.qname === "xenon.HTMLElement"
+      && decl.implements.length === 0
+      && !decl.members.some((m) => m.kind === "StaticBlock"
+        || (m.kind === "Field" && m.modifiers.static)
+        || (m.kind === "Method" && (this.check.attributes.get(m)?.length ?? 0) > 0));
     const ext = decl.extends ? ` extends ${this.superType(decl.extends)}` : "";
     const impl = this.ts && decl.implements.length > 0 ? ` implements ${decl.implements.map((n) => this.superType(n)).join(", ")}` : "";
-    this.w.line(`${exported ? "export " : ""}class ${this.name(decl.name)}${this.typeParams(decl.typeParams, info)}${ext}${impl} {`);
+    const classHead = `class ${this.name(decl.name)}${this.typeParams(decl.typeParams, info)}${ext}${impl} {`;
+    if (shakeable) {
+      this.w.line(`${exported ? "export " : ""}const ${decl.name.name} = /* @__PURE__ */ (() => {`);
+      this.w.indent();
+    }
+    this.w.line(`${!shakeable && exported ? "export " : ""}${classHead}`);
     this.w.indent();
     let prev: A.Member | undefined;
     const guard = decl.modifiers.abstract ? this.abstractGuard(decl) : undefined;
@@ -1041,9 +1069,14 @@ class ModuleGen {
     }
     this.w.dedent();
     this.w.line("}");
+    if (shakeable) {
+      this.w.line(`return ${this.helper("$component")}(${decl.name.name});`);
+      this.w.dedent();
+      this.w.line("})();");
+    }
     for (const l of this.afterClass) this.w.line(l);
     this.afterClass = [];
-    if (this.elementClass) this.w.line(`${this.helper("$component")}(${decl.name.name});`);
+    if (this.elementClass && !shakeable) this.w.line(`${this.helper("$component")}(${decl.name.name});`);
     this.attributeTable(info, decl);
     this.elementClass = previousElementClass;
   }
@@ -1112,8 +1145,7 @@ class ModuleGen {
   private htmlChild(child: A.HtmlChild): string {
     if (child.kind === "Text") return jsString(child.value);
     const value = this.wrap(this.expr(child.expr), P.assign);
-    if (!this.elementClass || this.staticMember || containsAwait(child.expr)
-        || !isTextBindingType(this.check.exprTypes.get(child.expr))) return value;
+    if (!this.elementClass || this.staticMember || !needsTextBinding(child.expr, this.check)) return value;
     if (!this.bindingSignalName) {
       let name = "$Signal";
       for (let i = 2; this.file.file.text.includes(name); i++) name = `$Signal${i}`;

@@ -1,8 +1,9 @@
 import { afterAll, expect, test } from "bun:test";
-import { rm } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Window, type HTMLElement, type ShadowRoot } from "happy-dom";
 import { compileProject } from "../src/compiler.ts";
+import { bundleOutputs } from "../src/bundle.ts";
 import { typeCheck } from "./tsemit.ts";
 
 const source = `public class Main {
@@ -301,7 +302,104 @@ class Custom extends HTMLElement {
   expect(typeCheck(result.outputs, join(import.meta.dir, ".signal-alias-ts"))).toEqual([]);
 });
 
+test("bundles omit unused or unnecessary signal bindings and preserve reactive components", async () => {
+  const out = join(import.meta.dir, ".signal-bundle");
+  await mkdir(out, { recursive: true });
+  const bundled = async (text: string) => {
+    const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
+    expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+    return (await bundleOutputs(result.outputs, out, false))[0]!.text;
+  };
+  const unused = await bundled(`public class Main { public function Main() {} }
+class Counter extends HTMLElement {
+  private var count:Signal<Int> = new Signal<Int>(0)
+  public function render():HTMLElement => <span>{count.value}</span>
+}`);
+  const constant = await bundled(`public class Main {
+  public function Main() { customElements.define('x-constant', Constant) }
+}
+class Constant extends HTMLElement {
+  public function connectedCallback():Void {
+    var title = 'hello'
+    replaceChildren(<div><span>{1 + 2}</span><span>{title}</span></div>)
+  }
+}`);
+  for (const code of [unused, constant]) {
+    for (const name of ["class Signal", "$bind", "$component", "$bindingOwners", "$bindingNodes"]) {
+      expect(code).not.toContain(name);
+    }
+  }
+
+  const signalOnly = await bundled(`public class Main {
+  public function Main() {
+    var value = new Signal<Int>(0)
+    trace(value.value)
+  }
+}`);
+  expect(signalOnly).toContain("class Signal");
+  expect(signalOnly).not.toContain("$bind");
+  expect(signalOnly).not.toContain("$component");
+
+  const reactive = await bundled(`public class Main {
+  public function Main() { customElements.define('x-bundled-counter', Counter) }
+}
+class Counter extends HTMLElement {
+  public final count:Signal<Int> = new Signal<Int>(0)
+  public function current():Int => count.value
+  public function connectedCallback():Void { replaceChildren(<span>{current()}</span>) }
+}`);
+  expect(reactive).toContain("class Signal");
+  expect(reactive).toContain("function $bind");
+  const window = new Window();
+  try {
+    new Function("HTMLElement", "Node", "document", "customElements", reactive)(
+      window.HTMLElement, window.Node, window.document, window.customElements,
+    );
+    const element = window.document.createElement("x-bundled-counter") as HTMLElement & { count: { value: number } };
+    window.document.body.append(element);
+    const span = element.querySelector("span")!;
+    element.count.value = 7;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(element.querySelector("span")).toBe(span);
+    expect(span.textContent).toBe("7");
+  } finally {
+    await window.happyDOM.close();
+  }
+});
+
+test("unused components with static side effects retain their lifecycle setup", async () => {
+  const text = `public class Main { public function Main() {} }
+class Counter extends HTMLElement {
+  public static var saved:Class<Counter> = Counter
+  static { (globalThis as *).savedCounter = Counter }
+  public var count:Signal<Int> = new Signal<Int>(0)
+  public function connectedCallback():Void { replaceChildren(<span>{count.value}</span>) }
+}`;
+  const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  const out = join(import.meta.dir, ".signal-bundle");
+  await mkdir(out, { recursive: true });
+  const code = (await bundleOutputs(result.outputs, out, false))[0]!.text;
+  const window = new Window();
+  const globals: { savedCounter?: typeof HTMLElement } = {};
+  try {
+    new Function("HTMLElement", "Node", "document", "customElements", "globalThis", code)(
+      window.HTMLElement, window.Node, window.document, window.customElements, globals,
+    );
+    expect(globals.savedCounter).toBeDefined();
+    window.customElements.define("x-static-counter", globals.savedCounter!);
+    const element = window.document.createElement("x-static-counter") as HTMLElement & { count: { value: number } };
+    window.document.body.append(element);
+    element.count.value = 3;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(element.textContent).toBe("3");
+  } finally {
+    await window.happyDOM.close();
+  }
+});
+
 afterAll(() => Promise.all([
   rm(join(import.meta.dir, ".signal-ts"), { recursive: true, force: true }),
   rm(join(import.meta.dir, ".signal-alias-ts"), { recursive: true, force: true }),
+  rm(join(import.meta.dir, ".signal-bundle"), { recursive: true, force: true }),
 ]));
