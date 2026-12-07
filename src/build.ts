@@ -5,7 +5,7 @@ import { type CompileOptions, compileProject, type CompileResult, type SourceInp
 import { bundleOutputs } from "./bundle.ts";
 import { entryFile } from "./codegen.ts";
 import { renderAll, renderSummary } from "./diagnostics.ts";
-import type { SemicolonStyle } from "./parser.ts";
+import type { SemicolonStyle, TypeSyntax } from "./parser.ts";
 import type { Span } from "./source.ts";
 import { DependencyError, dependencyList, mergedGlobals, resolveDependencies } from "./project.ts";
 import { fileExists, readText, walkFiles, writeText } from "./io.ts";
@@ -42,6 +42,8 @@ export interface Config {
   globals: Record<string, string>;
   /** Statement endings: `"semicolons": "always" | "never" | "any"` / `--semicolons` (default `any`). */
   semicolons: SemicolonStyle;
+  typeSyntax: TypeSyntax;
+  sourceTypeSyntax: Record<string, TypeSyntax>;
 }
 
 /** A problem with the project file (`xenon.json`) or what it names. */
@@ -62,6 +64,7 @@ export interface ConfigOverrides {
   sourceMaps?: boolean;
   nullSafety?: boolean;
   semicolons?: string;
+  typeSyntax?: string;
   color?: boolean;
   format?: "pretty" | "json";
   quiet?: boolean;
@@ -111,9 +114,14 @@ export async function resolveConfig(project: ProjectJson, root: string, projectP
     nullSafety: o.nullSafety ?? project.nullSafety !== false,
     globals: (project.globals as Record<string, string> | undefined) ?? {},
     semicolons: (o.semicolons ?? project.semicolons ?? "any") as Config["semicolons"],
+    typeSyntax: (o.typeSyntax ?? project.typeSyntax ?? "actionscript") as Config["typeSyntax"],
+    sourceTypeSyntax: {},
   };
   if (!["always", "never", "any"].includes(config.semicolons)) {
     throw new ProjectError(`${o.semicolons !== undefined ? "--semicolons" : '"semicolons" in xenon.json'} must be always, never or any`);
+  }
+  if (!["actionscript", "c"].includes(config.typeSyntax)) {
+    throw new ProjectError(`${o.typeSyntax !== undefined ? "--type-syntax" : '"typeSyntax" in xenon.json'} must be actionscript or c`);
   }
   const sources = config.sources as unknown;
   if (!Array.isArray(sources) || sources.some((s) => typeof s !== "string" || s === "")) {
@@ -133,6 +141,7 @@ export async function resolveConfig(project: ProjectJson, root: string, projectP
       if (!(await isDirectory(d.src))) throw new ProjectError(`dependency ${d.name} has no source folder ${relative(process.cwd(), d.src)}`);
     }
     config.sources = [...config.sources, ...deps.map((d) => d.src)];
+    config.sourceTypeSyntax = Object.fromEntries(deps.map((d) => [d.src, d.typeSyntax]));
     config.globals = mergedGlobals(config.globals, deps);
   } catch (e) {
     if (e instanceof DependencyError) throw new ProjectError(e.message);
@@ -168,7 +177,7 @@ export function runCommand(config: Config, outDir: string, args: string[]): stri
 export function compileOptions(config: Config, root: string): CompileOptions {
   const sourceRoot = relative(resolve(root, config.out), resolve(root, config.src)).split(sep).join("/");
   const sourceMaps = config.sourceMaps && config.target === "js" ? { sourceRoot } : undefined;
-  return { main: config.library ? null : config.main, maxErrors: config.maxErrors, sourceMaps, target: config.target, typeRoot: resolve(root, config.src), nullSafety: config.nullSafety, globals: config.globals, semicolons: config.semicolons };
+  return { main: config.library ? null : config.main, maxErrors: config.maxErrors, sourceMaps, target: config.target, typeRoot: resolve(root, config.src), nullSafety: config.nullSafety, globals: config.globals, semicolons: config.semicolons, typeSyntax: config.typeSyntax };
 }
 
 /**
@@ -214,7 +223,7 @@ export async function readProjectFiles(config: Config, root: string, assets = fa
       const other = seen.get(f.path);
       if (other) throw new Error(`\`${f.path}\` is in two source folders: ${relative(process.cwd(), other) || "."} and ${relative(process.cwd(), dir) || "."}`);
       seen.set(f.path, dir);
-      files.push({ ...f, root: { dir, mapRoot } });
+      files.push({ ...f, root: { dir, mapRoot }, typeSyntax: config.sourceTypeSyntax[dir] });
     }
   }
   return files;

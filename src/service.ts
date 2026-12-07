@@ -7,7 +7,7 @@
  * knows `*`: JavaScript and npm imports, whose `.d.ts` types TypeScript reads. Its errors are
  * reported too, mapped back through the token mappings.
  */
-import type { SemicolonStyle } from "./parser.ts";
+import type { SemicolonStyle, TypeSyntax } from "./parser.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
@@ -352,7 +352,7 @@ export class XenonProject {
      * The project's compiler settings from `xenon.json` (`nullSafety`, on unless `false`), and its
      * further source folders (`sources`, absolute paths).
      */
-    readonly settings: { nullSafety?: boolean; semicolons?: SemicolonStyle; sources?: string[]; library?: boolean } = {},
+    readonly settings: { nullSafety?: boolean; semicolons?: SemicolonStyle; typeSyntax?: TypeSyntax; sourceTypeSyntax?: Record<string, TypeSyntax>; sources?: string[]; library?: boolean } = {},
   ) {
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => TS_OPTIONS,
@@ -432,7 +432,7 @@ export class XenonProject {
   /** Compiles the project as it is now (cached until something changes). */
   private analyze(): Analysis {
     if (this.cached) return this.cached;
-    const inputs: SourceInput[] = [...this.sources].map(([path, text]) => ({ path, text }));
+    const inputs: SourceInput[] = [...this.sources].map(([path, text]) => ({ path, text, typeSyntax: this.settings.sourceTypeSyntax?.[this.dirOf(path)] }));
     this.cached = this.compile(inputs);
     // The virtual files TypeScript sees: new versions where the text changed.
     const now = new Set<string>();
@@ -447,7 +447,7 @@ export class XenonProject {
   }
 
   private compile(inputs: SourceInput[]): Analysis {
-    const result = compileProject(inputs, { main: this.settings.library ? null : this.main, target: "ts", tolerant: true, typeRoot: this.srcRoot, nullSafety: this.settings.nullSafety, semicolons: this.settings.semicolons });
+    const result = compileProject(inputs, { main: this.settings.library ? null : this.main, target: "ts", tolerant: true, typeRoot: this.srcRoot, nullSafety: this.settings.nullSafety, semicolons: this.settings.semicolons, typeSyntax: this.settings.typeSyntax });
     const outputs = new Map<string, OutputFile>();
     for (const o of result.outputs) if (o.source) outputs.set(o.source.path, o);
     return { result, outputs };

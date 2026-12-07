@@ -30,6 +30,8 @@ Options:
   --semicolons always|never|any
                      statement endings: warn about missing ;s (always) or unneeded ones (never);
                      any (the default) accepts both ("semicolons" in xenon.json does the same)
+  --type-syntax actionscript|c
+                     enable C-style type-before-name declarations (default: actionscript)
   --quiet            only print diagnostics
   --no-source-maps   don't write .js.map files (stack traces then show the JavaScript)
   --target js|ts     output JavaScript (default) or typed TypeScript (.ts, no source maps)
@@ -105,6 +107,7 @@ async function loadConfig(args: string[]): Promise<{
       // On unless turned off: `--no-null-safety` or `"nullSafety": false` (`--null-safety` is accepted, the default).
       nullSafety: flags.has("no-null-safety") ? false : flags.has("null-safety") ? true : undefined,
       semicolons: flag("semicolons"),
+      typeSyntax: flag("type-syntax"),
       color: colorFlag === "always" || (colorFlag === "auto" && !!process.stderr.isTTY && !process.env.NO_COLOR),
       format,
       quiet: flags.has("quiet"),

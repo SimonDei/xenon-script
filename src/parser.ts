@@ -50,12 +50,13 @@ const BINARY_PREC: Record<string, number> = {
  * accepts both. A `;` between two statements on one line is always needed.
  */
 export type SemicolonStyle = "always" | "never" | "any";
+export type TypeSyntax = "actionscript" | "c";
 
-export function parseFile(file: SourceFile, diags: DiagnosticBag, semicolons: SemicolonStyle = "any"): A.XenonFile {
+export function parseFile(file: SourceFile, diags: DiagnosticBag, semicolons: SemicolonStyle = "any", typeSyntax: TypeSyntax = "actionscript"): A.XenonFile {
   const tokens = lex(file, diags);
   // The prelude and generated declarations have their own style.
   const style = file.prelude || file.generated ? "any" : semicolons;
-  return new Parser(tokens, file, diags, style).parseFile();
+  return new Parser(tokens, file, diags, style, file.prelude || file.generated ? "actionscript" : typeSyntax).parseFile();
 }
 
 export class Parser {
@@ -68,7 +69,41 @@ export class Parser {
     private file: SourceFile,
     private diags: DiagnosticBag,
     private semicolons: SemicolonStyle = "any",
+    private typeSyntax: TypeSyntax = "actionscript",
   ) {}
+
+  private typeBeforeName = false;
+  private sharedTokens = false;
+
+  private parsePrefixType(): A.TypeNode {
+    const previous = this.typeBeforeName;
+    this.typeBeforeName = true;
+    try {
+      return this.parseType();
+    } finally {
+      this.typeBeforeName = previous;
+    }
+  }
+
+  /** Test a declaration without leaving diagnostics or mutating the real token stream. */
+  private startsPrefixDeclaration(follow?: string): boolean {
+    if (this.typeSyntax !== "c") return false;
+    const trial = new Parser(this.tokens, this.file, this.diags, this.semicolons, this.typeSyntax);
+    trial.sharedTokens = true;
+    trial.i = this.i;
+    try {
+      const { result, failed } = this.diags.speculate(() => {
+        trial.parsePrefixType();
+        if (trial.tok.kind !== "ident") return false;
+        trial.advance();
+        return follow === undefined || trial.is(follow);
+      });
+      return !failed && result;
+    } catch (e) {
+      if (e instanceof ParseError) return false;
+      throw e;
+    }
+  }
 
   /* ----------------------------- helpers ----------------------------- */
 
@@ -357,7 +392,8 @@ export class Parser {
     const mods: A.Modifiers = {};
     while (this.tok.kind === "keyword" && MODIFIERS.has(this.tok.value)) {
       // `final name:T` is a declaration, not a modifier.
-      if (allowFinalDecl && this.tok.value === "final" && this.peekTok().kind === "ident") break;
+      if (allowFinalDecl && this.tok.value === "final" && (this.peekTok().kind === "ident" ||
+          (this.typeSyntax === "c" && ["*", "{", "(", "const"].includes(this.peekTok().value)))) break;
       const t = this.advance();
       const v = t.value as keyof A.Modifiers;
       if (t.value === "native" && this.is("(")) {
@@ -711,6 +747,39 @@ export class Parser {
       return { kind: "StaticBlock", modifiers, body: this.parseBlock(), span: this.sp(start) };
     }
 
+    if (this.typeSyntax === "c" && this.is("final")) {
+      const saved = this.i;
+      const final = this.advance();
+      if (this.startsPrefixDeclaration()) {
+        const type = this.parsePrefixType();
+        const name = this.memberName();
+        if (this.is("(") || this.is("<")) {
+          modifiers.final = final.span;
+          return this.parsePrefixMethod(modifiers, start, name, type, false);
+        }
+        const init = this.eat("=") ? this.parseExpr() : undefined;
+        if (this.is("{")) return this.parseProperty(modifiers, "final", final.span, name, type, init, start);
+        this.endStatement();
+        return { kind: "Field", modifiers, decl: "final", name, type, init, span: this.sp(start) };
+      }
+      this.i = saved;
+    }
+
+    if (this.startsShortAccessor()) return this.parseMethod(modifiers, start, className, true);
+    if (this.startsPrefixDeclaration()) {
+      const type = this.parsePrefixType();
+      const name = this.memberName();
+      if (this.is("(") || this.is("<")) return this.parsePrefixMethod(modifiers, start, name, type, false);
+      const init = this.eat("=") ? this.parseExpr() : undefined;
+      if (this.is("{")) return this.parseProperty(modifiers, "var", name.span, name, type, init, start);
+      this.endStatement();
+      return { kind: "Field", modifiers, decl: "var", name, type, init, span: this.sp(start) };
+    }
+    if (this.typeSyntax === "c" && className && this.tok.value === className && this.is("(", this.peekTok())) {
+      const name = this.ident();
+      return this.parsePrefixMethod(modifiers, start, name, undefined, true);
+    }
+
     if (this.is("var") || this.is("final")) {
       const declTok = this.advance();
       const decl = declTok.value as A.Field["decl"];
@@ -724,9 +793,6 @@ export class Parser {
     }
 
     if (this.is("function")) return this.parseMethod(modifiers, start, className);
-    // `get total():Float => …`: an accessor without `function`.
-    if (this.startsShortAccessor()) return this.parseMethod(modifiers, start, className, true);
-
     if (this.is("~")) {
       // The old form `public ~Name()`: destructors are declared with `function`, like constructors.
       const tilde = this.tok.span;
@@ -749,6 +815,22 @@ export class Parser {
       throw new ParseError("consteval field");
     }
     this.unexpected("a field or method declaration");
+  }
+
+  private parsePrefixMethod(modifiers: A.Modifiers, start: number, name: A.Ident, returnType: A.TypeNode | undefined, isConstructor: boolean): A.Method {
+    const typeParams = this.typeParamList();
+    const params = this.parseParams();
+    const isConst = !!this.eat("const") || (!!(modifiers.constexpr || modifiers.consteval) && !isConstructor && !modifiers.static);
+    let body: A.Block | undefined;
+    let exprBody = false;
+    if (this.is("{")) body = this.parseBlock();
+    else if (this.eat("=>")) {
+      const expr = this.parseExpr();
+      body = { kind: "Block", body: [exprBodyStatement(expr, returnType, undefined, isConstructor, !!modifiers.async)], span: expr.span };
+      exprBody = true;
+      this.endStatement();
+    } else this.endStatement();
+    return { kind: "Method", modifiers, name, typeParams, isConstructor, params, returnType, isConst, body, ...(exprBody ? { exprBody } : {}), span: this.sp(start) };
   }
 
   /** `function ~Name() { … }`, from the `~` (after its modifiers and `function`). */
@@ -824,8 +906,9 @@ export class Parser {
       const start = this.tok.span.start;
       const final = !!this.eat("final");
       const rest = !!this.eat("...");
+      const prefix = this.startsPrefixDeclaration() ? this.parsePrefixType() : undefined;
       const name = this.ident("a parameter name");
-      const type = this.eat(":") ? this.parseType() : undefined;
+      const type = prefix ?? (this.eat(":") ? this.parseType() : undefined);
       const init = this.eat("=") ? this.parseExpr() : undefined;
       params.push({ name, type, init, rest, final, span: this.sp(start) });
       if (!this.eat(",")) break;
@@ -865,7 +948,7 @@ export class Parser {
     // `int?`: only when the `?` ends the type, so `x is int ? a : b` stays a conditional.
     if (this.is("?") && !this.tok.nl) {
       const next = this.peekTok();
-      if (next.kind === "eof" || next.nl || TYPE_FOLLOW.has(next.value)) {
+      if (next.kind === "eof" || next.nl || TYPE_FOLLOW.has(next.value) || (this.typeBeforeName && next.kind === "ident")) {
         this.advance();
         return { kind: "NullableType", inner: t, span: this.sp(start) };
       }
@@ -991,6 +1074,10 @@ export class Parser {
     if (t.kind === "punct" && t.value.length > 1 && t.value.startsWith(">")) {
       const first: Token = { ...t, value: ">", span: span(this.file, t.span.start, t.span.start + 1) };
       const rest: Token = { ...t, value: t.value.slice(1), span: span(this.file, t.span.start + 1, t.span.end), nl: false };
+      if (this.sharedTokens) {
+        this.tokens = [...this.tokens];
+        this.sharedTokens = false;
+      }
       this.tokens.splice(this.i, 1, first, rest);
     }
   }
@@ -1030,10 +1117,32 @@ export class Parser {
     const t = this.tok;
     const start = t.span.start;
 
-    if (this.is("{")) return this.parseBlock();
+    if (this.is("{") && !this.startsPrefixDeclaration()) return this.parseBlock();
     if (this.eat(";")) return { kind: "Empty", span: t.span };
 
     const constexpr = this.is("constexpr") ? this.advance().span : undefined;
+    if (this.typeSyntax === "c") {
+      const saved = this.i;
+      const final = !!this.eat("final");
+      if (this.startsPrefixDeclaration()) {
+        const type = this.parsePrefixType();
+        const name = this.ident("a variable name");
+        if (!final && !constexpr && (this.is("(") || this.is("<"))) {
+          const typeParams = this.typeParamList();
+          const params = this.parseParams();
+          const body = this.parseBlock();
+          const fn: A.FunctionNode & { name: A.Ident; body: A.Block } = { kind: "Function", arrow: false, async: false, name, typeParams, params, returnType: type, body, span: this.sp(start) };
+          return { kind: "FuncDecl", fn, span: this.sp(start) };
+        }
+        const init = this.eat("=") ? this.exprOrError() : undefined;
+        if (init?.kind !== "Error") {
+          this.rangeOutsideLoop();
+          this.endStatement();
+        }
+        return { kind: "VarDecl", decl: final || constexpr ? "final" : "var", name, type, init, constexpr, span: this.sp(start) };
+      }
+      this.i = saved;
+    }
     if ((this.is("var") || this.is("final")) && (this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) {
       if (constexpr) this.fail("destructuring can't be `constexpr`", constexpr);
       const decl = this.advance().value as "var" | "final";
@@ -1050,8 +1159,9 @@ export class Parser {
       const decl: A.VarDecl["decl"] = this.is("var") || this.is("final")
         ? (this.advance().value as A.VarDecl["decl"])
         : "final";
+      const prefix = this.startsPrefixDeclaration() ? this.parsePrefixType() : undefined;
       const name = this.ident("a variable name");
-      const type = this.eat(":") ? this.parseType() : undefined;
+      const type = prefix ?? (this.eat(":") ? this.parseType() : undefined);
       const init = this.eat("=") ? this.exprOrError() : undefined;
       if (init?.kind === "Error") return { kind: "VarDecl", decl, name, type, init, constexpr, span: this.sp(start) };
       this.rangeOutsideLoop();
@@ -1369,7 +1479,7 @@ export class Parser {
 
   /** `var` or `final` at the start of an `if`/`while` header. */
   private startsBinding(): boolean {
-    return this.is("var") || (this.is("final") && this.peekTok().kind === "ident");
+    return this.is("var") || (this.is("final") && this.peekTok().kind === "ident") || this.startsPrefixDeclaration("=");
   }
 
   /** Header of `if (var …)` / `while (var …)`: bindings and conditions separated by commas. */
@@ -1378,13 +1488,14 @@ export class Parser {
     do {
       const start = this.tok.span.start;
       if (this.startsBinding()) {
-        const kw = this.advance();
-        if (kw.value !== "var") {
+        const kw = this.is("var") || this.is("final") ? this.advance() : undefined;
+        if (kw && kw.value !== "var") {
           this.diags.error("X0107", `use \`var\` for a binding in a condition`, kw.span)
             .help("replace it with `var`", [{ span: kw.span, text: "var" }]);
         }
+        const prefix = this.startsPrefixDeclaration() ? this.parsePrefixType() : undefined;
         const name = this.ident("a variable name");
-        const type = this.eat(":") ? this.parseType() : undefined;
+        const type = prefix ?? (this.eat(":") ? this.parseType() : undefined);
         if (!this.is("=")) this.unexpected("`=` and a value to bind");
         this.advance();
         const init = this.parseAssign();
@@ -1399,14 +1510,15 @@ export class Parser {
 
   private loopVar(): A.LoopVar {
     const start = this.tok.span.start;
-    const decl = this.advance().value as A.LoopVar["decl"];
+    const decl = this.is("var") || this.is("final") ? this.advance().value as A.LoopVar["decl"] : "var";
     if (this.is("{") || this.is("[")) {
       const pattern = this.parsePattern();
       const type = this.eat(":") ? this.parseType() : undefined;
       return { decl, name: { name: "", span: pattern.span }, pattern, type, span: this.sp(start) };
     }
+    const prefix = this.startsPrefixDeclaration() ? this.parsePrefixType() : undefined;
     const name = this.ident("a loop variable name");
-    const type = this.eat(":") ? this.parseType() : undefined;
+    const type = prefix ?? (this.eat(":") ? this.parseType() : undefined);
     return { decl, name, type, span: this.sp(start) };
   }
 
@@ -1419,7 +1531,7 @@ export class Parser {
     }
     const open = this.expect("(");
 
-    if (this.startsBinding() && (this.peekTok().kind === "ident" || this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) {
+    if ((this.startsBinding() && (this.peekTok().kind === "ident" || this.is("{", this.peekTok()) || this.is("[", this.peekTok()))) || this.startsPrefixDeclaration()) {
       // Look past `var name[:Type]` to see which loop this is.
       const save = this.i;
       const variable = this.loopVar();
@@ -1444,11 +1556,12 @@ export class Parser {
     }
 
     let init: A.VarDecl | { kind: "ExprStmt"; expr: A.Expr; span: Span } | undefined;
-    if (this.startsBinding()) {
+    if (this.startsBinding() || this.startsPrefixDeclaration()) {
       const s = this.tok.span.start;
-      const decl = this.advance().value as A.VarDecl["decl"];
+      const decl = this.is("var") || this.is("final") ? this.advance().value as A.VarDecl["decl"] : "var";
+      const prefix = this.startsPrefixDeclaration() ? this.parsePrefixType() : undefined;
       const name = this.ident("a variable name");
-      const type = this.eat(":") ? this.parseType() : undefined;
+      const type = prefix ?? (this.eat(":") ? this.parseType() : undefined);
       const initExpr = this.eat("=") ? this.parseExpr() : undefined;
       init = { kind: "VarDecl", decl, name, type, init: initExpr, span: this.sp(s) };
     } else if (!this.is(";")) {
@@ -1763,7 +1876,7 @@ export class Parser {
         for (const p of t.parts!) {
           if (p.kind === "text") parts.push({ kind: "text", value: p.value });
           else {
-            const sub = new Parser(p.tokens, this.file, this.diags);
+            const sub = new Parser(p.tokens, this.file, this.diags, "any", this.typeSyntax);
             try {
               const expr = sub.parseExpr();
               if (sub.tok.kind !== "eof") sub.unexpected("`}`");
@@ -1852,7 +1965,7 @@ export class Parser {
   }
 
   private parseHtmlExpr(tokens: Token[], exprSpan: Span): A.Expr {
-    const sub = new Parser(tokens, this.file, this.diags);
+    const sub = new Parser(tokens, this.file, this.diags, "any", this.typeSyntax);
     try {
       const expr = sub.parseExpr();
       if (sub.tok.kind !== "eof") sub.unexpected("`}`");

@@ -5,7 +5,7 @@ import { generate, type OutputFile } from "./codegen.ts";
 import { type Diagnostic, DiagnosticBag } from "./diagnostics.ts";
 import { type JsDeclarations, jsDeclarations } from "./dts.ts";
 import { BUILTIN_TYPES, withNullSafety } from "./types.ts";
-import { parseFile, type SemicolonStyle } from "./parser.ts";
+import { parseFile, type SemicolonStyle, type TypeSyntax } from "./parser.ts";
 import { preludeFiles as inlinedPrelude } from "./prelude/files.ts" with { type: "macro" };
 import { preludeFiles } from "./prelude/files.ts";
 import { SourceFile, type SourceRoot, type Span } from "./source.ts";
@@ -32,6 +32,7 @@ export interface SourceInput {
   text: string;
   /** Set for a file from another source folder (`"sources"` in xenon.json). */
   root?: SourceRoot;
+  typeSyntax?: TypeSyntax;
 }
 
 export interface CompileOptions {
@@ -66,6 +67,7 @@ export interface CompileOptions {
   nullSafety?: boolean;
   /** Statement endings the project wants (`"semicolons"` in xenon.json): warnings for the other kind. */
   semicolons?: SemicolonStyle;
+  typeSyntax?: TypeSyntax;
   /** Packages the page loads as globals, `{ "pizzip": "PizZip" }` (see `GenerateOptions.globals`). */
   globals?: Record<string, string>;
 }
@@ -97,7 +99,7 @@ function compileWith(sources: SourceInput[], options: CompileOptions): CompileRe
     }),
   ];
   // Another folder's files (a library's) follow their own project's style, not this one's.
-  const asts = files.map((f) => parseFile(f, diags, f.root ? "any" : options.semicolons));
+  const asts = files.map((f, i) => parseFile(f, diags, f.root ? "any" : options.semicolons, sources[i - PRELUDE.length]?.typeSyntax ?? options.typeSyntax));
   const userFiles = files.filter((f) => !f.prelude);
 
   // JavaScript imports: declarations generated from their `.d.ts` files.

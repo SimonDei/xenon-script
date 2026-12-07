@@ -36,6 +36,7 @@ launch. `--no-clear` preserves terminal history.
   "sourceMaps": true,
   "nullSafety": true,
   "semicolons": "any",
+  "typeSyntax": "actionscript",
   "denyWarnings": false,
   "maxErrors": 50,
   "globals": {
@@ -58,6 +59,7 @@ Paths are relative to `xenon.json`. Command-line options override the project fi
 | `sourceMaps` | `--no-source-maps` | write `.js.map` files (default on) |
 | `nullSafety` | `--no-null-safety` | null safety (default on; see [chapter 3](03-types-and-null-safety.md#null-safety)) |
 | `semicolons` | `--semicolons` | `always`, `never` or `any` (below) |
+| `typeSyntax` | `--type-syntax` | `actionscript` (default) or `c` (below) |
 | `denyWarnings` | `--deny-warnings` | warnings fail the build |
 | `maxErrors` | `--max-errors` | stop listing after this many errors (default 50) |
 | `globals` | | packages a page loads with `<script>` ([chapter 9](09-packages-and-javascript.md#script-globals)) |
@@ -97,7 +99,28 @@ The files keep their paths in their folder: `ui-lib/src/ui/H.xn` is package `ui`
 through the library's own project, and a change in it reaches every open program that uses it.
 
 `"sources": ["../shared/src"]` adds a plain source folder the same way, for code that isn't a
-project of its own.
+project of its own. It uses the consuming project's `typeSyntax`; a dependency uses its own.
+
+### Type-before-name declarations
+
+Set `"typeSyntax": "c"` or pass `--type-syntax c` to enable type-before-name declarations:
+
+```xn
+public class Counter {
+  private Int count = 0;
+  public Counter() {}
+  public Int add(Int amount) {
+    final Int next = count + amount;
+    return next;
+  }
+}
+```
+
+This first pass supports typed fields, locals, parameters, methods, constructors, local functions,
+loop variables and binding conditions. Existing Xenon declarations and inferred `var`/`final` remain
+available in this mode. Shape members, accessors, function types and other syntax keep their existing
+form. The types and their checking are unchanged. The editor uses the setting in `xenon.json`; restart
+the language server after changing it.
 
 ### Semicolons
 

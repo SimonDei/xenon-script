@@ -5,7 +5,7 @@
  * Open editors override the files on disk; diagnostics are published for every file after each
  * change (debounced), since a change in one file can break another.
  */
-import type { SemicolonStyle } from "./parser.ts";
+import type { SemicolonStyle, TypeSyntax } from "./parser.ts";
 import { dependencyList, resolveDependencies } from "./project.ts";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -77,12 +77,12 @@ const SCRIPT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/;
  * not Xenon (the compiler's own `src/prelude/*.xn`, for one). Files in no project (the
  * compiler's deliberately broken test files) get no diagnostics.
  */
-export function locateProject(file: string): { srcRoot: string; main: string; nullSafety?: boolean; semicolons?: SemicolonStyle; sources?: string[]; library?: boolean } | undefined {
+export function locateProject(file: string): { srcRoot: string; main: string; nullSafety?: boolean; semicolons?: SemicolonStyle; typeSyntax?: TypeSyntax; sourceTypeSyntax?: Record<string, TypeSyntax>; sources?: string[]; library?: boolean } | undefined {
   let srcFolder: string | undefined;
   for (let dir = dirname(file); ; ) {
     const config = join(dir, "xenon.json");
     if (existsSync(config)) {
-      let json: { src?: string; main?: string; nullSafety?: boolean; semicolons?: SemicolonStyle; sources?: unknown; library?: unknown; dependencies?: unknown } = {};
+      let json: { src?: string; main?: string; nullSafety?: boolean; semicolons?: SemicolonStyle; typeSyntax?: TypeSyntax; sources?: unknown; library?: unknown; dependencies?: unknown } = {};
       try {
         json = JSON.parse(readFileSync(config, "utf8"));
       } catch {
@@ -90,17 +90,20 @@ export function locateProject(file: string): { srcRoot: string; main: string; nu
       }
       const srcRoot = resolve(dir, json.src ?? "src");
       const semicolons = ["always", "never", "any"].includes(json.semicolons as string) ? { semicolons: json.semicolons } : {};
+      const typeSyntax = json.typeSyntax === "c" ? { typeSyntax: json.typeSyntax } : {};
       // Further source folders (`"sources"`): a library's sources compiled with the project.
       const folders = Array.isArray(json.sources) ? json.sources.filter((s): s is string => typeof s === "string" && s !== "").map((s) => resolve(dir, s)) : [];
+      let sourceTypeSyntax: Record<string, TypeSyntax> = {};
       // `"dependencies"`: their source folders too (unresolvable ones are left out; the CLI says why).
       try {
         const deps = resolveDependencies(dir, dependencyList(json.dependencies, config), { nullSafety: json.nullSafety !== false });
         folders.push(...deps.map((d) => d.src));
+        sourceTypeSyntax = Object.fromEntries(deps.map((d) => [d.src, d.typeSyntax]));
       } catch {
         // reported by `xenon check`
       }
       const sources = folders.length > 0 ? { sources: folders } : {};
-      if (!relative(srcRoot, file).startsWith("..")) return { srcRoot, main: json.main ?? "Main", ...(typeof json.nullSafety === "boolean" ? { nullSafety: json.nullSafety } : {}), ...semicolons, ...sources, ...(json.library === true ? { library: true } : {}) };
+      if (!relative(srcRoot, file).startsWith("..")) return { srcRoot, main: json.main ?? "Main", ...(typeof json.nullSafety === "boolean" ? { nullSafety: json.nullSafety } : {}), ...semicolons, ...typeSyntax, ...(Object.keys(sourceTypeSyntax).length ? { sourceTypeSyntax } : {}), ...sources, ...(json.library === true ? { library: true } : {}) };
     }
     if (!srcFolder && basename(dir) === "src") {
       let scripts = false;
@@ -137,7 +140,7 @@ export function startServer(connection: Connection = createConnection(ProposedFe
     if (!p) {
       if (!create) return undefined;
       p = (async () => {
-        const project = new XenonProject(found.srcRoot, found.main, undefined, { nullSafety: found.nullSafety, semicolons: found.semicolons, sources: found.sources, library: found.library });
+        const project = new XenonProject(found.srcRoot, found.main, undefined, { nullSafety: found.nullSafety, semicolons: found.semicolons, typeSyntax: found.typeSyntax, sourceTypeSyntax: found.sourceTypeSyntax, sources: found.sources, library: found.library });
         await project.load();
         return project;
       })();

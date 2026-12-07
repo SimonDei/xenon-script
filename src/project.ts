@@ -8,6 +8,7 @@
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import type { TypeSyntax } from "./parser.ts";
 
 /** A dependency found on disk. */
 export interface Dependency {
@@ -21,6 +22,7 @@ export interface Dependency {
   globals: Record<string, string>;
   /** Whether it is marked `"library": true`. */
   library: boolean;
+  typeSyntax: TypeSyntax;
 }
 
 export class DependencyError extends Error {}
@@ -31,6 +33,7 @@ interface ProjectJson {
   globals?: unknown;
   library?: unknown;
   nullSafety?: unknown;
+  typeSyntax?: unknown;
 }
 
 function readJson(file: string): ProjectJson {
@@ -92,6 +95,9 @@ export function resolveDependencies(projectDir: string, names: string[], options
       if (chain.includes(real)) throw new DependencyError(`dependency cycle: ${[...chain, real].map((d) => relative(process.cwd(), d) || ".").join(" → ")}`);
       if (seen.has(real)) continue;
       const json = readJson(join(dir, "xenon.json"));
+      if (json.typeSyntax !== undefined && json.typeSyntax !== "actionscript" && json.typeSyntax !== "c") {
+        throw new DependencyError(`"typeSyntax" in ${join(dir, "xenon.json")} must be actionscript or c`);
+      }
       const src = resolve(dir, typeof json.src === "string" ? json.src : "src");
       if ((json.nullSafety !== false) !== options.nullSafety) {
         throw new DependencyError(`dependency ${name} is compiled ${json.nullSafety === false ? "without" : "with"} null safety, this project ${options.nullSafety ? "with" : "without"} it: set "nullSafety" the same in both`);
@@ -105,7 +111,7 @@ export function resolveDependencies(projectDir: string, names: string[], options
         globals[pkg] = global;
         owner[pkg] ??= name;
       }
-      const dep: Dependency = { name, dir, src, globals: Object.fromEntries(Object.entries(own).filter(([, g]) => typeof g === "string")) as Record<string, string>, library: json.library === true };
+      const dep: Dependency = { name, dir, src, globals: Object.fromEntries(Object.entries(own).filter(([, g]) => typeof g === "string")) as Record<string, string>, library: json.library === true, typeSyntax: json.typeSyntax ?? "actionscript" };
       seen.set(real, dep);
       found.push(dep);
       visit(dir, dependencyList(json.dependencies, join(relative(process.cwd(), dir) || ".", "xenon.json")), [...chain, real]);
