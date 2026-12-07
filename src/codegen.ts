@@ -409,6 +409,9 @@ export function $index(array${ts ? ": { length: number }" : ""}, i${ts ? ": numb
   if (i >= 0 && i < array.length) return i;
   throw new RangeException(\`index \${i} is out of range (length \${array.length})\`);
 }
+export function $apply(fn${any}, receiver${any}, args${ts ? ": any[]" : ""})${any} {
+  return Reflect.apply(fn, receiver, args);
+}
 function $suppressed(error${ts ? ": unknown" : ""}, suppressed${ts ? ": unknown" : ""})${ts ? ": Error" : ""} {
   const message = "An error was suppressed during disposal";
   if (typeof SuppressedError === "function") return new SuppressedError(error, suppressed, message);
@@ -470,6 +473,7 @@ class ModuleGen {
   private typeImports = new Map<string, Set<string>>();
   /** The prelude's scope helpers this module uses (`$destroy`, …). */
   private helpers = new Set<string>();
+  private optionalApplyName?: string;
   /** Temporaries of the statement being generated that own a scoped value (src/scoped.ts); null when none can. */
   private stmtTemps: { name: string; async: boolean }[] | null = null;
 
@@ -477,6 +481,17 @@ class ModuleGen {
   private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index" | "$html" | "$frag"): string {
     if (!this.file.file.prelude || this.file.file.path !== "xenon/Prelude.xn") this.helpers.add(name);
     return name;
+  }
+
+  private optionalApply(): string {
+    if (this.file.file.path === "xenon/Prelude.xn") return "$apply";
+    if (!this.optionalApplyName) {
+      let name = "$apply";
+      for (let i = 2; this.file.file.text.includes(name); i++) name = `$apply${i}`;
+      this.optionalApplyName = name;
+      this.helpers.add("$apply");
+    }
+    return this.optionalApplyName;
   }
 
   constructor(
@@ -684,7 +699,8 @@ class ModuleGen {
       const prelude = this.check.classes.get("xenon.Exception")!.module;
       let rel = posix.relative(posix.dirname(this.module), prelude);
       if (!rel.startsWith(".")) rel = "./" + rel;
-      this.w.line(`import { ${[...this.helpers].sort().join(", ")} } from ${jsString(rel)};`);
+      const helpers = [...this.helpers].sort().map((name) => name === "$apply" && this.optionalApplyName !== name ? `${name} as ${this.optionalApplyName}` : name);
+      this.w.line(`import { ${helpers.join(", ")} } from ${jsString(rel)};`);
     }
     for (const [module, names] of this.typeImports) {
       let rel = posix.relative(posix.dirname(this.module), module);
@@ -1235,6 +1251,9 @@ class ModuleGen {
   private valueUnused = new Set<A.Expr>();
   /** Write targets that are read too: `a[i] += 1`, `a[i]++` (their index is checked like a read's). */
   private readWrites = new Set<A.Expr>();
+  private expressionOverrides = new Map<A.Expr, Code>();
+  private loweredOptionalLinks = new Set<A.Expr>();
+  private loweredChainIndexes = new Set<A.Expr>();
 
   /**
    * The property name for an access to member `m` (see `fieldStorage`): `#x` for a private field or
@@ -1631,9 +1650,13 @@ class ModuleGen {
 
   /** A fresh temporary name within the current method (`$end`, `$end2`, …); `declare` hoists a `let`. */
   private temp(base: string, declare = false): string {
-    const n = (this.temps.get(base) ?? 0) + 1;
+    let n = this.temps.get(base) ?? 0;
+    let name: string;
+    do {
+      n++;
+      name = n === 1 ? base : `${base}${n}`;
+    } while (this.file.file.text.includes(name));
     this.temps.set(base, n);
-    const name = n === 1 ? base : `${base}${n}`;
     if (declare) this.fnTemps?.push(name);
     return name;
   }
@@ -1765,6 +1788,8 @@ class ModuleGen {
   }
 
   expr(e: A.Expr): Code {
+    const replacement = this.expressionOverrides.get(e);
+    if (replacement) return replacement;
     // A temporary owning a scoped value: kept where it is created, so evaluation order is unchanged.
     const temp = this.stmtTemps && this.check.scopedTemps.get(e);
     if (temp) {
@@ -1906,23 +1931,23 @@ class ModuleGen {
         const m = t?.kind === "class" || t?.kind === "classRef" ? findMember(t.info, e.name.name) : undefined;
         const prop = this.fieldName(m, e, e.name);
         if (t?.kind === "classRef" && m?.isStatic && m.owner !== t.info) return { code: `${this.classRef(m.owner)}.${prop}`, prec: P.call };
-        return { code: `${this.wrap(this.expr(e.object), P.call)}${e.optional ? "?." : "."}${prop}`, prec: P.call };
+        return { code: `${this.wrap(this.expr(e.object), P.call)}${e.optional && !this.loweredOptionalLinks.has(e) ? "?." : "."}${prop}`, prec: P.call };
       }
       case "Index": {
         if (this.check.operatorCalls.has(e)) {
-          const skip = e.optional || this.check.optionalChains.has(e.object);
+          const skip = (e.optional && !this.loweredOptionalLinks.has(e)) || (this.check.optionalChains.has(e.object) && !this.loweredChainIndexes.has(e));
           return { code: `${this.wrap(this.expr(e.object), P.call)}${skip ? "?." : ""}['operator[]'](${this.wrap(this.expr(e.index), P.assign)})`, prec: P.call };
         }
         // `a[i]` read (or changed: `a[i] += 1`, `a[i]++`): a position out of range throws instead of
         // giving `undefined`. A plain `a[i] = x` isn't checked: it may grow the array.
         const plainWrite = this.writeTargets.has(e) && !this.readWrites.has(e);
         if (!this.check.checkedIndexes.has(e) || plainWrite) {
-          return { code: `${this.wrap(this.expr(e.object), P.call)}${e.optional ? "?." : ""}[${this.expr(e.index).code}]`, prec: P.call };
+          return { code: `${this.wrap(this.expr(e.object), P.call)}${e.optional && !this.loweredOptionalLinks.has(e) ? "?." : ""}[${this.expr(e.index).code}]`, prec: P.call };
         }
         const index = this.helper("$index");
         // `a?.b[i]`: when the chain stopped, the checked index must not run either (`?.[`; the object
         // itself can't be null there, the checker made sure).
-        const skip = e.optional || this.check.optionalChains.has(e.object);
+        const skip = (e.optional && !this.loweredOptionalLinks.has(e)) || (this.check.optionalChains.has(e.object) && !this.loweredChainIndexes.has(e));
         return this.reuse(e.object, (first, again) => ({ code: `${first}${skip ? "?." : ""}[${index}(${again}, ${this.wrap(this.expr(e.index), P.assign)})]`, prec: P.call }));
       }
       case "Call": {
@@ -1976,21 +2001,11 @@ class ModuleGen {
           prec: P.and,
         }));
       }
-      case "Assign":
-        if (this.check.operatorCalls.has(e)) return this.operatorAssign(e);
-        this.writeTargets.add(e.target);
-        if (e.op !== "=") this.readWrites.add(e.target);
-        {
-          // `n += k` on an `Int`: `n = (n + k) | 0`; on a `Byte`, `b %= k` stays in range but still converts a fraction (see `wrapInt`).
-          const narrow = this.intKind(e.target) === "Byte" || this.intKind(e.target) === "Short";
-          const kind = (e.op === "+=" || e.op === "-=" || e.op === "*=" || (e.op === "%=" && narrow)) ? this.intKind(e.target) : undefined;
-          if (kind && this.intKind(e) !== undefined) {
-            const op = e.op[0] as "+" | "-" | "*" | "%";
-            const value = this.wrap(this.expr(e.value), op === "*" ? P.assign : BINARY_JS_PREC[op]! + 1);
-            return this.readModifyWrite(e.target, (read) => this.wrap(this.wrapInt(kind, op, read, value), P.assign));
-          }
-        }
-        return { code: `${this.expr(e.target).code} ${e.op} ${this.wrap(this.expr(e.value), P.assign)}`, prec: P.assign };
+      case "Assign": {
+        const links: (A.Expr & { kind: "Member" | "Index" | "Call" })[] = [];
+        for (let link = e.target; link.kind === "Member" || link.kind === "Index" || link.kind === "Call"; link = link.kind === "Call" ? link.callee : link.object) links.unshift(link);
+        return links.some((link) => link.optional) ? this.optionalAssignment(e, links) : this.assignment(e);
+      }
       case "Conditional":
         return {
           code: `${this.wrap(this.expr(e.cond), P.or)} ? ${this.wrap(this.expr(e.then), P.assign)} : ${this.wrap(this.expr(e.else), P.assign)}`,
@@ -2026,6 +2041,84 @@ class ModuleGen {
         // Only reached in editor mode (code with errors): a placeholder TypeScript accepts anywhere.
         if (this.ts) return { code: "(undefined as any)", prec: P.primary };
         throw new Error(`codegen: unsupported expression ${e.kind}`);
+    }
+  }
+
+  private assignment(e: A.Expr & { kind: "Assign" }, optional = false): Code {
+    if (this.check.operatorCalls.has(e)) return this.operatorAssign(e);
+    this.writeTargets.add(e.target);
+    if (e.op !== "=") this.readWrites.add(e.target);
+    const narrow = this.intKind(e.target) === "Byte" || this.intKind(e.target) === "Short";
+    const kind = (e.op === "+=" || e.op === "-=" || e.op === "*=" || (e.op === "%=" && narrow)) ? this.intKind(e.target) : undefined;
+    if (kind && (optional || this.intKind(e) !== undefined)) {
+      const op = e.op[0] as "+" | "-" | "*" | "%";
+      const value = this.wrap(this.expr(e.value), op === "*" ? P.assign : BINARY_JS_PREC[op]! + 1);
+      return this.readModifyWrite(e.target, (read) => this.wrap(this.wrapInt(kind, op, read, value), P.assign));
+    }
+    return { code: `${this.expr(e.target).code} ${e.op} ${this.wrap(this.expr(e.value), P.assign)}`, prec: P.assign };
+  }
+
+  /** Lower each optional link to a null check, retaining its receiver and evaluation order. */
+  private optionalAssignment(e: A.Expr & { kind: "Assign" }, links: (A.Expr & { kind: "Member" | "Index" | "Call" })[]): Code {
+    const savedTemps = this.fnTemps;
+    const useBlock = !containsAwait(e);
+    if (useBlock) this.fnTemps = [];
+    if (!this.fnTemps) throw new Error("codegen: optional assignment with await requires a function body");
+    const fresh = () => {
+      return this.temp("$optional", true);
+    };
+    for (const link of links) if (link.kind === "Index") this.loweredChainIndexes.add(link);
+    const lower = (index: number): Code => {
+      const link = links.find((item, i) => i >= index && item.optional);
+      if (!link) return this.assignment(e, true);
+      const next = links.indexOf(link) + 1;
+      if (link.kind === "Call") {
+        const callee = link.callee;
+        let receiver: string | undefined;
+        let prefix = "";
+        let object: A.Expr | undefined;
+        if (callee.kind === "Member" || callee.kind === "Index") {
+          object = callee.object;
+          if (object.kind === "Super") receiver = this.receiver();
+          else {
+            receiver = fresh();
+            prefix = `(${receiver} = ${this.wrap(this.expr(object), P.assign)}, `;
+            this.expressionOverrides.set(object, { code: receiver, prec: P.primary });
+          }
+        } else if (callee.kind === "Ident" && this.check.resolutions.get(callee)?.kind === "member") {
+          receiver = this.receiver();
+        }
+        const fn = fresh();
+        const value = this.expr(callee);
+        if (object && object.kind !== "Super") this.expressionOverrides.delete(object);
+        let call = receiver
+          ? `${this.optionalApply()}(${fn}, ${receiver}, [${this.args(link.args)}])`
+          : `${fn}(${this.args(link.args)})`;
+        const type = this.ts && this.check.exprTypes.get(link);
+        if (type) call = `(${call} as ${this.tsType(type)})`;
+        this.expressionOverrides.set(link, { code: call, prec: P.call });
+        const rest = lower(next);
+        this.expressionOverrides.delete(link);
+        const check = `(${fn} = ${this.wrap(value, P.assign)}) == null ? undefined : ${this.wrap(rest, P.assign)}`;
+        return { code: prefix ? `${prefix}${check})` : check, prec: prefix ? P.primary : P.cond };
+      }
+      const base = link.object;
+      const value = this.expr(base);
+      const name = fresh();
+      this.expressionOverrides.set(base, { code: name, prec: P.primary });
+      this.loweredOptionalLinks.add(link);
+      const rest = lower(next);
+      this.loweredOptionalLinks.delete(link);
+      this.expressionOverrides.delete(base);
+      return { code: `(${name} = ${this.wrap(value, P.assign)}) == null ? undefined : ${this.wrap(rest, P.assign)}`, prec: P.cond };
+    };
+    try {
+      const body = lower(0);
+      if (!useBlock) return body;
+      return { code: `(() => { ${this.tempDecl()} return ${body.code}; })()`, prec: P.call };
+    } finally {
+      for (const link of links) if (link.kind === "Index") this.loweredChainIndexes.delete(link);
+      this.fnTemps = savedTemps;
     }
   }
 
@@ -2113,7 +2206,8 @@ class ModuleGen {
    * `kind`: the result's type when it needs wrapping (`+`, `-`, `*` and negation of integers).
    */
   private intKind(e: A.Expr): IntKind | undefined {
-    const t = this.check.exprTypes.get(e);
+    const original = this.check.exprTypes.get(e);
+    const t = original && (this.check.optionalChains.has(e) || e.kind === "Assign" && this.check.optionalChains.has(e.target)) ? nonNull(original) : original;
     return t?.kind === "prim" && t.literal === undefined && (t.name === "Int" || t.name === "UInt" || t.name === "Byte" || t.name === "Short") ? t.name : undefined;
   }
 

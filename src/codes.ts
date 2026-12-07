@@ -41,7 +41,7 @@ export const CODES: Record<string, CodeInfo> = {
     "var a:Int = 1 var b:Int = 2", "var a:Int = 1; var b:Int = 2"),
   X0103: c("several visibility modifiers", "A declaration has exactly one of `public`, `internal`, `protected`, `private`."),
   X0104: c("duplicate modifier", "The same modifier is written twice."),
-  X0105: c("invalid assignment target", "Only variables, members (`obj.x`) and indexed elements (`a[i]`) can be assigned to, and not through `?.` (JavaScript has no optional assignment): check for `null` first."),
+  X0105: c("invalid assignment target", "Only variables, members (`obj.x`) and indexed elements (`a[i]`) can be assigned to. Updates (`++` and `--`) and destructuring targets cannot use optional chains."),
   X0106: c("`for each` syntax", "Xenon iterates values with `for (var v:T of collection)`.",
     "for each (var d:Dog in dogs) {}", "for (var d:Dog of dogs) {}"),
   X0108: c("constructor with an expression body", "A constructor's body is a block: `public function Box(n:Int) { size = n }`; `=> expr` is for methods, getters and setters."),

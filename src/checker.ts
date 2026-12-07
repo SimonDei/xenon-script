@@ -3059,6 +3059,7 @@ class BodyChecker {
   private deferBody?: A.Stmt & { kind: "Defer" };
   /** Definite-assignment state of `final` locals/fields that must be assigned exactly once. */
   private da = new Map<object, DAState>();
+  private optionalAssignmentCheckpoint?: { link: A.Expr; state?: Map<object, DAState> };
   /** Null safety: `var` fields without a value whose type excludes `null` (tracked in `da` like `final` ones). */
   private nonNullFields = new Set<MemberSig>();
   /** Null safety: such `var` locals (`var s:String` with no value), assigned before they're read. */
@@ -4828,6 +4829,7 @@ class BodyChecker {
       case "Index": {
         const writing = this.writing;
         const objType = this.objectOf(e, scope);
+        this.checkpointOptionalAssignment(e);
         // `a?.[i]` and `a?.b[i]`: an optional chain link (see `member`); a nullable object indexed directly is X0398.
         const chained = this.chains.has(e.object);
         let obj = this.chains.get(e.object) ?? objType;
@@ -5261,6 +5263,7 @@ class BodyChecker {
     this.memberObject = e.object;
     this.memberName = e.name.name;
     const objType = this.objectOf(e, scope);
+    this.checkpointOptionalAssignment(e);
     this.memberObject = undefined;
     // `a?.b.c`: if `a` is null the whole chain stops (it is `null`), so `.c` is the member of what
     // `a?.b` gives when it doesn't stop; `b` itself may still be null (X0398 then).
@@ -5647,6 +5650,7 @@ class BodyChecker {
     const savedCallee = this.calledCallee;
     this.calledCallee = e.callee;
     let callee = this.expr(e.callee, scope);
+    this.checkpointOptionalAssignment(e);
     this.calledCallee = savedCallee;
     // `a?.b.m(x)`: the method of what the chain gives when it doesn't stop (the result is nullable below).
     const chainedCallee = this.chains.get(e.callee);
@@ -7201,11 +7205,11 @@ class BodyChecker {
    * assigned value has been checked (`x = x + 1` reads `x` before writing it).
    * `plain` is true for `=` (the target is not read), false for `+=`, `++`, ….
    */
-  private lvalue(target: A.Expr, scope: Scope, plain: boolean): { type: Type; commit: () => void } {
+  private lvalue(target: A.Expr, scope: Scope, plain: boolean, optionalAssignment = false): { type: Type; commit: () => void } {
     const none = () => {};
-    // `a?.b = 1`, `a?.b.c++`: JavaScript has no optional assignment (it's a syntax error there).
+    // Updates and destructuring targets still cannot write through an optional chain.
     for (let link = target; link.kind === "Member" || link.kind === "Index" || link.kind === "Call"; link = link.kind === "Call" ? link.callee : link.object) {
-      if (!link.optional) continue;
+      if (!link.optional || optionalAssignment) continue;
       this.expr(target, scope);
       this.diags.error("X0105", "an optional chain can't be assigned to", target.span, "contains `?.`")
         .help("check the value first: `if (var x:T = …) x.member = value`, or `!= null`");
@@ -7246,8 +7250,10 @@ class BodyChecker {
       return { type, commit: none };
     }
     if (target.kind === "Member") {
-      const type = evalTarget();
-      const objType = this.env.result.exprTypes.get(target.object);
+      const evaluated = evalTarget();
+      const type = optionalAssignment ? this.chains.get(target) ?? evaluated : evaluated;
+      const object = this.chains.get(target.object) ?? this.env.result.exprTypes.get(target.object);
+      const objType = optionalAssignment && target.optional && object ? nonNull(object) : object;
       if (objType?.kind === "shape" && objType.members.get(target.name.name)?.readonly) {
         this.diags.error("X0793", `\`${target.name.name}\` is read-only in \`${typeToString(objType)}\``, target.name.span)
           .note("it is declared `final` in the shape");
@@ -7280,10 +7286,19 @@ class BodyChecker {
       return { type, commit: none };
     }
     if (target.kind === "Index") {
-      const type = evalTarget();
+      const evaluated = evalTarget();
+      const type = optionalAssignment ? this.chains.get(target) ?? evaluated : evaluated;
       // `view[0] = x` / `rec['k'] = v` through a `const` array, tuple or record.
       const objType = this.env.result.exprTypes.get(target.object);
       const viewed = objType && nonNull(objType);
+      if (optionalAssignment && !plain && viewed?.kind === "class") {
+        const indexer = findMember(viewed.info, "operator[]");
+        if (indexer?.kind === "method" && !indexer.isStatic) {
+          this.diags.error("X0374", `cannot assign to an index of \`${typeToString(viewed)}\``, target.span, "read-only index")
+            .note(`\`${indexer.owner.decl.name.name}\` declares reading \`[…]\` (\`operator[]\`), not writing it`);
+          return { type: T.error, commit: none };
+        }
+      }
       if (viewed && isConstView(viewed)) {
         this.diags.error("X0904", `cannot change an element through a \`${typeToString(viewed)}\``, target.span, "read-only view")
           .note(`a \`${typeToString(viewed)}\` can be read but not changed; the code that has the \`${typeToString(withoutConst(viewed))}\` itself can change it`);
@@ -7327,20 +7342,39 @@ class BodyChecker {
   }
 
   private assign(e: A.Expr & { kind: "Assign" }, scope: Scope): Type {
-    const { type: targetType, commit } = this.lvalue(e.target, scope, e.op === "=");
-    const origin = this.declOrigin(e.target, scope);
-    if (e.op === "=") {
-      this.checkAssign(e.value, targetType, origin, scope);
-      commit();
-      this.assigned(e.target, this.env.result.exprTypes.get(e.value), scope);
-      return targetType;
+    let firstOptional: A.Expr | undefined;
+    for (let link = e.target; link.kind === "Member" || link.kind === "Index" || link.kind === "Call"; link = link.kind === "Call" ? link.callee : link.object) {
+      if (link.optional) firstOptional = link;
     }
+    const optional = !!firstOptional;
+    const checkpoint: { link: A.Expr; state?: Map<object, DAState> } | undefined = firstOptional ? { link: firstOptional } : undefined;
+    const savedCheckpoint = this.optionalAssignmentCheckpoint;
+    if (checkpoint) this.optionalAssignmentCheckpoint = checkpoint;
+    const branch = optional ? new Scope(scope) : scope;
+    const fallback = optional ? this.snapshot() : undefined;
+    let target: ReturnType<BodyChecker["lvalue"]>;
+    try {
+      target = this.lvalue(e.target, branch, e.op === "=", optional);
+    } finally {
+      this.optionalAssignmentCheckpoint = savedCheckpoint;
+    }
+    const { type: targetType, commit } = target;
+    const before = checkpoint?.state ?? fallback;
+    const origin = this.declOrigin(e.target, branch);
+    if (e.op === "=") {
+      this.checkAssign(e.value, targetType, origin, branch);
+      commit();
+      this.assigned(e.target, this.env.result.exprTypes.get(e.value), branch);
+      if (before) this.join([before, this.snapshot()], before);
+      return optional ? nullableOf(targetType) : targetType;
+    }
+
     const op = e.op.slice(0, -1);
-    const r = this.valueExpr(e.value, scope);
+    const r = this.valueExpr(e.value, branch);
     commit();
     const overloaded = OVERLOADABLE.has(op) ? this.operatorCall(e, op, targetType, r, e.target, e.value, e.opSpan) : undefined;
     const result = overloaded ?? this.binaryResult(op, targetType, r, e.opSpan, e.target, e.value);
-    this.assigned(e.target, result, scope);
+    this.assigned(e.target, result, branch);
     // `b += 1` on a `Byte` or `Short`: computed as an `Int`, wrapped back into the target's range (Java's
     // compound assignment); `%=` can't leave it. Other operators need an explicit conversion.
     const narrows = (isPrim(targetType, "Byte") || isPrim(targetType, "Short")) && ["+", "-", "*", "%"].includes(op) && !!result && isPrim(result, "Int");
@@ -7349,7 +7383,13 @@ class BodyChecker {
       if (origin) d.secondary(origin.span, origin.label);
       if (isPrim(targetType, "Int") && op === "/") d.help("use `x = Int(x / y)` for integer division");
     }
-    return targetType;
+    if (before) this.join([before, this.snapshot()], before);
+    return optional ? nullableOf(targetType) : targetType;
+  }
+
+  private checkpointOptionalAssignment(link: A.Expr) {
+    const checkpoint = this.optionalAssignmentCheckpoint;
+    if (checkpoint?.link === link) checkpoint.state = this.snapshot();
   }
 
   /**
