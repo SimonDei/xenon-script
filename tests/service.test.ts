@@ -53,6 +53,9 @@ test("lowercase primitive aliases are offered in type and expression completion"
     const labels = p.completions("Main.xn", pos).map((item) => item.label);
     expect(labels).toContain("float");
     expect(labels).toContain("bool");
+    expect(labels).toContain("byte");
+    expect(labels).toContain("short");
+    expect(labels).toContain("string");
   }
 });
 

@@ -144,7 +144,7 @@ export type Resolution =
 
 type BuiltinFn = "trace" | "Int" | "UInt" | "Byte" | "Short" | "Float" | "String" | "Bool";
 /** `trace` and the conversions, by every spelling (`int(x)` is `Int(x)`), to their canonical name. */
-const BUILTIN_FN_NAMES: Record<string, BuiltinFn> = { trace: "trace", Int: "Int", UInt: "UInt", Byte: "Byte", Short: "Short", Float: "Float", String: "String", Bool: "Bool", int: "Int", uint: "UInt", float: "Float", bool: "Bool", Boolean: "Bool" };
+const BUILTIN_FN_NAMES: Record<string, BuiltinFn> = { trace: "trace", Int: "Int", UInt: "UInt", Byte: "Byte", Short: "Short", Float: "Float", String: "String", Bool: "Bool", int: "Int", uint: "UInt", byte: "Byte", short: "Short", float: "Float", string: "String", bool: "Bool", Boolean: "Bool" };
 const BUILTIN_FNS = new Set<string>(Object.keys(BUILTIN_FN_NAMES));
 const CASTS: Record<string, Type> = { Int: T.int, UInt: T.uint, Byte: T.byte, Short: T.short, Float: T.Float, String: T.String, Bool: T.Boolean };
 
@@ -273,7 +273,7 @@ function constexprOverload(m: MemberSig, chosen: A.Method | undefined, argc: num
 /** The value a field gets without an initializer: `0`, `NaN`, `false` or `null`. */
 function defaultValueOf(type: A.TypeNode | undefined): ConstValue {
   const name = type?.kind === "TypeName" && type.name.length === 1 ? type.name[0]!.name : undefined;
-  if (name === "int" || name === "uint" || name === "Int" || name === "UInt" || name === "Byte" || name === "Short") return 0;
+  if (name === "int" || name === "uint" || name === "byte" || name === "short" || name === "Int" || name === "UInt" || name === "Byte" || name === "Short") return 0;
   if (name === "Float" || name === "float") return NaN;
   if (name === "Boolean" || name === "Bool" || name === "bool") return false;
   return null;

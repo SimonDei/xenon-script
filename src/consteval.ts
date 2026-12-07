@@ -47,7 +47,10 @@ const CASTS: Record<string, (v: number | string | boolean | null) => ConstValue>
   // Prelude aliases.
   int: (v) => (v as number) | 0,
   uint: (v) => (v as number) >>> 0,
+  byte: (v) => ((v as number) << 24) >> 24,
+  short: (v) => ((v as number) << 16) >> 16,
   float: (v) => Number(v),
+  string: (v) => String(v),
   bool: (v) => Boolean(v),
   Boolean: (v) => Boolean(v),
 };
@@ -327,7 +330,7 @@ class Failed {
 /** The value a local gets without an initializer, as at runtime: `0`, `NaN`, `false` or `null`. */
 function defaultOf(type: A.TypeNode | undefined): ConstValue {
   const name = type?.kind === "TypeName" && type.name.length === 1 ? type.name[0]!.name : undefined;
-  if (name === "int" || name === "uint" || name === "Int" || name === "UInt" || name === "Byte" || name === "Short") return 0;
+  if (name === "int" || name === "uint" || name === "byte" || name === "short" || name === "Int" || name === "UInt" || name === "Byte" || name === "Short") return 0;
   if (name === "Float" || name === "float") return NaN;
   if (name === "Boolean" || name === "Bool" || name === "bool") return false;
   return null;

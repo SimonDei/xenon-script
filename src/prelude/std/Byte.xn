@@ -5,6 +5,9 @@
 // any number into the range (`Byte(200)` is -56). Compound assignment and `++`/`--` keep the type,
 // wrapping: a `Byte` holding 127 is -128 after `b++`. A `Byte` widens to `Short`, `Int` and `Float`.
 package xenon {
+  /** Lowercase alias of `Byte`. */
+  public typedef byte = Byte
+
   public native('Number') class Byte extends Float {
     private function Byte()
 

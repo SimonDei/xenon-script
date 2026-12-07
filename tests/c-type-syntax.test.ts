@@ -86,6 +86,55 @@ test("lowercase float and bool work in ActionScript syntax and reject incompatib
   expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.code)).toEqual(["X0308", "X0308"]);
 });
 
+test("lowercase byte, short and string support conversions, defaults and members", async () => {
+  const source = `
+public class Main {
+  public byte small;
+  public short medium;
+  public static constexpr final byte B = byte(200);
+  public static constexpr final short S = short(40000);
+  public static constexpr final string TEXT = string(42);
+  public static consteval int defaults() {
+    byte a;
+    short b;
+    return a + b;
+  }
+  public Main() {
+    int number = 200;
+    Byte a = byte(number);
+    Short b = short(number);
+    string text = string(number);
+    String upper = text;
+    trace(small, medium, a, b, upper, B, S, TEXT, defaults(), byte.MAX_VALUE, short.MAX_VALUE, string.fromCharCode(65));
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax: "c" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.message)).toEqual([]);
+  const main = result.outputs.find((o) => o.path === "Main.js")!;
+  const proc = Bun.spawn(["bun", "-e", `${main.text.replace("export class Main", "class Main")}\nnew Main();`], { stdout: "pipe", stderr: "pipe" });
+  expect(await proc.exited).toBe(0);
+  expect(await new Response(proc.stdout).text()).toBe("0 0 -56 200 200 -56 -25536 42 0 127 32767 A\n");
+  const ts = compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax: "c", target: "ts" });
+  expect(ts.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  expect(typeCheck(ts.outputs, join(import.meta.dir, ".aliases-ts"))).toEqual([]);
+});
+
+test("lowercase byte, short and string work in ActionScript syntax and reject incompatible values", () => {
+  const source = `public class Main {
+  public function Main() {
+    var a:byte = 1;
+    var b:short = a;
+    var text:string = 'x';
+    var badByte:byte = text;
+    var badShort:short = text;
+    var badString:string = b;
+    trace(a, b, text);
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.code)).toEqual(["X0308", "X0308", "X0308"]);
+});
+
 test("C-style nullable, generic and union types and loop declarations", () => {
   const source = `
 public class Main {

@@ -5,6 +5,9 @@
 // range (`Short(40000)` is -25536). Compound assignment and `++`/`--` keep the type, wrapping. A `Short`
 // widens to `Int` and `Float`; a `Byte` widens to it.
 package xenon {
+  /** Lowercase alias of `Short`. */
+  public typedef short = Short
+
   public native('Number') class Short extends Float {
     private function Short()
 

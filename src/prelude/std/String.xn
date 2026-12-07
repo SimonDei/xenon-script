@@ -15,6 +15,9 @@
 // Not declared: the deprecated HTML methods (`anchor`, `big`, …), `substr`, `trimLeft`/`trimRight`
 // (use `trimStart`/`trimEnd`) and `String.raw`.
 package xenon {
+  /** Lowercase alias of `String`. */
+  public typedef string = String
+
   public native class String implements Iterable<String> {
     private function String()
 
