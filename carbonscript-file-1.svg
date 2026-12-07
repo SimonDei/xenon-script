@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">CarbonScript file icon: orbit</title>
+  <desc id="desc">A blue C with a small lime orbiting square.</desc>
+  <path d="M183 65a86 86 0 1 0 0 126" fill="none" stroke="#72b9ff" stroke-width="38" stroke-linecap="round"/>
+  <path d="m182 115 24-24 24 24-24 24Z" fill="#c8ff9b"/>
+</svg>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">CarbonScript file icon: graphite</title>
+  <desc id="desc">A charcoal hexagonal tile with a white C and a golden facet.</desc>
+  <path d="M128 17 224 72v112l-96 55-96-55V72Z" fill="#36425c"/>
+  <path d="M128 17v222l-96-55V72Z" fill="#4a5873"/>
+  <path d="M171 83c-11-12-24-18-41-18-36 0-60 26-60 63s24 63 60 63c17 0 30-6 41-18l-20-20c-5 7-12 11-21 11-17 0-27-14-27-36s10-36 27-36c9 0 16 4 21 11Z" fill="#fff"/>
+  <path d="m169 121 18-18 18 18-18 18Z" fill="#ffd47a"/>
+</svg>
