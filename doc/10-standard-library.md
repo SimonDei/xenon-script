@@ -409,20 +409,40 @@ Assigning an `Object.is`-equal value does nothing. `subscribe` returns an unsubs
 does not call the listener immediately, although an already-pending notification can still reach it.
 Unsubscribing also prevents a queued notification from calling that subscriber.
 
-HTML literals still evaluate their expressions once: they do not track signals automatically. Bind a
-signal explicitly to a DOM node to update it without replacing the surrounding elements:
+In an `HTMLElement` subclass, a synchronous, primitive-valued HTML child expression automatically
+tracks the signals it reads, including reads inside functions it calls:
 
 ```actionscript
-var count = new Signal<Int>(0)
-var text = document.createTextNode($'{count.value}')
-var view = <span>{text}</span>
-var stop = count.subscribe((value) => { text.data = $'{value}' })
-count.value++
-// Call stop() when the binding is no longer needed.
+class Counter extends HTMLElement {
+  private final count:Signal<Int> = new Signal<Int>(0)
+  private var initialized:Bool = false
+
+  public function connectedCallback():Void {
+    if (initialized) return
+    initialized = true
+    replaceChildren(<div>
+      <span>{count.value}</span>
+      <button onclick={increment}>Increment</button>
+    </div>)
+  }
+
+  private function increment():Void { count.value++ }
+}
 ```
 
-In a custom element, subscribe in `connectedCallback` and unsubscribe in `disconnectedCallback`.
-On reconnection, refresh the node from `count.value` before subscribing again.
+Changes are batched and update the text node rather than replacing the surrounding DOM. Bindings
+stop when their node is removed or the custom element disconnects, and refresh on reinsertion or
+reconnection. They belong to the custom element that created them; moving a bound node into a
+different custom element does not transfer ownership. A binding follows the signals read on each
+evaluation, so conditional expressions can change their dependencies. Expressions should be free of
+side effects because they can be evaluated again.
+
+Automatic binding applies only to synchronous expressions with a statically known primitive or
+nullable primitive result in HTML children of instance members. Attributes, `*`-typed values,
+expressions containing `await`, and HTML literals outside custom elements retain their one-time
+evaluation behavior. Explicit `subscribe` remains available for other bindings; unsubscribe when
+they are no longer needed. Shadow roots containing bindings are observed; moving a detached binding
+into a newly created, previously unobserved shadow root does not activate it automatically.
 
 ```actionscript
 function chosen(input:HTMLInputElement):Array<File> {

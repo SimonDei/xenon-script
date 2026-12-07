@@ -1,6 +1,7 @@
 // An explicitly observed value. Changes are batched until the next microtask.
 package xenon {
   public final class Signal<T> {
+    private static var observer:((signal:Signal<*>) -> Void)? = null
     private var current:T
     private final listeners:Array<(value:T) -> Void> = []
     private var pending:Bool = false
@@ -9,7 +10,21 @@ package xenon {
       current = value
     }
 
-    public get value():T => current
+    public get value():T {
+      if (var observe = Signal.observer) observe(this)
+      return current
+    }
+
+    /** Evaluates `read`, reporting signals read during that evaluation. */
+    public static function track<U>(read:() -> U, observe:(signal:Signal<*>) -> Void):U {
+      var previous = Signal.observer
+      Signal.observer = observe
+      try {
+        return read()
+      } finally {
+        Signal.observer = previous
+      }
+    }
 
     public set value(value:T):Void {
       if (Object.is(current, value)) return
