@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">RadonScript file icon: facet</title>
+  <desc id="desc">A golden diamond with a dark geometric R and a coral facet.</desc>
+  <path d="M128 17 235 128 128 239 21 128Z" fill="#ffd46b"/>
+  <path d="m128 239 107-111-53-1-76 89Z" fill="#ff9a6b"/>
+  <path d="M87 76h54c24 0 38 12 38 32 0 15-8 26-23 31l28 43h-35l-23-37h-8v37H87Zm31 25v20h20c7 0 10-3 10-10s-3-10-10-10Z" fill="#283253" fill-rule="evenodd"/>
+</svg>

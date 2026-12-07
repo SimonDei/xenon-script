@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">RadonScript file icon: spark</title>
+  <desc id="desc">Pink code brackets surround a golden four-point spark.</desc>
+  <path d="m88 48-61 80 61 80h34l-61-80 61-80Zm80 0h-34l61 80-61 80h34l61-80Z" fill="#ff7899"/>
+  <path d="M128 70c7 32 19 44 49 58-30 14-42 26-49 58-7-32-19-44-49-58 30-14 42-26 49-58Z" fill="#ffd675"/>
+  <circle cx="128" cy="128" r="8" fill="#fff3cd"/>
+</svg>
