@@ -30,8 +30,9 @@ Two kinds of types work side by side:
 | `*` | deliberately untyped: anything goes, nothing is checked |
 | `T?` | `T` or `null` |
 
-The lowercase ActionScript spellings `int`, `uint`, `Boolean` and `void` are accepted aliases; new
-code uses the capitalized names. Numbers are described in
+The aliases `int`, `uint`, `float`, `bool`, `Boolean` and `void` are also accepted; new
+code uses the capitalized names. `float` and `bool` work like `Float` and `Bool`, including in
+conversions (`float(value)` and `bool(value)`). Numbers are described in
 [chapter 2](02-values-and-syntax.md#numbers); this chapter adds how their types relate.
 
 ## How types fit together

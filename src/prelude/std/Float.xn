@@ -5,6 +5,9 @@
 // Typing: results that can be NaN or exceed the `int` range are `Float` (`parseInt`,
 // `MAX_SAFE_INTEGER`); the `is…` tests accept any value, as in JavaScript.
 package xenon {
+  /** Lowercase alias of `Float`. */
+  public typedef float = Float
+
   public native('Number') class Float {
     private function Float()
 

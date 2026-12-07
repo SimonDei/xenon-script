@@ -41,6 +41,21 @@ function project(files: Record<string, string>): XenonProject {
   return p;
 }
 
+test("lowercase primitive aliases are offered in type and expression completion", () => {
+  const text = `public class Main {
+  public function Main() {
+    var value:
+    trace(
+  }
+}`;
+  const p = project({ "Main.xn": text });
+  for (const pos of [text.indexOf("value:") + "value:".length, text.indexOf("trace(") + "trace(".length]) {
+    const labels = p.completions("Main.xn", pos).map((item) => item.label);
+    expect(labels).toContain("float");
+    expect(labels).toContain("bool");
+  }
+});
+
 test("comprehension bindings are completed only after their source", () => {
   const text = `public class Main {
   public function Main() {}

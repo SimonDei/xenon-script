@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { compileProject } from "../src/compiler.ts";
 import { locateProject } from "../src/lsp.ts";
 import { XenonProject } from "../src/service.ts";
+import { typeCheck } from "./tsemit.ts";
 
 test("C-style declarations keep Xenon typing and runtime behavior", async () => {
   const source = `
@@ -34,6 +35,55 @@ test("C-style syntax is opt-in and still checks mismatched types", () => {
   const compile = (typeSyntax?: "c") => compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax });
   expect(compile().diagnostics.items.some((d) => d.severity === "error")).toBe(true);
   expect(compile("c").diagnostics.items.some((d) => d.code === "X0308")).toBe(true);
+});
+
+test("lowercase float and bool behave like Float and Bool", async () => {
+  const source = `
+public class Main {
+  public float number;
+  public bool flag;
+  public static constexpr final float VALUE = float('2.5');
+  public static constexpr final bool ENABLED = bool(1);
+  public static consteval bool defaultFlag() {
+    bool value;
+    return value;
+  }
+  public static consteval bool defaultNumberIsNaN() {
+    float value;
+    return Float.isNaN(value);
+  }
+  public Main() {
+    float n = VALUE;
+    bool b = ENABLED;
+    Float upper = n;
+    Bool upperBool = b;
+    String input = '3.5';
+    trace(number, flag, float(input), bool(input), upper, upperBool, float.MAX_VALUE > 0, defaultFlag(), defaultNumberIsNaN());
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax: "c" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.message)).toEqual([]);
+  const main = result.outputs.find((o) => o.path === "Main.js")!;
+  const proc = Bun.spawn(["bun", "-e", `${main.text.replace("export class Main", "class Main")}\nnew Main();`], { stdout: "pipe", stderr: "pipe" });
+  expect(await proc.exited).toBe(0);
+  expect(await new Response(proc.stdout).text()).toBe("NaN false 3.5 true 2.5 true true false true\n");
+  const ts = compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax: "c", target: "ts" });
+  expect(ts.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  expect(typeCheck(ts.outputs, join(import.meta.dir, ".aliases-ts"))).toEqual([]);
+});
+
+test("lowercase float and bool work in ActionScript syntax and reject incompatible values", () => {
+  const source = `public class Main {
+  public function Main() {
+    var n:float = 1.5;
+    var b:bool = true;
+    var wrongNumber:float = b;
+    var wrongBoolean:bool = n;
+    trace(n, b);
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.code)).toEqual(["X0308", "X0308"]);
 });
 
 test("C-style nullable, generic and union types and loop declarations", () => {

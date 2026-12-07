@@ -70,6 +70,8 @@ const cases: [string, string, string, number?][] = [
   ["final id:String = make()", "id", "variable.other.declaration.xenon"],
   ["final id:String = make()", "make", "entity.name.function.call.xenon"],
   ["var count:int = 0", "count", "variable.other.declaration.xenon"],
+  ["float value = 1.5", "float", "support.type.primitive.xenon"],
+  ["bool flag = true", "bool", "support.type.primitive.xenon"],
   ["function pick(event:const Event<const HTMLInputElement>):Void {", "Event", "entity.name.type.xenon"],
   ["function pick(event:const Event<const HTMLInputElement>):Void {", "HTMLInputElement", "entity.name.type.xenon"],
   ["function pick(event: const Event):Void {", "const", "storage.type.const.xenon"],

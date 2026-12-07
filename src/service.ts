@@ -1483,7 +1483,7 @@ export class XenonProject {
         : k === "nameof" ? "checked compile-time name of a symbol as String"
         : undefined,
     });
-    for (const t of ["Int", "UInt", "Byte", "Short", "Float", "String", "Bool"]) add({ label: t, kind: "class" });
+    for (const t of ["Int", "UInt", "Byte", "Short", "Float", "String", "Bool", "float", "bool"]) add({ label: t, kind: "class" });
     return [...items.values()];
   }
 }

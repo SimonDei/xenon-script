@@ -4,6 +4,8 @@
 package xenon {
   /** Long alias of `Bool` (ActionScript's and JavaScript's spelling). */
   public typedef Boolean = Bool
+  /** Lowercase alias of `Bool`. */
+  public typedef bool = Bool
 
   public native('Boolean') class Bool {
     private function Bool()

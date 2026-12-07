@@ -44,9 +44,11 @@ const CASTS: Record<string, (v: number | string | boolean | null) => ConstValue>
   Float: (v) => Number(v),
   String: (v) => String(v),
   Bool: (v) => Boolean(v),
-  // The ActionScript spellings (prelude aliases).
+  // Prelude aliases.
   int: (v) => (v as number) | 0,
   uint: (v) => (v as number) >>> 0,
+  float: (v) => Number(v),
+  bool: (v) => Boolean(v),
   Boolean: (v) => Boolean(v),
 };
 
@@ -326,8 +328,8 @@ class Failed {
 function defaultOf(type: A.TypeNode | undefined): ConstValue {
   const name = type?.kind === "TypeName" && type.name.length === 1 ? type.name[0]!.name : undefined;
   if (name === "int" || name === "uint" || name === "Int" || name === "UInt" || name === "Byte" || name === "Short") return 0;
-  if (name === "Float") return NaN;
-  if (name === "Boolean" || name === "Bool") return false;
+  if (name === "Float" || name === "float") return NaN;
+  if (name === "Boolean" || name === "Bool" || name === "bool") return false;
   return null;
 }
 
