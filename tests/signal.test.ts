@@ -164,6 +164,7 @@ class Tracked extends HTMLElement {
     reads++
     return selectA.value ? a.value : b.value
   }
+  public get current():Int => selected()
   public function makeNode():HTMLElement {
     var value = a.value
     return <b>{value}</b>
@@ -171,7 +172,7 @@ class Tracked extends HTMLElement {
   public function connectedCallback():Void {
     if (initialized) return
     initialized = true
-    replaceChildren(<div><span>{selected()}</span><p>{a.value + b.value}</p><input value={a.value} />{makeNode()}</div>)
+    replaceChildren(<div><span>{current}</span><p>{a.value + b.value}</p><input value={a.value} />{makeNode()}</div>)
   }
 }`;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
@@ -324,7 +325,14 @@ class Constant extends HTMLElement {
     replaceChildren(<div><span>{1 + 2}</span><span>{title}</span></div>)
   }
 }`);
-  for (const code of [unused, constant]) {
+  const plainFields = await bundled(`public class Main {
+  public function Main() { customElements.define('x-plain', Plain) }
+}
+class Plain extends HTMLElement {
+  private var count:Int = 0
+  public function connectedCallback():Void { replaceChildren(<div><span>{count}</span><b>{this.count}</b></div>) }
+}`);
+  for (const code of [unused, constant, plainFields]) {
     for (const name of ["class Signal", "$bind", "$component", "$bindingOwners", "$bindingNodes"]) {
       expect(code).not.toContain(name);
     }

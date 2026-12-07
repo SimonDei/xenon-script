@@ -119,7 +119,16 @@ function containsCall(value: unknown): boolean {
 
 function needsTextBinding(expr: A.Expr, check: CheckResult): boolean {
   if (containsAwait(expr) || !isTextBindingType(check.exprTypes.get(expr))) return false;
-  if (expr.kind === "Ident" && check.resolutions.get(expr)?.kind === "local") return false;
+  if (expr.kind === "Ident") {
+    const resolution = check.resolutions.get(expr);
+    if (resolution?.kind === "local") return false;
+    if (resolution?.kind === "member" && fieldStorage(findMember(resolution.owner, expr.name), check.attributes) === "private") return false;
+  }
+  if (expr.kind === "Member" && expr.object.kind === "This") {
+    const owner = check.exprTypes.get(expr.object);
+    if (owner?.kind === "class"
+        && fieldStorage(findMember(owner.info, expr.name.name), check.attributes) === "private") return false;
+  }
   if (containsCall(expr)) return true;
   const constant = fold(expr, () => undefined);
   return !constant.ok || !isPrimitive(constant.value);
