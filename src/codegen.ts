@@ -110,6 +110,36 @@ function isTextBindingType(type: Type | undefined): boolean {
   return false;
 }
 
+function isArrayBindingType(type: Type | undefined): boolean {
+  if (!type) return false;
+  if (type.kind === "builtin" && type.name === "Array") return true;
+  if (type.kind === "nullable") return isArrayBindingType(type.inner);
+  return false;
+}
+
+function reusableListTemplate(expr: A.Expr, check: CheckResult): boolean {
+  if (expr.kind !== "Call" || expr.callee.kind !== "Member" || expr.callee.name.name !== "map"
+      || expr.args.length !== 1 || expr.args[0]?.kind !== "Function") return false;
+  const receiver = check.exprTypes.get(expr.callee.object);
+  if (receiver?.kind !== "builtin" || receiver.name !== "Array") return false;
+  const fn = expr.args[0];
+  if (!fn.arrow || fn.async || fn.body.kind !== "HtmlElement") return false;
+  const safeValue = (value: A.Expr): boolean => {
+    if (!isTextBindingType(check.exprTypes.get(value))) return false;
+    if (value.kind === "Ident") return check.resolutions.get(value)?.kind === "local";
+    if (containsCall(value)) return false;
+    const constant = fold(value, () => undefined);
+    return constant.ok && isPrimitive(constant.value);
+  };
+  const safeElement = (element: A.Expr & { kind: "HtmlElement" }): boolean =>
+    !element.tag.name.includes("-")
+    && element.attrs.every((attr) => attr.kind === "Attr" && !attr.name.name.toLowerCase().startsWith("on")
+      && (!attr.value || safeValue(attr.value)))
+    && element.children.every((child) => child.kind === "Text"
+      || (child.expr.kind === "HtmlElement" ? safeElement(child.expr) : safeValue(child.expr)));
+  return safeElement(fn.body);
+}
+
 function containsCall(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
   if (Array.isArray(value)) return value.some(containsCall);
@@ -118,7 +148,8 @@ function containsCall(value: unknown): boolean {
 }
 
 function needsTextBinding(expr: A.Expr, check: CheckResult): boolean {
-  if (containsAwait(expr) || !isTextBindingType(check.exprTypes.get(expr))) return false;
+  const type = check.exprTypes.get(expr);
+  if (containsAwait(expr) || (!isTextBindingType(type) && !isArrayBindingType(type))) return false;
   if (expr.kind === "Ident") {
     const resolution = check.resolutions.get(expr);
     if (resolution?.kind === "local") return false;
@@ -510,9 +541,10 @@ function bindingHelpers(ts: boolean): string {
   const voidType = ts ? ": void" : "";
   return `${ts ? `
 type $Signal = { subscribe(listener: (value: any) => void): () => void };
-type $Binding = { owner: HTMLElement; node: Text; read: () => any;
+type $Binding = { owner: HTMLElement; node: Node; end: Comment | null; read: () => any;
   track: (read: () => any, observe: (signal: $Signal) => void) => any;
-  deps: Set<$Signal>; stops: (() => void)[]; active: boolean; dirty: boolean; queued: boolean; epoch: number };
+  deps: Set<$Signal>; stops: (() => void)[]; active: boolean; dirty: boolean; queued: boolean; epoch: number;
+  reusable: boolean; rendered: Set<Node> };
 type $BindingState = { bindings: Set<$Binding>; observer: MutationObserver | null; roots: Set<Node> };
 ` : ""}
 const $bindingOwners${ts ? ": WeakMap<HTMLElement, $BindingState>" : ""} = /* @__PURE__ */ new WeakMap();
@@ -537,6 +569,59 @@ function $text(value${any})${ts ? ": string" : ""} {
   if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") return String(value);
   throw new TypeError("A reactive HTML child must be a text value");
 }
+function $listNodes(value${any}, result${ts ? ": Node[]" : ""})${voidType} {
+  if (value == null || typeof value === "boolean") return;
+  if (typeof Node !== "undefined" && value instanceof Node) {
+    if (value.nodeType === 11) {
+      for (const child of Array.from(value.childNodes)${ts ? " as Node[]" : ""}) $listNodes(child, result);
+    } else result.push(value);
+  } else if (typeof value !== "string" && typeof value[Symbol.iterator] === "function") {
+    for (const child of value) $listNodes(child, result);
+  } else {
+    result.push(document.createTextNode(String(value)));
+  }
+}
+function $renderList(binding${ts ? ": $Binding" : ""}, value${any})${voidType} {
+  const end = binding.end;
+  const parent = binding.node.parentNode;
+  if (!end || !parent || end.parentNode !== parent) throw new Error("Reactive list anchors must share a parent");
+  const old${ts ? ": Node[]" : ""} = [];
+  let node = binding.node.nextSibling;
+  while (node && node !== end) {
+    old.push(node);
+    node = node.nextSibling;
+  }
+  if (node !== end) throw new Error("Reactive list anchors are out of order");
+  const flattened${ts ? ": Node[]" : ""} = [];
+  $listNodes(value, flattened);
+  const next${ts ? ": Node[]" : ""} = [];
+  const nextSet${ts ? ": Set<Node>" : ""} = new Set();
+  for (let i = flattened.length - 1; i >= 0; i--) {
+    const child = flattened[i];
+    if (!nextSet.has(child)) {
+      nextSet.add(child);
+      next.push(child);
+    }
+  }
+  next.reverse();
+  for (let i = 0; i < next.length; i++) {
+    const previous = old[i];
+    if (previous && binding.reusable && binding.rendered.has(previous)
+        && !nextSet.has(previous) && previous.isEqualNode(next[i])) {
+      nextSet.delete(next[i]);
+      next[i] = previous;
+      nextSet.add(previous);
+    }
+  }
+  for (const previous of old) if (!nextSet.has(previous)) parent.removeChild(previous);
+  let before${ts ? ": Node" : ""} = end;
+  for (let i = next.length - 1; i >= 0; i--) {
+    const child = next[i];
+    if (child.parentNode !== parent || child.nextSibling !== before) parent.insertBefore(child, before);
+    before = child;
+  }
+  binding.rendered = nextSet;
+}
 function $stopBinding(binding${ts ? ": $Binding" : ""})${voidType} {
   if (!binding.active) return;
   binding.active = false;
@@ -549,12 +634,13 @@ function $stopBinding(binding${ts ? ": $Binding" : ""})${voidType} {
 function $readBinding(binding${ts ? ": $Binding" : ""})${voidType} {
   const deps${ts ? ": Set<$Signal>" : ""} = new Set();
   const value = binding.track(binding.read, signal => deps.add(signal));
-  const text = $text(value);
+  const text = binding.end ? null : $text(value);
   const stops = binding.active ? [...deps].map(signal => signal.subscribe(() => $queueBinding(binding))) : [];
   for (const stop of binding.stops) stop();
   binding.deps = deps;
   binding.stops = stops;
-  binding.node.data = text;
+  if (binding.end) $renderList(binding, value);
+  else ${ts ? "(binding.node as Text).data = text!;" : "binding.node.data = text;"}
   binding.dirty = false;
 }
 function $queueBinding(binding${ts ? ": $Binding" : ""})${voidType} {
@@ -639,18 +725,26 @@ export function $component(type${any})${any} {
     } });
   return type;
 }
-/** Creates a tracked text child when an expression reads one or more signals. */
-export function $bind(owner${ts ? ": HTMLElement" : ""}, read${ts ? ": () => any" : ""}, track${ts ? ": $Binding['track']" : ""})${any} {
+/** Creates a tracked text or list child when an expression reads one or more signals. */
+export function $bind(owner${ts ? ": HTMLElement" : ""}, read${ts ? ": () => any" : ""}, track${ts ? ": $Binding['track']" : ""}, list${ts ? ": boolean" : ""}, reusable${ts ? ": boolean" : ""})${any} {
   const deps${ts ? ": Set<$Signal>" : ""} = new Set();
   const value = track(read, signal => deps.add(signal));
   if (!deps.size) return value;
-  const node = document.createTextNode($text(value));
-  const binding${ts ? ": $Binding" : ""} = { owner, node, read, track, deps, stops: [], active: true, dirty: false, queued: false, epoch: 0 };
+  const node = list ? document.createComment("xenon-list") : document.createTextNode($text(value));
+  const end = list ? document.createComment("/xenon-list") : null;
+  const binding${ts ? ": $Binding" : ""} = { owner, node, end, read, track, deps, stops: [], active: true, dirty: false, queued: false, epoch: 0, reusable, rendered: new Set() };
+  let result${any} = node;
+  if (end) {
+    const fragment = document.createDocumentFragment();
+    fragment.append(node, end);
+    $renderList(binding, value);
+    result = fragment;
+  }
   binding.stops = [...deps].map(signal => signal.subscribe(() => $queueBinding(binding)));
   $bindingNodes.set(node, binding);
   $bindingState(owner).bindings.add(binding);
   queueMicrotask(() => $syncBindings(owner));
-  return node;
+  return result;
 }`;
 }
 
@@ -1160,7 +1254,8 @@ class ModuleGen {
       for (let i = 2; this.file.file.text.includes(name); i++) name = `$Signal${i}`;
       this.bindingSignalName = name;
     }
-    return `${this.helper("$bind")}(${this.receiver()}, () => ${value}, ${this.bindingSignalName}.track)`;
+    const list = isArrayBindingType(this.check.exprTypes.get(child.expr));
+    return `${this.helper("$bind")}(${this.receiver()}, () => ${value}, ${this.bindingSignalName}.track, ${list}, ${list && reusableListTemplate(child.expr, this.check)})`;
   }
 
   /** Is the interface already marked on a superclass's prototype? */

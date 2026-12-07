@@ -409,8 +409,8 @@ Assigning an `Object.is`-equal value does nothing. `subscribe` returns an unsubs
 does not call the listener immediately, although an already-pending notification can still reach it.
 Unsubscribing also prevents a queued notification from calling that subscriber.
 
-In an `HTMLElement` subclass, a synchronous, primitive-valued HTML child expression automatically
-tracks the signals it reads, including reads inside functions it calls:
+In an `HTMLElement` subclass, a synchronous HTML child expression with a primitive or array result
+automatically tracks the signals it reads, including reads inside functions it calls:
 
 ```actionscript
 class Counter extends HTMLElement {
@@ -437,9 +437,28 @@ different custom element does not transfer ownership. A binding follows the sign
 evaluation, so conditional expressions can change their dependencies. Expressions should be free of
 side effects because they can be evaluated again.
 
-Automatic binding applies only to synchronous expressions with a statically known primitive or
-nullable primitive result in HTML children of instance members. Attributes, `*`-typed values,
-expressions containing `await`, and HTML literals outside custom elements retain their one-time
+Arrays can also produce children, for example:
+
+```actionscript
+private final items:Signal<Array<String>> = new Signal<Array<String>>([])
+
+// In an HTML literal belonging to this custom element:
+<ul>{items.value.map(item => <li>{item}</li>)}</ul>
+
+// Assign a new array to notify subscribers:
+items.value = [...items.value, 'New item']
+```
+
+Array updates reconcile positions rather than keys. Simple, unchanged mapped elements can retain
+their DOM identity at the same position; elements with callbacks, nested bindings, or other
+potentially unsafe content are replaced unless they are the same node. Reordering does not move
+freshly generated elements to follow their items. Mutating an array in place does not notify a
+signal; assign a different array instead. The usual `Object.is` equality check also applies to
+array references.
+
+Automatic binding applies only to synchronous expressions with a statically known primitive,
+array, or nullable primitive/array result in HTML children of instance members. Attributes,
+`*`-typed values, expressions containing `await`, and HTML literals outside custom elements retain their one-time
 evaluation behavior. Explicit `subscribe` remains available for other bindings; unsubscribe when
 they are no longer needed. Shadow roots containing bindings are observed; moving a detached binding
 into a newly created, previously unobserved shadow root does not activate it automatically.

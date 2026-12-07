@@ -224,6 +224,142 @@ class Tracked extends HTMLElement {
   }
 });
 
+const listSource = `public class Main {
+  public function Main() {}
+  public static function define():Void { customElements.define('x-signal-list', List) }
+}
+class List extends HTMLElement {
+  public final items:Signal<Array<String>> = new Signal<Array<String>>([])
+  public final optional:Signal<Array<String>?> = new Signal<Array<String>?>(null)
+  public final nodes:Signal<Array<HTMLElement>> = new Signal<Array<HTMLElement>>([])
+  public final suffix:Signal<String> = new Signal<String>('!')
+  public var chosen:String = ''
+  private var initialized:Bool = false
+  public function connectedCallback():Void {
+    if (initialized) return
+    initialized = true
+    replaceChildren(<div>
+      <ul><li>before</li>{items.value.map(item => <li>{item}</li>)}<li>after</li></ul>
+      <section>{items.value.map(item => <button onclick={() => pick(item)}>select</button>)}</section>
+      <p>{items.value}</p>
+      <div>{items.value.map(item => <article>{item}<b>{suffix.value}</b></article>)}</div>
+      <output>{optional.value}</output>
+      <aside>{nodes.value}</aside>
+    </div>)
+  }
+  private function pick(item:String):Void { chosen = item }
+}`;
+
+test("signal arrays reconcile by position and update event handlers", async () => {
+  const result = compileProject([{ path: "Main.xn", text: listSource }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  const output = (path: string) => stripModule(result.outputs.find((o) => o.path === path)!.text);
+  const window = new Window();
+  const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  try {
+    const Main = new Function("HTMLElement", "Node", "document", "customElements",
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+    )(window.HTMLElement, window.Node, window.document, window.customElements);
+    Main.define();
+    const el = window.document.createElement("x-signal-list") as HTMLElement & {
+      items: { value: string[] }; optional: { value: string[] | null };
+      nodes: { value: HTMLElement[] }; suffix: { value: string }; chosen: string;
+    };
+    window.document.body.append(el);
+    const ul = el.querySelector("ul")!;
+    const values = () => Array.from(ul.querySelectorAll("li")).map((item) => item.textContent);
+    expect(values()).toEqual(["before", "after"]);
+    el.items.value = ["a", "b"];
+    await tick();
+    expect(values()).toEqual(["before", "a", "b", "after"]);
+    expect(el.querySelector("p")!.textContent).toBe("ab");
+    const article = el.querySelector("article")!;
+    el.suffix.value = "?";
+    await tick();
+    expect(article.textContent).toBe("a?");
+    const first = ul.querySelectorAll("li")[1]!;
+    const second = ul.querySelectorAll("li")[2]!;
+    el.items.value = ["a", "b", "c"];
+    await tick();
+    expect(values()).toEqual(["before", "a", "b", "c", "after"]);
+    expect(ul.querySelectorAll("li")[1]).toBe(first);
+    expect(ul.querySelectorAll("li")[2]).toBe(second);
+    expect(el.querySelector("article")).not.toBe(article);
+    el.suffix.value = "!";
+    await tick();
+    expect(article.textContent).toBe("a?");
+    expect(el.querySelector("article")!.textContent).toBe("a!");
+    el.items.value = ["a", "z", "c"];
+    await tick();
+    expect(ul.querySelectorAll("li")[1]).toBe(first);
+    expect(ul.querySelectorAll("li")[2]).not.toBe(second);
+    const middle = ul.querySelectorAll("li")[2]!;
+    el.items.value = ["c", "z", "a"];
+    await tick();
+    expect(values()).toEqual(["before", "c", "z", "a", "after"]);
+    expect(ul.querySelectorAll("li")[2]).toBe(middle);
+    el.querySelectorAll("button")[0]!.click();
+    expect(el.chosen).toBe("c");
+    el.items.value = ["c"];
+    await tick();
+    expect(values()).toEqual(["before", "c", "after"]);
+    const remaining = ul.querySelectorAll("li")[1]!;
+    el.items.value = ["c", "c"];
+    await tick();
+    expect(values()).toEqual(["before", "c", "c", "after"]);
+    expect(ul.querySelectorAll("li")[1]).toBe(remaining);
+    el.items.value = ["c", "d", "c"];
+    await tick();
+    expect(values()).toEqual(["before", "c", "d", "c", "after"]);
+    expect(ul.querySelectorAll("li")[1]).toBe(remaining);
+    el.items.value = [];
+    await tick();
+    expect(values()).toEqual(["before", "after"]);
+    el.optional.value = ["optional"];
+    await tick();
+    expect(el.querySelector("output")!.textContent).toBe("optional");
+    el.optional.value = null;
+    await tick();
+    expect(el.querySelector("output")!.textContent).toBe("");
+    const n1 = window.document.createElement("i");
+    const n2 = window.document.createElement("strong");
+    el.nodes.value = [n1, n2, n1];
+    await tick();
+    expect(Array.from(el.querySelector("aside")!.children)).toEqual([n2, n1]);
+    el.nodes.value = [n2, n1, n2];
+    await tick();
+    expect(Array.from(el.querySelector("aside")!.children)).toEqual([n1, n2]);
+    el.items.value.push("mutated");
+    await tick();
+    expect(values()).toEqual(["before", "after"]);
+    el.items.value = ["detached"];
+    el.remove();
+    await tick();
+    expect(values()).toEqual(["before", "after"]);
+    window.document.body.append(el);
+    expect(values()).toEqual(["before", "detached", "after"]);
+    el.items.value = ["reconnected"];
+    await tick();
+    expect(values()).toEqual(["before", "reconnected", "after"]);
+    ul.remove();
+    await tick();
+    el.items.value = ["reinserted"];
+    await tick();
+    expect(values()).toEqual(["before", "reconnected", "after"]);
+    el.firstElementChild!.prepend(ul);
+    await tick();
+    expect(values()).toEqual(["before", "reinserted", "after"]);
+  } finally {
+    await window.happyDOM.close();
+  }
+});
+
+test("signal array bindings emit valid TypeScript", () => {
+  const result = compileProject([{ path: "Main.xn", text: listSource }], { main: "Main", target: "ts" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  expect(typeCheck(result.outputs, join(import.meta.dir, ".signal-list-ts"))).toEqual([]);
+});
+
 test("inherited bindings work in closed shadow roots across connection changes", async () => {
   const text = `public class Main {
   public function Main() {}
@@ -409,5 +545,6 @@ class Counter extends HTMLElement {
 afterAll(() => Promise.all([
   rm(join(import.meta.dir, ".signal-ts"), { recursive: true, force: true }),
   rm(join(import.meta.dir, ".signal-alias-ts"), { recursive: true, force: true }),
+  rm(join(import.meta.dir, ".signal-list-ts"), { recursive: true, force: true }),
   rm(join(import.meta.dir, ".signal-bundle"), { recursive: true, force: true }),
 ]));
