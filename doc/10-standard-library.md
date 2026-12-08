@@ -480,6 +480,10 @@ they are no longer needed. Shadow roots containing bindings are observed; moving
 into a newly created, previously unobserved shadow root does not activate it automatically.
 With `--bundle`, unused components and their signal helpers can be tree-shaken. Constant expressions
 and direct reads of local values or private primitive fields do not require a reactive binding.
+HTML creation and binding lifecycle helpers live in
+[`HtmlRuntime.xn`](../src/prelude/std/dom/HtmlRuntime.xn) and
+[`HtmlBindings.xn`](../src/prelude/std/dom/HtmlBindings.xn); ordinary HTML does not depend on the
+binding helpers.
 
 ```actionscript
 function chosen(input:HTMLInputElement):Array<File> {

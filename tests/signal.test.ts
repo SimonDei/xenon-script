@@ -29,6 +29,7 @@ class Counter extends HTMLElement {
 
 const stripModule = (code: string) =>
   code.replace(/^import \{ Signal as (\$\w+) \} from .*$/gm, "const $1 = Signal;")
+    .replace(/^import \{ (HtmlRuntime|HtmlBindings) as (\$\w+) \} from .*$/gm, "const $2 = $1;")
     .replace(/^import .*$/gm, "").replace(/^export /gm, "").replace(/\/\/# sourceMappingURL.*$/gm, "");
 
 test("signals batch changes and support independent, disposable subscriptions", () => {
@@ -112,7 +113,7 @@ test("targeted signal binding preserves DOM and cleans up on disconnect", async 
   const window = new Window();
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const element = window.document.createElement("x-signal-counter");
@@ -182,7 +183,7 @@ class Tracked extends HTMLElement {
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const el = window.document.createElement("x-tracked") as HTMLElement & {
@@ -255,7 +256,7 @@ class Attrs extends HTMLElement {
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const el = window.document.createElement("x-attrs") as HTMLElement & {
@@ -312,6 +313,32 @@ class Attrs extends HTMLElement {
   expect(typeCheck(ts.outputs, join(import.meta.dir, ".signal-attrs-ts"))).toEqual([]);
 });
 
+test("nonreactive object attributes are not mistaken for bindings before marker initialization", async () => {
+  const text = `public class Main {
+  public function Main() { define() }
+  public static function define():Void { customElements.define('x-plain-attr', Plain) }
+}
+class Plain extends HTMLElement {
+  public function connectedCallback():Void {
+    replaceChildren(<div title={String(1)} {...{ 'data-object': { 'null': true } }}></div>)
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  const window = new Window();
+  try {
+    const bundled = await bundleOutputs(result.outputs, import.meta.dir, false);
+    new Function("HTMLElement", "Node", "document", "customElements", bundled[0]!.text)(
+      window.HTMLElement, window.Node, window.document, window.customElements,
+    );
+    const element = window.document.createElement("x-plain-attr");
+    window.document.body.append(element);
+    expect(element.querySelector("div")!.getAttribute("data-object")).toBe("[object Object]");
+  } finally {
+    await window.happyDOM.close();
+  }
+});
+
 test("inherited bindings work in closed shadow roots across connection changes", async () => {
   const text = `public class Main {
   public function Main() {}
@@ -337,7 +364,7 @@ class Child extends Parent {
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const el = window.document.createElement("x-inherited-signal") as HTMLElement & {
@@ -383,9 +410,9 @@ class Custom extends HTMLElement {
     var $Signal = 1
     var $bind = 2
     var $component = 3
-    var $bindAttr = 4
-    var $htmlBound = 5
-    return <span title={$bindAttr + $htmlBound}>{$Signal + $bind + $component}</span>
+    var $HtmlBindings = 4
+    var $HtmlRuntime = 5
+    return <span title={$HtmlBindings + $HtmlRuntime}>{$Signal + $bind + $component}</span>
   }
 }`;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main", target: "ts" });
@@ -430,9 +457,11 @@ class Plain extends HTMLElement {
   public function connectedCallback():Void { replaceChildren(<div><span>{count}</span><b>{this.count}</b></div>) }
 }`);
   for (const code of [unused, unusedWithHtml, constant, plainFields]) {
-    for (const name of ["class Signal", "$bind", "$component", "$bindingOwners", "$bindingNodes"]) {
+    for (const name of ["class Signal", "class HtmlBindings"]) {
       expect(code).not.toContain(name);
     }
+    expect(unusedWithHtml).toContain("class HtmlRuntime");
+    expect(constant).toContain("class HtmlRuntime");
   }
 
   const signalOnly = await bundled(`public class Main {
@@ -442,8 +471,7 @@ class Plain extends HTMLElement {
   }
 }`);
   expect(signalOnly).toContain("class Signal");
-  expect(signalOnly).not.toContain("$bind");
-  expect(signalOnly).not.toContain("$component");
+  expect(signalOnly).not.toContain("class HtmlBindings");
 
   const reactive = await bundled(`public class Main {
   public function Main() { customElements.define('x-bundled-counter', Counter) }
@@ -454,7 +482,7 @@ class Counter extends HTMLElement {
   public function connectedCallback():Void { replaceChildren(<span>{current()}</span>) }
 }`);
   expect(reactive).toContain("class Signal");
-  expect(reactive).toContain("function $bind");
+  expect(reactive).toContain("class HtmlBindings");
   const window = new Window();
   try {
     new Function("HTMLElement", "Node", "document", "customElements", reactive)(
