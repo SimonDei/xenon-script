@@ -201,6 +201,22 @@ The getters give `Int`s, time values (`getTime`, `Date.now`, `Date.UTC`) `Float`
 compared through `getTime()`. Without `UTC` in the name, getters and setters use the local time
 zone. An invalid date (`new Date('nonsense')`) makes the getters return `NaN`, as in JavaScript.
 
+For locale-sensitive formatting, use `Intl.DateTimeFormat` (or `new DateTimeFormat`):
+
+```actionscript check
+var formatter = Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+trace(formatter.format(new Date('2024-02-29T12:00:00Z')))
+```
+
+```text output
+29.02.2024
+```
+
+`format` accepts a `Date` or milliseconds, and `formatToParts`, `formatRange`,
+`formatRangeToParts` and `resolvedOptions` expose the corresponding JavaScript APIs.
+Locales can be a string or an array of strings. Other `Intl` APIs remain dynamically typed;
+cast `Intl` to `*` for APIs not yet declared.
+
 ## JSON
 
 ```actionscript check

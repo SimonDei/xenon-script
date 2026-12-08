@@ -854,6 +854,9 @@ class ModuleGen {
    */
   private typedefRef(td: TypedefInfo, args: Type[] | undefined): string {
     if (td.file.file.generated) return "any"; // a `.d.ts` type: TypeScript reads the original
+    if (td.file.file.prelude && ["DateTimeFormatOptions", "DateTimeFormatPart", "DateTimeRangeFormatPart", "ResolvedDateTimeFormatOptions"].includes(td.decl.name.name)) {
+      return `Intl.${td.decl.name.name}`;
+    }
     if (td.file.file.prelude && td.decl.name.name === "PropertyReference" && args?.length === 2) {
       return `(owner: ${this.tsType(args[0]!)}) => ${this.tsType(args[1]!)}`;
     }
