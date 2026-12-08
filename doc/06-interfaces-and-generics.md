@@ -569,6 +569,28 @@ defined, the method is replaced by what `wrap` returns. This is how logging, tim
 authorization wrappers are written (see [`examples/attributes`](../examples/attributes)). Wrapping
 isn't allowed on compile-time methods, whose constant calls may disappear.
 
+### Class attributes
+
+Implement `ClassAttribute<T>` to run code when a class is loaded:
+
+```actionscript check
+[Register]
+public class Main {}
+
+class Register implements ClassAttribute<*> {
+  public function applyToClass(type:Class<*>):Void {
+    trace('registered', type)
+  }
+}
+```
+
+The annotated declaration must be a concrete class assignable to `T`. After the module defines
+its classes, it creates each class attribute and calls `applyToClass` in declaration order.
+The hook's instance is separate from the lazily created metadata instance returned by `Attributes`.
+An application entry loads modules containing class hooks even when their classes are otherwise
+unused; libraries run hooks when those modules are imported. Hooks run synchronously, so avoid
+cyclic module dependencies that access a class or attribute before it is initialized.
+
 ### Compiler attributes
 
 Two attributes are read by the compiler:

@@ -401,8 +401,9 @@ Some details:
   }
   ```
 
-  The attribute requires a concrete `HTMLElement` subclass. Registration happens when the class's
-  module loads; application entry modules load annotated classes automatically, including in bundles.
+  The attribute implements `ClassAttribute<HTMLElement>` and requires a concrete `HTMLElement`
+  subclass. Its `applyToClass` method registers the element when the class's module loads;
+  application entry modules load annotated classes automatically, including in bundles.
   Libraries have no application entry, so import their element modules to register them. The browser
   validates the tag and throws if the name or constructor is already registered. Do not also call
   `customElements.define` for the same class. A user-defined attribute with the same name shadows the

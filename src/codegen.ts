@@ -362,8 +362,12 @@ export function generate(files: A.XenonFile[], check: CheckResult, mainClass: Cl
   }
   if (!mainClass) return out;
   const entry = new Writer();
+  const classAttribute = check.classes.get("xenon.ClassAttribute");
   const registeredModules = new Set([...check.classes.values()]
-    .filter((info) => !info.file.file.prelude && !info.file.file.generated && info.decl.attributes?.some((a) => check.typeResolutions.get(a.name)?.qname === "xenon.CustomElement"))
+    .filter((info) => !info.file.file.prelude && !info.file.file.generated && (check.attributes.get(info.decl) ?? []).some(({ node }) => {
+      const attribute = check.typeResolutions.get(node.name);
+      return !!classAttribute && !!attribute && isSubclass(attribute, classAttribute);
+    }))
     .map((info) => info.module));
   for (const module of registeredModules) {
     if (module !== mainClass.module) entry.line(`import ${jsString("./" + module)};`);
@@ -874,6 +878,9 @@ class ModuleGen {
     return v === "private" || v === "protected" ? `${v} ` : "";
   }
 
+  /** Run class hooks after the module's declarations, including file-private attribute classes. */
+  private classInitializers: { position: number; code: string }[] = [];
+
   /** The module's lines, each with the source position it came from. */
   run(): { text: string; origin?: LineOrigin }[] {
     const body = new Writer(this.markers);
@@ -897,6 +904,10 @@ class ModuleGen {
       first = false;
       this.from(decl, () => this.classDecl(decl, exported));
       if (this.ts && decl.typedefs?.length) this.nestedTypedefs(decl, exported);
+    }
+    if (this.classInitializers.length > 0) {
+      this.w.line();
+      for (const initializer of this.classInitializers.sort((a, b) => a.position - b.position)) this.w.line(initializer.code);
     }
     if (this.file.file.path === "xenon/Prelude.xn") {
       this.w.line();
@@ -1093,9 +1104,12 @@ class ModuleGen {
     this.afterClass = [];
     if (this.elementClass && !shakeable) this.w.line(`${this.helper("$component")}(${decl.name.name});`);
     this.attributeTable(info, decl);
-    const registration = decl.attributes?.find((a) => this.check.typeResolutions.get(a.name)?.qname === "xenon.CustomElement");
-    if (registration?.args[0] && registration.args[0].kind !== "Spread") {
-      this.w.line(`customElements.define(${this.expr(registration.args[0]).code}, ${decl.name.name});`);
+    const classAttribute = this.check.classes.get("xenon.ClassAttribute");
+    for (const a of this.check.attributes.get(decl) ?? []) {
+      const attribute = this.check.typeResolutions.get(a.node.name);
+      if (classAttribute && attribute && isSubclass(attribute, classAttribute)) {
+        this.classInitializers.push({ position: a.node.span.start, code: `${this.attributeValue(a)}.applyToClass(${decl.name.name});` });
+      }
     }
     this.elementClass = previousElementClass;
   }
@@ -1237,8 +1251,8 @@ class ModuleGen {
 
   /**
    * Attributes (src/attributes.ts): a function creating them, kept on the class under
-   * `Attributes.KEY` and called by the first lookup. Nothing runs when the module loads, so the
-   * attribute classes may come from modules loaded later (cycles included).
+   * `Attributes.KEY` and called by the first lookup. Metadata remains lazy even for class hooks,
+   * which use their own instances.
    */
   private attributeTable(info: ClassInfo, decl: A.ClassDecl) {
     const create = (list: { node: A.Attribute; create: A.Expr }[]) => `[${list.map((a) => this.attributeValue(a)).join(", ")}]`;

@@ -80,6 +80,14 @@ package xenon {
     function wrap(method:Function, name:String):Function
   }
 
+  /**
+   * A class attribute with an initialization effect. `applyToClass` runs once after the annotated
+   * module defines its classes. `T` limits which classes it can be applied to.
+   */
+  public interface ClassAttribute<T> extends Attribute {
+    function applyToClass(type:Class<T>):Void
+  }
+
   /** Where an attribute may be used (see `Usage`). */
   public enum AttributeTarget { Class, Method, Field }
 

@@ -3169,13 +3169,15 @@ class BodyChecker {
           continue;
         }
         const usage = attributeUsage(info);
-        if (info.qname === "xenon.CustomElement" && owner.kind === "Class") {
-          const element = this.env.classes.get("xenon.HTMLElement");
-          if (!element || !isSubclass(this.info, element) || this.info === element || owner.modifiers.abstract) {
-            this.diags.error("X0834", "`CustomElement` requires a concrete subclass of `HTMLElement`", a.name.span);
-          }
-          if (a.args.some((arg) => arg.kind === "Spread")) {
-            this.diags.error("X0836", "`CustomElement` requires a single name without a spread argument", a.span);
+        const classAttribute = this.env.classes.get("xenon.ClassAttribute");
+        if (classAttribute && isSubclass(info, classAttribute)) {
+          if (owner.kind !== "Class") {
+            this.diags.error("X0834", `\`${info.decl.name.name}\` is a class attribute`, a.name.span);
+          } else {
+            const target = supertypeArgs(info, ownArgs(info), classAttribute)?.[0];
+            if (owner.isInterface || owner.isEnum || owner.modifiers.abstract || (target && !assignable({ kind: "class", info: this.info, args: ownArgs(this.info) }, target))) {
+              this.diags.error("X0834", `\`${info.decl.name.name}\` requires a concrete class${target ? ` assignable to \`${typeToString(target)}\`` : ""}`, a.name.span);
+            }
           }
         }
         if (!usage.targets.has(target)) {

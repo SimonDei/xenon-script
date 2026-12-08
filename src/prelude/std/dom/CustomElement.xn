@@ -1,8 +1,11 @@
 package xenon {
   /** Registers an HTMLElement subclass when its module is loaded: `[CustomElement('x-counter')]`. */
   [Usage(AttributeTarget.Class)]
-  public class CustomElement implements Attribute {
+  public class CustomElement implements ClassAttribute<HTMLElement> {
     public final name:String
     public function CustomElement(name:String) { this.name = name }
+    public function applyToClass(type:Class<HTMLElement>):Void {
+      customElements.define(name, type)
+    }
   }
 }
