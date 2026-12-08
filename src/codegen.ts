@@ -96,6 +96,8 @@ function containsAwait(value: unknown): boolean {
 function containsHtmlExpression(value: unknown, check: CheckResult): boolean {
   if (!value || typeof value !== "object") return false;
   if (Array.isArray(value)) return value.some((child) => containsHtmlExpression(child, check));
+  if ("kind" in value && value.kind === "HtmlElement" && "attrs" in value && Array.isArray(value.attrs)
+      && value.attrs.some((attr: A.HtmlAttr) => attr.kind === "Attr" && attr.value && needsTextBinding(attr.value, check))) return true;
   if ("kind" in value && (value.kind === "HtmlElement" || value.kind === "HtmlFragment")
       && "children" in value && Array.isArray(value.children)
       && value.children.some((child: A.HtmlChild) => child.kind === "Expr" && needsTextBinding(child.expr, check))) return true;
@@ -519,14 +521,15 @@ function bindingHelpers(ts: boolean): string {
   const any = ts ? ": any" : "";
   const voidType = ts ? ": void" : "";
   return `${ts ? `
-type $Signal = { subscribe(listener: (value: any) => void): () => void };
-type $Binding = { owner: HTMLElement; node: Text; read: () => any;
-  track: (read: () => any, observe: (signal: $Signal) => void) => any;
-  deps: Set<$Signal>; stops: (() => void)[]; active: boolean; dirty: boolean; queued: boolean; epoch: number };
+type $Observation = { value: any; hasSignals: boolean; refresh: () => any; start: () => void; stop: () => void };
+type $Observe = (read: () => any, changed: () => void) => $Observation;
+type $Binding = { owner: HTMLElement; node: Node; apply: (value: any) => void; observation: $Observation;
+  active: boolean; dirty: boolean; queued: boolean; epoch: number };
 type $BindingState = { bindings: Set<$Binding>; observer: MutationObserver | null; roots: Set<Node> };
 ` : ""}
 const $bindingOwners${ts ? ": WeakMap<HTMLElement, $BindingState>" : ""} = /* @__PURE__ */ new WeakMap();
-const $bindingNodes${ts ? ": WeakMap<Node, $Binding>" : ""} = /* @__PURE__ */ new WeakMap();
+const $bindingNodes${ts ? ": WeakMap<Node, Set<$Binding>>" : ""} = /* @__PURE__ */ new WeakMap();
+const $attributeMarker = Symbol();
 function $bindingState(owner${ts ? ": HTMLElement" : ""})${ts ? ": $BindingState" : ""} {
   let state = $bindingOwners.get(owner);
   if (!state) {
@@ -553,18 +556,11 @@ function $stopBinding(binding${ts ? ": $Binding" : ""})${voidType} {
   binding.dirty = true;
   binding.epoch++;
   binding.queued = false;
-  for (const stop of binding.stops) stop();
-  binding.stops = [];
+  binding.observation.stop();
 }
 function $readBinding(binding${ts ? ": $Binding" : ""})${voidType} {
-  const deps${ts ? ": Set<$Signal>" : ""} = new Set();
-  const value = binding.track(binding.read, signal => deps.add(signal));
-  const text = $text(value);
-  const stops = binding.active ? [...deps].map(signal => signal.subscribe(() => $queueBinding(binding))) : [];
-  for (const stop of binding.stops) stop();
-  binding.deps = deps;
-  binding.stops = stops;
-  binding.node.data = text;
+  const value = binding.observation.refresh();
+  binding.apply(value);
   binding.dirty = false;
 }
 function $queueBinding(binding${ts ? ": $Binding" : ""})${voidType} {
@@ -582,8 +578,8 @@ function $queueBinding(binding${ts ? ": $Binding" : ""})${voidType} {
   });
 }
 function $visitBindings(owner${ts ? ": HTMLElement" : ""}, node${ts ? ": Node" : ""}, state${ts ? ": $BindingState" : ""})${voidType} {
-  const binding = $bindingNodes.get(node);
-  if (binding && binding.owner === owner) state.bindings.add(binding);
+  const bindings = $bindingNodes.get(node);
+  if (bindings) for (const binding of bindings) if (binding.owner === owner) state.bindings.add(binding);
   for (const child of node.childNodes) $visitBindings(owner, child, state);
   const shadow = ${ts ? "(node as Element).shadowRoot" : "node.shadowRoot"};
   if (shadow) $visitBindings(owner, shadow, state);
@@ -626,7 +622,7 @@ function $syncBindings(owner${ts ? ": HTMLElement" : ""})${voidType} {
     if (root !== owner.ownerDocument && root !== owner) state.roots.add(root);
     if (!binding.active) {
       binding.active = true;
-      binding.stops = [...binding.deps].map(signal => signal.subscribe(() => $queueBinding(binding)));
+      binding.observation.start();
       if (binding.dirty) $readBinding(binding);
     }
   }
@@ -650,17 +646,54 @@ export function $component(type${any})${any} {
   return type;
 }
 /** Creates a tracked text child when an expression reads one or more signals. */
-export function $bind(owner${ts ? ": HTMLElement" : ""}, read${ts ? ": () => any" : ""}, track${ts ? ": $Binding['track']" : ""})${any} {
-  const deps${ts ? ": Set<$Signal>" : ""} = new Set();
-  const value = track(read, signal => deps.add(signal));
-  if (!deps.size) return value;
-  const node = document.createTextNode($text(value));
-  const binding${ts ? ": $Binding" : ""} = { owner, node, read, track, deps, stops: [], active: true, dirty: false, queued: false, epoch: 0 };
-  binding.stops = [...deps].map(signal => signal.subscribe(() => $queueBinding(binding)));
-  $bindingNodes.set(node, binding);
-  $bindingState(owner).bindings.add(binding);
-  queueMicrotask(() => $syncBindings(owner));
+export function $bind(owner${ts ? ": HTMLElement" : ""}, read${ts ? ": () => any" : ""}, observe${ts ? ": $Observe" : ""})${any} {
+  let binding${ts ? ": $Binding" : ""};
+  const observation = observe(read, () => $queueBinding(binding));
+  if (!observation.hasSignals) return observation.value;
+  const node = document.createTextNode($text(observation.value));
+  binding = { owner, node, apply: value => { node.data = $text(value); }, observation, active: true, dirty: false, queued: false, epoch: 0 };
+  $registerBinding(binding);
   return node;
+}
+function $registerBinding(binding${ts ? ": $Binding" : ""})${voidType} {
+  binding.observation.start();
+  let bindings = $bindingNodes.get(binding.node);
+  if (!bindings) $bindingNodes.set(binding.node, bindings = new Set());
+  bindings.add(binding);
+  $bindingState(binding.owner).bindings.add(binding);
+  queueMicrotask(() => $syncBindings(binding.owner));
+}
+export function $bindAttr(owner${ts ? ": HTMLElement" : ""}, read${ts ? ": () => any" : ""}, observe${ts ? ": $Observe" : ""})${any} {
+  let binding${ts ? ": $Binding" : ""};
+  const observation = observe(read, () => $queueBinding(binding));
+  if (!observation.hasSignals) return observation.value;
+  return { [$attributeMarker]: true, owner, observation, attach: (value${ts ? ": $Binding" : ""}) => { binding = value; } };
+}
+function $isBoundAttribute(value${any})${ts ? ": boolean" : ""} {
+  return value != null && typeof value === "object" && value[$attributeMarker] === true;
+}
+${ts ? `export function $htmlBound<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, any>, ...children: any[]): HTMLElementTagNameMap[K];
+export function $htmlBound(tag: string, attrs: Record<string, any>, ...children: any[]): HTMLElement;
+export function $htmlBound(tag: string, attrs: Record<string, any>, ...children: any[]): HTMLElement {` : `export function $htmlBound(tag, attrs, ...children) {`}
+  const bound${ts ? ": [string, any][]" : ""} = [];
+  const values = Object.fromEntries(Object.entries(attrs).map(([name, value]) => {
+    if (!$isBoundAttribute(value)) return [name, value];
+    bound.push([name, value]);
+    return [name, value.observation.value];
+  }));
+  const node = $html(tag, values, ...children);
+  for (const [name, attribute] of bound) $attachAttribute(node, name, attribute);
+  return node;
+}
+function $attachAttribute(node${ts ? ": HTMLElement" : ""}, name${ts ? ": string" : ""}, attribute${any})${voidType} {
+  const apply = (value${any}) => {
+    if (value == null || value === false) node.removeAttribute(name);
+    else node.setAttribute(name, value === true ? "" : String(value));
+  };
+  const binding${ts ? ": $Binding" : ""} = { owner: attribute.owner, node, apply, observation: attribute.observation,
+    active: true, dirty: false, queued: false, epoch: 0 };
+  attribute.attach(binding);
+  $registerBinding(binding);
 }`;
 }
 
@@ -693,9 +726,9 @@ class ModuleGen {
   private stmtTemps: { name: string; async: boolean }[] | null = null;
 
   /** A scope helper of the prelude, imported on demand (the prelude itself defines them). */
-  private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index" | "$html" | "$frag" | "$bind" | "$component"): string {
+  private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index" | "$html" | "$htmlBound" | "$frag" | "$bind" | "$bindAttr" | "$component"): string {
     if (!this.file.file.prelude || this.file.file.path !== "xenon/Prelude.xn") this.helpers.add(name);
-    if (name === "$bind" || name === "$component") {
+    if (name === "$bind" || name === "$bindAttr" || name === "$htmlBound" || name === "$component") {
       let local = this.bindingHelperNames.get(name);
       if (!local) {
         local = name;
@@ -1182,12 +1215,16 @@ class ModuleGen {
     if (child.kind === "Text") return jsString(child.value);
     const value = this.wrap(this.expr(child.expr), P.assign);
     if (!this.elementClass || this.staticMember || !needsTextBinding(child.expr, this.check)) return value;
+    return `${this.helper("$bind")}(${this.receiver()}, () => ${value}, ${this.signalTracker()}.observe)`;
+  }
+
+  private signalTracker(): string {
     if (!this.bindingSignalName) {
       let name = "$Signal";
       for (let i = 2; this.file.file.text.includes(name); i++) name = `$Signal${i}`;
       this.bindingSignalName = name;
     }
-    return `${this.helper("$bind")}(${this.receiver()}, () => ${value}, ${this.bindingSignalName}.track)`;
+    return this.bindingSignalName;
   }
 
   /** Is the interface already marked on a superclass's prototype? */
@@ -2126,16 +2163,21 @@ class ModuleGen {
         return { code: code + "`", prec: P.primary };
       }
       case "HtmlElement": {
-        const fn = this.helper("$html");
+        let bound = false;
         const attrs = e.attrs.length === 0
           ? (e.children.length === 0 ? undefined : "null")
           : `{ ${e.attrs.map((a) => {
             if (a.kind === "Spread") return `...${this.wrap(this.expr(a.arg), P.assign)}`;
             const key = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(a.name.name) ? a.name.name : jsString(a.name.name);
-            const val = a.value ? this.wrap(this.expr(a.value), P.assign) : "true";
+            let val = a.value ? this.wrap(this.expr(a.value), P.assign) : "true";
+            if (a.value && this.elementClass && !this.staticMember && needsTextBinding(a.value, this.check)) {
+              bound = true;
+              val = `${this.helper("$bindAttr")}(${this.receiver()}, () => ${val}, ${this.signalTracker()}.observe)`;
+            }
             return `${key}: ${val}`;
           }).join(", ")} }`;
         const children = e.children.map((c) => this.htmlChild(c));
+        const fn = this.helper(bound ? "$htmlBound" : "$html");
         const args = [jsString(e.tag.name), ...(attrs !== undefined ? [attrs] : []), ...children];
         return { code: `${fn}(${args.join(", ")})`, prec: P.call };
       }

@@ -441,8 +441,8 @@ Assigning an `Object.is`-equal value does nothing. `subscribe` returns an unsubs
 does not call the listener immediately, although an already-pending notification can still reach it.
 Unsubscribing also prevents a queued notification from calling that subscriber.
 
-In an `HTMLElement` subclass, a synchronous, primitive-valued HTML child expression automatically
-tracks the signals it reads, including reads inside functions it calls:
+In an `HTMLElement` subclass, a synchronous, primitive-valued HTML child or attribute expression
+automatically tracks the signals it reads, including reads inside functions it calls:
 
 ```actionscript
 class Counter extends HTMLElement {
@@ -454,7 +454,7 @@ class Counter extends HTMLElement {
     initialized = true
     replaceChildren(<div>
       <span>{count.value}</span>
-      <button onclick={increment}>Increment</button>
+      <button title={$'Count: {count.value}'} onclick={increment}>Increment</button>
     </div>)
   }
 
@@ -462,7 +462,8 @@ class Counter extends HTMLElement {
 }
 ```
 
-Changes are batched and update the text node rather than replacing the surrounding DOM. Bindings
+Changes are batched and update the text node or attribute rather than replacing the surrounding DOM.
+An attribute is removed for `null` or `false`, and `true` sets an empty attribute. Bindings
 stop when their node is removed or the custom element disconnects, and refresh on reinsertion or
 reconnection. They belong to the custom element that created them; moving a bound node into a
 different custom element does not transfer ownership. A binding follows the signals read on each
@@ -470,9 +471,11 @@ evaluation, so conditional expressions can change their dependencies. Expression
 side effects because they can be evaluated again.
 
 Automatic binding applies only to synchronous expressions with a statically known primitive or
-nullable primitive result in HTML children of instance members. Attributes, `*`-typed values,
-expressions containing `await`, and HTML literals outside custom elements retain their one-time
-evaluation behavior. Explicit `subscribe` remains available for other bindings; unsubscribe when
+nullable primitive result in HTML children and individual attributes of instance members.
+Attribute spreads, object-valued attributes, `*`-typed values, expressions containing `await`, and
+HTML literals outside custom elements retain their one-time evaluation behavior. Changes to ordinary
+objects or fields aren't tracked; for an object-valued signal, assign a new object to `value` instead
+of mutating its fields. Explicit `subscribe` remains available for other bindings; unsubscribe when
 they are no longer needed. Shadow roots containing bindings are observed; moving a detached binding
 into a newly created, previously unobserved shadow root does not activate it automatically.
 With `--bundle`, unused components and their signal helpers can be tree-shaken. Constant expressions

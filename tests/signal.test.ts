@@ -199,7 +199,7 @@ class Tracked extends HTMLElement {
     expect(span.textContent).toBe("4");
     expect(el.querySelector("p")!.textContent).toBe("13");
     expect(el.reads).toBe(2);
-    expect(input.getAttribute("value")).toBe("1");
+    expect(input.getAttribute("value")).toBe("4");
     expect(el.querySelector("b")!.textContent).toBe("1");
     el.selectA.value = false;
     await tick();
@@ -222,6 +222,94 @@ class Tracked extends HTMLElement {
   } finally {
     await window.happyDOM.close();
   }
+});
+
+test("signal-backed attributes update together and follow their element's lifecycle", async () => {
+  const text = `public class Main {
+  public function Main() {}
+  public static function define():Void { customElements.define('x-attrs', Attrs) }
+}
+class Attrs extends HTMLElement {
+  public final a:Signal<String> = new Signal<String>('one')
+  public final b:Signal<String> = new Signal<String>('other')
+  public final selectA:Signal<Bool> = new Signal<Bool>(true)
+  public final enabled:Signal<Bool> = new Signal<Bool>(true)
+  public final optional:Signal<String?> = new Signal<String?>('present')
+  public final state:Signal<{ on:Bool }> = new Signal({ on: true })
+  public var plain:Int = 1
+  private var initialized:Bool = false
+  public function connectedCallback():Void {
+    if (initialized) return
+    initialized = true
+    replaceChildren(<button class={selectA.value ? a.value : b.value}
+      title={a.value} disabled={enabled.value} data-extra={optional.value}
+      aria-checked={String(state.value.on)}
+      data-plain={plain + 0}
+      data-fixed={a.value} {...{ 'data-fixed': 'overridden' }}>Go</button>)
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  const output = (path: string) => stripModule(result.outputs.find((o) => o.path === path)!.text);
+  const window = new Window();
+  const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  try {
+    const Main = new Function("HTMLElement", "Node", "document", "customElements",
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+    )(window.HTMLElement, window.Node, window.document, window.customElements);
+    Main.define();
+    const el = window.document.createElement("x-attrs") as HTMLElement & {
+      a: { value: string }; b: { value: string }; selectA: { value: boolean };
+      enabled: { value: boolean }; optional: { value: string | null };
+      state: { value: { on: boolean } };
+      plain: number;
+    };
+    window.document.body.append(el);
+    const button = el.querySelector("button")!;
+    expect(button.getAttribute("class")).toBe("one");
+    expect(button.getAttribute("disabled")).toBe("");
+    expect(button.getAttribute("aria-checked")).toBe("true");
+    el.plain = 2;
+    el.state.value.on = false;
+    await tick();
+    expect(button.getAttribute("aria-checked")).toBe("true");
+    el.state.value = { on: false };
+    el.a.value = "two";
+    el.enabled.value = false;
+    el.optional.value = null;
+    await tick();
+    expect(button.getAttribute("class")).toBe("two");
+    expect(button.getAttribute("title")).toBe("two");
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.hasAttribute("data-extra")).toBe(false);
+    expect(button.getAttribute("aria-checked")).toBe("false");
+    expect(button.getAttribute("data-plain")).toBe("1");
+    expect(button.getAttribute("data-fixed")).toBe("overridden");
+    el.selectA.value = false;
+    await tick();
+    expect(button.getAttribute("class")).toBe("other");
+    button.remove();
+    await tick();
+    el.b.value = "detached";
+    el.a.value = "detached-title";
+    await tick();
+    expect(button.getAttribute("class")).toBe("other");
+    el.append(button);
+    await tick();
+    expect(button.getAttribute("class")).toBe("detached");
+    expect(button.getAttribute("title")).toBe("detached-title");
+    el.remove();
+    el.b.value = "reconnected";
+    await tick();
+    expect(button.getAttribute("class")).toBe("detached");
+    window.document.body.append(el);
+    expect(button.getAttribute("class")).toBe("reconnected");
+  } finally {
+    await window.happyDOM.close();
+  }
+  const ts = compileProject([{ path: "Main.xn", text }], { main: "Main", target: "ts" });
+  expect(ts.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  expect(typeCheck(ts.outputs, join(import.meta.dir, ".signal-attrs-ts"))).toEqual([]);
 });
 
 test("inherited bindings work in closed shadow roots across connection changes", async () => {
@@ -295,7 +383,9 @@ class Custom extends HTMLElement {
     var $Signal = 1
     var $bind = 2
     var $component = 3
-    return <span>{$Signal + $bind + $component}</span>
+    var $bindAttr = 4
+    var $htmlBound = 5
+    return <span title={$bindAttr + $htmlBound}>{$Signal + $bind + $component}</span>
   }
 }`;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main", target: "ts" });
@@ -316,6 +406,13 @@ class Counter extends HTMLElement {
   private var count:Signal<Int> = new Signal<Int>(0)
   public function render():HTMLElement => <span>{count.value}</span>
 }`);
+  const unusedWithHtml = await bundled(`public class Main {
+  public function Main() { var element = <div>hello</div> }
+}
+class Counter extends HTMLElement {
+  private var count:Signal<Int> = new Signal<Int>(0)
+  public function render():HTMLElement => <span title={count.value}></span>
+}`);
   const constant = await bundled(`public class Main {
   public function Main() { customElements.define('x-constant', Constant) }
 }
@@ -332,7 +429,7 @@ class Plain extends HTMLElement {
   private var count:Int = 0
   public function connectedCallback():Void { replaceChildren(<div><span>{count}</span><b>{this.count}</b></div>) }
 }`);
-  for (const code of [unused, constant, plainFields]) {
+  for (const code of [unused, unusedWithHtml, constant, plainFields]) {
     for (const name of ["class Signal", "$bind", "$component", "$bindingOwners", "$bindingNodes"]) {
       expect(code).not.toContain(name);
     }

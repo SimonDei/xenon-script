@@ -26,6 +26,38 @@ package xenon {
       }
     }
 
+    /** Tracks a computation and manages its subscriptions. Call `start` to receive changes. */
+    public static function observe<U>(read:() -> U, changed:() -> Void):{
+      value:U, hasSignals:Bool, refresh:() -> U, start:() -> Void, stop:() -> Void
+    } {
+      var dependencies:Array<Signal<*>> = []
+      var stops:Array<() -> Void> = []
+      var active:Bool = false
+      var stop = ():Void => {
+        active = false
+        for (var cancel of stops) cancel()
+        stops = []
+      }
+      var start = ():Void => {
+        if (active) return
+        active = true
+        for (var signal of dependencies) stops.push(signal.subscribe((value:*) => changed()))
+      }
+      var refresh = ():U => {
+        var next:Array<Signal<*>> = []
+        var value:U = Signal.track(read, (signal:Signal<*>):Void => {
+          if (next.indexOf(signal) < 0) next.push(signal)
+        })
+        var wasActive:Bool = active
+        stop()
+        dependencies = next
+        if (wasActive) start()
+        return value
+      }
+      var value:U = refresh()
+      return { value: value, hasSignals: dependencies.length > 0, refresh: refresh, start: start, stop: stop }
+    }
+
     public set value(value:T):Void {
       if (Object.is(current, value)) return
       current = value
