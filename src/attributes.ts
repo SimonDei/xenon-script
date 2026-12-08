@@ -11,7 +11,7 @@ import { cover, type Span } from "./source.ts";
 import { nonNull, superclasses } from "./types.ts";
 
 /** Read by the compiler only: never created at run time. */
-export const COMPILE_TIME_ATTRIBUTES = new Set(["xenon.Usage", "xenon.Deprecated", "xenon.NoDiscard"]);
+export const COMPILE_TIME_ATTRIBUTES = new Set(["xenon.Usage", "xenon.Deprecated", "xenon.NoDiscard", "xenon.CustomElement"]);
 
 export type AttributeTarget = "Class" | "Method" | "Field";
 

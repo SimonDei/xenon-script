@@ -4,6 +4,7 @@ import { rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 import { compileProject } from "../src/compiler.ts";
+import { bundleOutputs } from "../src/bundle.ts";
 import { typeCheck } from "./tsemit.ts";
 
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
@@ -84,6 +85,63 @@ test("the TypeScript output of a custom element type-checks, also when its class
   const result = compileProject([{ path: "Main.xn", text: main }], { main: "Main", target: "ts" });
   expect(errors(result)).toEqual([]);
   expect(typeCheck(result.outputs, join(import.meta.dir, ".custom-elements-ts"))).toEqual([]);
+});
+
+test("CustomElement registers a class from an otherwise unused module, including in bundles", async () => {
+  const sources = [
+    { path: "Main.xn", text: "public class Main { public function Main() {} }" },
+    { path: "Greeting.xn", text: `
+      [CustomElement('x-auto-greeting')]
+      public class Greeting extends HTMLElement {
+        public function connectedCallback():Void { textContent = 'ready' }
+      }
+    ` },
+  ];
+  const result = compileProject(sources, { main: "Main" });
+  expect(errors(result)).toEqual([]);
+  expect(result.outputs.find((o) => o.path === "xenon-main.js")!.text).toContain("import './Greeting.js';");
+  const bundled = await bundleOutputs(result.outputs, import.meta.dir, false);
+  const window = new Window();
+  try {
+    new Function("HTMLElement", "customElements", bundled[0]!.text)(window.HTMLElement, window.customElements);
+    const element = window.document.createElement("x-auto-greeting");
+    window.document.body.appendChild(element);
+    expect(element.textContent).toBe("ready");
+    const constructor = window.customElements.get("x-auto-greeting");
+    expect(constructor).toBeDefined();
+    expect(element instanceof constructor!).toBe(true);
+    expect(() => new Function("HTMLElement", "customElements", bundled[0]!.text)(window.HTMLElement, window.customElements)).toThrow();
+  } finally {
+    await window.happyDOM.close();
+  }
+  const ts = compileProject(sources, { main: "Main", target: "ts" });
+  expect(errors(ts)).toEqual([]);
+  expect(typeCheck(ts.outputs, join(import.meta.dir, ".custom-elements-ts"))).toEqual([]);
+});
+
+test("CustomElement requires a concrete HTMLElement subclass and a string name", () => {
+  for (const [text, expected] of [
+    ["[CustomElement('x-not-element')] public class Main {}", "X0834"],
+    ["[CustomElement('x-abstract')] public abstract class Main extends HTMLElement {}", "X0834"],
+    ["[CustomElement(42)] public class Main extends HTMLElement {}", "X0308"],
+    ["[CustomElement()] public class Main extends HTMLElement {}", "X0601"],
+    ["[CustomElement(...['x-spread'])] public class Main extends HTMLElement {}", "X0100"],
+  ]) {
+    expect(errors(compileProject([{ path: "Main.xn", text: text! }], { main: null })).some((error) => error.startsWith(expected!))).toBe(true);
+  }
+});
+
+test("a user-defined CustomElement attribute remains metadata only", () => {
+  const text = `
+class CustomElement implements Attribute {
+  public function CustomElement(name:String) {}
+}
+[CustomElement('x-local')]
+public class Main { public function Main() {} }
+`;
+  const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
+  expect(errors(result)).toEqual([]);
+  expect(result.outputs.find((o) => o.path === "Main.js")!.text).not.toContain("customElements.define");
 });
 
 afterAll(() => rm(join(import.meta.dir, ".custom-elements-ts"), { recursive: true, force: true }));

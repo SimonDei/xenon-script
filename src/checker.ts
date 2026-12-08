@@ -3169,6 +3169,15 @@ class BodyChecker {
           continue;
         }
         const usage = attributeUsage(info);
+        if (info.qname === "xenon.CustomElement" && owner.kind === "Class") {
+          const element = this.env.classes.get("xenon.HTMLElement");
+          if (!element || !isSubclass(this.info, element) || this.info === element || owner.modifiers.abstract) {
+            this.diags.error("X0834", "`CustomElement` requires a concrete subclass of `HTMLElement`", a.name.span);
+          }
+          if (a.args.some((arg) => arg.kind === "Spread")) {
+            this.diags.error("X0836", "`CustomElement` requires a single name without a spread argument", a.span);
+          }
+        }
         if (!usage.targets.has(target)) {
           const allowed = [...usage.targets].map((x) => x.toLowerCase() + (x === "Class" ? "es" : "s")).join(", ");
           const d = this.diags.error("X0834", `\`${info.decl.name.name}\` can't be used on ${what}`, a.name.span, `allowed on ${allowed}`);

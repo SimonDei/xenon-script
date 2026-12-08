@@ -362,6 +362,12 @@ export function generate(files: A.XenonFile[], check: CheckResult, mainClass: Cl
   }
   if (!mainClass) return out;
   const entry = new Writer();
+  const registeredModules = new Set([...check.classes.values()]
+    .filter((info) => !info.file.file.prelude && !info.file.file.generated && info.decl.attributes?.some((a) => check.typeResolutions.get(a.name)?.qname === "xenon.CustomElement"))
+    .map((info) => info.module));
+  for (const module of registeredModules) {
+    if (module !== mainClass.module) entry.line(`import ${jsString("./" + module)};`);
+  }
   entry.line(`import { ${mainClass.decl.name.name} } from ${jsString("./" + mainClass.module)};`);
   entry.line();
   entry.line(`new ${mainClass.decl.name.name}();`);
@@ -1087,6 +1093,10 @@ class ModuleGen {
     this.afterClass = [];
     if (this.elementClass && !shakeable) this.w.line(`${this.helper("$component")}(${decl.name.name});`);
     this.attributeTable(info, decl);
+    const registration = decl.attributes?.find((a) => this.check.typeResolutions.get(a.name)?.qname === "xenon.CustomElement");
+    if (registration?.args[0] && registration.args[0].kind !== "Spread") {
+      this.w.line(`customElements.define(${this.expr(registration.args[0]).code}, ${decl.name.name});`);
+    }
     this.elementClass = previousElementClass;
   }
 

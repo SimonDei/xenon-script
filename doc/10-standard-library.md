@@ -392,7 +392,22 @@ Some details:
   `const FileList`.
 - `querySelector` gives `Element?`; check it or use `if (var el = …)`.
 - A class can extend `HTMLElement` (its constructor is `protected`: `super()` only) and be registered
-  with `customElements.define('x-name', Cls)`. The browser calls `connectedCallback()`,
+  with `customElements.define('x-name', Cls)` or `[CustomElement('x-name')]`:
+
+  ```actionscript
+  [CustomElement('x-counter')]
+  public class Counter extends HTMLElement {
+    public function connectedCallback():Void { textContent = 'Ready' }
+  }
+  ```
+
+  The attribute requires a concrete `HTMLElement` subclass. Registration happens when the class's
+  module loads; application entry modules load annotated classes automatically, including in bundles.
+  Libraries have no application entry, so import their element modules to register them. The browser
+  validates the tag and throws if the name or constructor is already registered. Do not also call
+  `customElements.define` for the same class. A user-defined attribute with the same name shadows the
+  built-in attribute and keeps its own behavior.
+  The browser calls `connectedCallback()`,
   `disconnectedCallback()` and `attributeChangedCallback(name, old, value)` for the names a
   `public static get observedAttributes():Array<String>` lists. The subclass shares its
   member names with the DOM's: a method `remove()` would override `Element.remove`.
