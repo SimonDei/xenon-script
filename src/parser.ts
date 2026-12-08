@@ -1510,13 +1510,14 @@ export class Parser {
 
   private loopVar(): A.LoopVar {
     const start = this.tok.span.start;
-    const decl = this.is("var") || this.is("final") ? this.advance().value as A.LoopVar["decl"] : "var";
+    const explicitDecl = this.is("var") || this.is("final");
+    const decl = explicitDecl ? this.advance().value as A.LoopVar["decl"] : "var";
     if (this.is("{") || this.is("[")) {
       const pattern = this.parsePattern();
       const type = this.eat(":") ? this.parseType() : undefined;
       return { decl, name: { name: "", span: pattern.span }, pattern, type, span: this.sp(start) };
     }
-    const prefix = this.startsPrefixDeclaration() ? this.parsePrefixType() : undefined;
+    const prefix = !explicitDecl && this.startsPrefixDeclaration() ? this.parsePrefixType() : undefined;
     const name = this.ident("a loop variable name");
     const type = prefix ?? (this.eat(":") ? this.parseType() : undefined);
     return { decl, name, type, span: this.sp(start) };

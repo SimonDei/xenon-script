@@ -145,6 +145,8 @@ public class Main {
     'a' | 'b' choice = 'a';
     for (Int i = 0; i < names.length; i++) trace(names[i]);
     for (String item of names) trace(item);
+    for (var item of names) trace(item);
+    for (final item of names) trace(item);
     if (String found = value) trace(found);
     trace(choice, groups);
   }
