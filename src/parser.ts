@@ -105,6 +105,27 @@ export class Parser {
     }
   }
 
+  /** Distinguish a `void` local function from the unary `void` operator in C-style mode. */
+  private startsVoidFunction(): boolean {
+    const trial = new Parser(this.tokens, this.file, this.diags, this.semicolons, this.typeSyntax);
+    trial.sharedTokens = true;
+    trial.i = this.i;
+    try {
+      const { result, failed } = this.diags.speculate(() => {
+        trial.parsePrefixType();
+        if (trial.tok.kind !== "ident") return false;
+        trial.advance();
+        trial.typeParamList();
+        trial.parseParams();
+        return trial.is("{");
+      });
+      return !failed && result;
+    } catch (e) {
+      if (e instanceof ParseError) return false;
+      throw e;
+    }
+  }
+
   /* ----------------------------- helpers ----------------------------- */
 
   private get tok(): Token {
@@ -1124,7 +1145,7 @@ export class Parser {
     if (this.typeSyntax === "c") {
       const saved = this.i;
       const final = !!this.eat("final");
-      if (this.startsPrefixDeclaration()) {
+      if (this.startsPrefixDeclaration() && (final || constexpr || !this.is("void") || this.startsVoidFunction())) {
         const type = this.parsePrefixType();
         const name = this.ident("a variable name");
         if (!final && !constexpr && (this.is("(") || this.is("<"))) {

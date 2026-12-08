@@ -173,6 +173,39 @@ public class Main {
   expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
 });
 
+test("C mode distinguishes discarded expressions from void local functions", async () => {
+  const source = `
+public class Main {
+  public Main() {
+    void log(Int value) { trace(value); }
+    void logGeneric<T>(T value) { trace('generic'); }
+    Int number() { trace(3); return 3; }
+    log(2);
+    logGeneric<String>('value');
+    void number();
+    Int value = 4;
+    void value;
+    void fetch($'/items?count={2}')
+      .then(resp => resp.text())
+      .then(text => trace(text));
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax: "c" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  const main = result.outputs.find((o) => o.path === "Main.js")!.text.replace("export class Main", "class Main");
+  const calls: string[] = [];
+  const run = new Function("fetch", "console", `${main}\nnew Main();`);
+  run((url: string) => {
+    calls.push(url);
+    return Promise.resolve({ text: () => Promise.resolve("done") });
+  }, { log: (value: string | number) => calls.push(String(value)) });
+  await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  expect(calls).toEqual(["2", "generic", "3", "/items?count=2", "done"]);
+  const ts = compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax: "c", target: "ts" });
+  expect(ts.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  expect(typeCheck(ts.outputs, join(import.meta.dir, ".c-void-ts"))).toEqual([]);
+});
+
 test("project and CLI settings are used by the compiler and editor, including dependencies", async () => {
   const dir = await mkdtemp(join(tmpdir(), "xenon-c-types-"));
   try {
