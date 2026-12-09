@@ -132,6 +132,8 @@ const cases: [string, string, string, number?][] = [
   ["trace(3.75.toFixed(1))", "3.75", "constant.numeric.decimal.xenon"],
   // keywords, literals, operators
   ["if (var u:User = find(id)) {} else {}", "else", "keyword.control.conditional.xenon"],
+  ["match (opt) { Some(v) => v, None => 0 }", "match", "keyword.control.conditional.xenon"],
+  ["'abc'.match(~/a/)", "match", "entity.name.function.call.xenon"],
   ["if (x is Dog && y as Cat != null) {}", "is", "keyword.operator.expression.xenon"],
   ["trace(x ?? y, a?.b, ...rest)", "?.", "keyword.operator.optional.xenon"],
   ["trace(x ?? y, a?.b, ...rest)", "...", "keyword.operator.spread.xenon"],
