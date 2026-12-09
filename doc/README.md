@@ -67,6 +67,6 @@ detailed design notes, see [`PLAN.md`](../PLAN.md).
 | Async functions, `void` for unawaited promises, exceptions, JavaScript errors, `catch`, `finally`, scoped destructors, `Disposable`, `using` | [7](07-async-errors-and-resources.md) |
 | Inline constants, `constexpr` (functions, methods, constructors), `consteval`, `nameof`, compile-time limits | [8](08-compile-time-programming.md) |
 | Packages, one shared declaration per file, file-private declarations, Xenon/JS imports, `.d.ts`, vendor code, `native`, global packages | [9](09-packages-and-javascript.md) |
-| Built-in types, arrays, `ArrayList`, `Optional`, `Option`, maps, sets, web APIs, events, DOM, globals | [10](10-standard-library.md) |
+| Built-in types, arrays, `ArrayList`, `Optional`, `Option`, `Result`, maps, sets, web APIs, events, DOM, globals | [10](10-standard-library.md) |
 | CLI, config, JS/TS output, bundles, source maps, LSP, diagnostics | [11](11-compiler-and-editor.md) |
 | Keywords, modifiers, operators, type notation, common diagnostics, current limitations | [12](12-reference.md) |

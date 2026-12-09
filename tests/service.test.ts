@@ -51,6 +51,16 @@ test("option constructors are offered in expression completion and resolve to th
   expect(p.definition("Main.xn", text.indexOf("None") + 1)[0]?.path).toEndWith("Option.xn");
 });
 
+test("result constructors are offered in expression completion and resolve to their declarations", () => {
+  const text = `public class Main { public function Main() { trace(Ok(1), Err('bad')) } }`;
+  const p = project({ "Main.xn": text });
+  const items = p.completions("Main.xn", text.indexOf("Err") + 1);
+  expect(items.find((item) => item.label === "Ok")?.kind).toBe("method");
+  expect(items.find((item) => item.label === "Err")?.kind).toBe("method");
+  expect(p.hover("Main.xn", text.indexOf("Ok") + 1)?.contents).toContain("Result.Ok");
+  expect(p.definition("Main.xn", text.indexOf("Err") + 1)[0]?.path).toEndWith("Result.xn");
+});
+
 test("lowercase primitive aliases are offered in type and expression completion", () => {
   const text = `public class Main {
   public function Main() {

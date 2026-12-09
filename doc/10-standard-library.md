@@ -141,6 +141,30 @@ for `None`; `map` preserves `Some(null)`. `Some` and `None` can be shadowed by l
 other names in scope. Annotate a variable initialized with `None` as `Option<T>` to retain its value
 type; without a contextual type, `None` has type `Option<*>`.
 
+## `Result<T, E>`
+
+`Result<T, E>` contains either an `Ok` value of type `T` or an `Err` value of type `E`. Both
+variants can contain null if their value type is nullable.
+
+```actionscript check
+var result:Result<Int, String> = Ok(7)
+var failure:Result<Int, String> = Err('not found')
+trace(result.map((value) => value * 2).unwrap())
+trace(failure.isErr(), failure.unwrapErr(), failure.unwrapOr(0))
+```
+
+```text output
+14
+true not found 0
+```
+
+`unwrap()` and `unwrapErr()` throw `StateException` on the opposite variant. `unwrapOrElse` calls
+its fallback with the error only for `Err`. `map` transforms an `Ok`, `mapErr` transforms an `Err`,
+and `flatMap` chains operations with the same error type. Callbacks for the other variant are not
+called. Bare `Ok` and `Err` can be shadowed by local names. Annotate a result as `Result<T, E>` to
+retain both types: without context, `Ok(value)` has type `Result<T, *>` and `Err(error)` has type
+`Result<*, E>`.
+
 ## `Map` and `Set`
 
 ```actionscript check

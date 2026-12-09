@@ -27,6 +27,8 @@ export const TYPED_GLOBALS = new Map([
 export const IMPLICIT_STATIC_MEMBERS = new Map([
   ["Some", "xenon.Option"],
   ["None", "xenon.Option"],
+  ["Ok", "xenon.Result"],
+  ["Err", "xenon.Result"],
 ]);
 
 /** Hidden JS globals and what to use instead (reported as a hint on "cannot find"). */

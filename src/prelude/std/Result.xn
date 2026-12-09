@@ -1,0 +1,56 @@
+// An immutable success or error value, including null in either variant.
+package xenon {
+  public final class Result<T, E> {
+    private final success:Bool
+    private final value:T
+    private final error:E
+
+    private function Result(success:Bool, value:T, error:E) {
+      this.success = success
+      this.value = value
+      this.error = error
+    }
+
+    public static function Ok<T>(value:T):Result<T, *> => new Result<T, *>(true, value, null)
+    public static function Err<E>(error:E):Result<*, E> => new Result<*, E>(false, null, error)
+
+    public function isOk():Bool => success
+    public function isErr():Bool => !success
+
+    /** Returns the success value, or throws when this result is Err. */
+    public function unwrap():T {
+      if (success) return value
+      throw new StateException('Cannot unwrap Err')
+    }
+
+    /** Returns the error value, or throws when this result is Ok. */
+    public function unwrapErr():E {
+      if (!success) return error
+      throw new StateException('Cannot unwrapErr Ok')
+    }
+
+    public function unwrapOr(other:T):T => success ? value : other
+
+    public function unwrapOrElse(fallback:(error:E) -> T):T => success ? value : fallback(error)
+
+    public function map<U>(mapper:(value:T) -> U):Result<U, E> {
+      if (success) return Result.Ok(mapper(value))
+      return Result.Err(error)
+    }
+
+    public function mapErr<F>(mapper:(error:E) -> F):Result<T, F> {
+      if (success) return Result.Ok(value)
+      return Result.Err(mapper(error))
+    }
+
+    public function flatMap<U>(mapper:(value:T) -> Result<U, E>):Result<U, E> {
+      if (success) return mapper(value)
+      return Result.Err(error)
+    }
+
+    override public function toString():String {
+      if (success) return $'Ok({value})'
+      return $'Err({error})'
+    }
+  }
+}
