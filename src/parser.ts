@@ -1878,6 +1878,7 @@ export class Parser {
     const start = t.span.start;
     switch (t.kind) {
       case "ident":
+        if (t.value === "match" && this.matchAhead()) return this.parseMatch();
         if (this.is("=>", this.peekTok()) && !this.peekTok().nl) return this.parseFunction(true);
         this.advance();
         return { kind: "Ident", name: t.value, span: t.span };
@@ -2061,6 +2062,139 @@ export class Parser {
     const value = this.parseAssign();
     this.expectClose("]", open);
     return { kind: "Comprehension", clauses, value, span: this.sp(start) };
+  }
+
+  /** At `match`: is this `match (expr) { ... }`? Looks past balanced `(...)` for `{`. */
+  private matchAhead(): boolean {
+    if (!this.is("(", this.peekTok())) return false;
+    let depth = 0;
+    let j = this.i + 1;
+    for (; j < this.tokens.length; j++) {
+      const t = this.tokens[j]!;
+      if (t.kind === "eof") return false;
+      if (t.kind === "punct" && (t.value === "(" || t.value === "[" || t.value === "{")) depth++;
+      if (t.kind === "punct" && (t.value === ")" || t.value === "]" || t.value === "}")) {
+        depth--;
+        if (depth === 0) break;
+      }
+    }
+    const after = this.tokens[j + 1];
+    return !!after && after.kind === "punct" && after.value === "{";
+  }
+
+  private parseMatch(): A.Expr {
+    const start = this.advance().span.start; // match
+    const open = this.expect("(");
+    const discriminant = this.parseExpr();
+    this.expectClose(")", open);
+    const brace = this.expect("{");
+    const arms: A.MatchArm[] = [];
+    while (!this.is("}") && !this.atEof()) {
+      const armStart = this.i;
+      const armSpanStart = this.tok.span.start;
+      try {
+        const pattern = this.parseMatchPattern();
+        this.expect("=>");
+        const body = this.is("{") ? this.parseBlock() : this.parseAssign();
+        arms.push({ pattern, body, span: this.sp(armSpanStart) });
+        if (!this.eat(",") && !this.is("}") && !this.atEof() && body.kind !== "Block" && !this.tok.nl) {
+          this.unexpected("`,` or a line break between `match` arms");
+        }
+      } catch (e) {
+        if (!(e instanceof ParseError)) throw e;
+        this.syncMatchArm(armStart);
+      }
+    }
+    this.expectClose("}", brace);
+    return { kind: "Match", discriminant, arms, span: this.sp(start) };
+  }
+
+  private syncMatchArm(start: number) {
+    if (this.i === start) this.advance();
+    let depth = 0;
+    while (!this.atEof()) {
+      if (depth === 0 && (this.eat(",") || this.is("}") || this.tok.nl)) return;
+      if (this.is("{") || this.is("(") || this.is("[")) depth++;
+      if (this.is("}") || this.is(")") || this.is("]")) depth = Math.max(0, depth - 1);
+      this.advance();
+    }
+  }
+
+  private parseMatchPattern(): A.MatchPattern {
+    const t = this.tok;
+    const start = t.span.start;
+    if (t.kind === "ident" && t.value === "_") {
+      this.advance();
+      return { kind: "Wildcard", span: t.span };
+    }
+    if (t.kind === "keyword") {
+      if (t.value === "true" || t.value === "false") {
+        this.advance();
+        return { kind: "Expr", expr: { kind: "Bool", value: t.value === "true", span: t.span }, span: t.span };
+      }
+      if (t.value === "null") {
+        this.advance();
+        return { kind: "Expr", expr: { kind: "Null", span: t.span }, span: t.span };
+      }
+      if (t.value === "undefined") {
+        this.advance();
+        return { kind: "Expr", expr: { kind: "Undefined", span: t.span }, span: t.span };
+      }
+    }
+    if (t.kind === "number") {
+      this.advance();
+      return { kind: "Expr", expr: { kind: "Number", raw: t.value, value: Number(t.value.replaceAll("_", "")), span: t.span }, span: t.span };
+    }
+    if (t.kind === "string") {
+      this.advance();
+      return { kind: "Expr", expr: { kind: "String", value: t.value, span: t.span }, span: t.span };
+    }
+    if ((this.is("-") || this.is("+")) && this.peekTok().kind === "number") {
+      const op = this.advance();
+      const num = this.advance();
+      const numExpr: A.Expr = { kind: "Number", raw: num.value, value: Number(num.value.replaceAll("_", "")), span: num.span };
+      return { kind: "Expr", expr: { kind: "Unary", op: op.value, arg: numExpr, span: this.sp(start) }, span: this.sp(start) };
+    }
+    if (t.kind === "ident") {
+      const parts: A.Ident[] = [this.ident()];
+      while (this.eat(".")) parts.push(this.memberName());
+      if (this.is("(")) {
+        const open = this.advance();
+        let binding: A.Ident | undefined;
+        if (!this.is(")")) binding = this.ident("a binding name or `_`");
+        else this.diags.error("X0347", `\`${parts.at(-1)!.name}\` pattern requires a binding`, this.sp(start), "add a binding name or `_`");
+        this.expectClose(")", open);
+        return {
+          kind: "Variant",
+          qualifier: parts.length > 1 ? parts.slice(0, -1) : undefined,
+          name: parts.at(-1)!,
+          binding,
+          hasParens: true,
+          span: this.sp(start),
+        };
+      }
+      const isOptionVariant = (parts.length === 1 && (parts[0]!.name === "None" || parts[0]!.name === "Some")) ||
+        (parts.length === 2 && parts[0]!.name === "Option" && (parts[1]!.name === "None" || parts[1]!.name === "Some")) ||
+        (parts.length === 3 && parts[0]!.name === "xenon" && parts[1]!.name === "Option" && (parts[2]!.name === "None" || parts[2]!.name === "Some"));
+      const isResultVariant = (parts.length === 1 && (parts[0]!.name === "Ok" || parts[0]!.name === "Err")) ||
+        (parts.length === 2 && parts[0]!.name === "Result" && (parts[1]!.name === "Ok" || parts[1]!.name === "Err")) ||
+        (parts.length === 3 && parts[0]!.name === "xenon" && parts[1]!.name === "Result" && (parts[2]!.name === "Ok" || parts[2]!.name === "Err"));
+      if (isOptionVariant || isResultVariant) {
+        return {
+          kind: "Variant",
+          qualifier: parts.length > 1 ? parts.slice(0, -1) : undefined,
+          name: parts.at(-1)!,
+          hasParens: false,
+          span: this.sp(start),
+        };
+      }
+      let expr: A.Expr = { kind: "Ident", name: parts[0]!.name, span: parts[0]!.span };
+      for (let i = 1; i < parts.length; i++) {
+        expr = { kind: "Member", object: expr, name: parts[i]!, optional: false, span: span(this.file, start, parts[i]!.span.end) };
+      }
+      return { kind: "Expr", expr, span: this.sp(start) };
+    }
+    this.unexpected("a match pattern");
   }
 
   /** At `(`: is this the parameter list of an arrow function? Looks past `)` for `=>` or `: Type =>`. */

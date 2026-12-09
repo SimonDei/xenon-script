@@ -1445,6 +1445,14 @@ export class XenonProject {
           else declaredHere.push({ name: v.name, type: v.type ? check.typeNodeTypes.get(v.type) : check.bindingTypes.get(v.name) });
         }
       }
+      if (node.kind === "Match") {
+        for (const arm of node.arms as A.MatchArm[]) {
+          if (offset >= arm.span.start && offset <= arm.span.end && offset > arm.pattern.span.end &&
+              arm.pattern.kind === "Variant" && arm.pattern.binding && arm.pattern.binding.name !== "_") {
+            declaredHere.push({ name: arm.pattern.binding, type: check.bindingTypes.get(arm.pattern.binding) });
+          }
+        }
+      }
       const variable = (node as { variable?: A.LoopVar }).variable;
       if (variable?.pattern) declaredHere.push(...bindings(variable.pattern));
       else if (variable?.name) declaredHere.push({ name: variable.name, type: variable.type && check.typeNodeTypes.get(variable.type) });

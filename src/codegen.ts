@@ -1,5 +1,6 @@
 import { posix } from "node:path";
 import type * as A from "./ast.ts";
+import { completes } from "./flow.ts";
 import { accessorHalf, type CheckResult, chainDestructor, type ClassInfo, findMember, isManualDisposable, isNative, jsNameOf, type MemberSig, type RuntimeCheck, type TypedefInfo, visibilityOf } from "./checker.ts";
 import { bind, isSubclass, nonNull, subst, supertypes, type Type } from "./types.ts";
 import { constToJs, fold, isPrimitive } from "./consteval.ts";
@@ -1417,6 +1418,73 @@ class ModuleGen {
   }
 
   /** Code for a function expression, arrow function or local function declaration. */
+  private matchExpr(e: A.Expr & { kind: "Match" }): Code {
+    const saved = { w: this.w, temps: this.temps, fnTemps: this.fnTemps };
+    this.w = new Writer(this.markers);
+    this.temps = new Map();
+    this.fnTemps = [];
+    const async = containsAwait(e);
+    try {
+      const fresh = (base: string) => {
+        let name: string;
+        do name = this.temp(base); while (e.span.file.text.includes(name));
+        return name;
+      };
+      const at = this.w.mark();
+      const disc = fresh("$match");
+      this.withTemps(() => {
+        const init = this.wrap(this.expr(e.discriminant), P.assign);
+        return this.stmtTemps!.length > 0
+          ? [`${disc} = ${init};`]
+          : [`const ${disc} = ${init};`];
+      }, () => `let ${disc}${this.ts ? ": any" : ""};`);
+      let hasWildcard = false;
+      e.arms.forEach((arm, idx) => {
+        const p = arm.pattern;
+        if (p.kind === "Wildcard") {
+          hasWildcard = true;
+          this.w.line(idx === 0 ? "{" : "else {");
+        } else {
+          let cond: string;
+          if (p.kind === "Variant") {
+            const method = p.name.name === "Some" ? "isSome" : p.name.name === "None" ? "isNone" : p.name.name === "Ok" ? "isOk" : "isErr";
+            cond = `${disc}.${method}()`;
+          } else if (p.expr.kind === "Null") {
+            cond = `${disc} == null`;
+          } else {
+            cond = `${disc} === ${this.wrap(this.expr(p.expr), P.eq)}`;
+          }
+          this.w.line(`${idx === 0 ? "if" : "else if"} (${cond}) {`);
+        }
+        this.w.indent();
+        if (p.kind === "Variant" && p.binding && p.binding.name !== "_") {
+          const unwrap = p.name.name === "Err" ? "unwrapErr" : "unwrap";
+          this.w.line(`const ${this.name(p.binding)} = ${disc}.${unwrap}();`);
+        }
+        if (arm.body.kind === "Block") {
+          this.stmtList(arm.body.body);
+          if (completes(arm.body)) this.w.line("return;");
+        } else {
+          const exprBody = arm.body;
+          this.withTemps(() => [`return ${this.expr(exprBody).code};`]);
+        }
+        this.w.dedent();
+        this.w.line("}");
+      });
+      if (!hasWildcard) this.w.line(`throw new Error("Non-exhaustive match");`);
+      if (this.fnTemps.length > 0) this.w.insertAt(at, this.tempDecl());
+      const inner = this.w.marked().replace(/\n$/, "");
+      const t = this.ts ? this.check.exprTypes.get(e) : undefined;
+      const retAnn = t ? `: ${async ? `Promise<${this.tsType(t)}>` : this.tsType(t)}` : "";
+      return {
+        code: `${async ? "await " : ""}(${async ? "async " : ""}()${retAnn} => {\n${inner}\n})()`,
+        prec: async ? P.unary : P.call,
+      };
+    } finally {
+      Object.assign(this, saved);
+    }
+  }
+
   private fn(f: A.FunctionNode): Code {
     const saved = { w: this.w, temps: this.temps, fnTemps: this.fnTemps };
     this.w = new Writer(this.markers);
@@ -2155,6 +2223,8 @@ class ModuleGen {
           code: `${this.wrap(this.expr(e.cond), P.or)} ? ${this.wrap(this.expr(e.then), P.assign)} : ${this.wrap(this.expr(e.else), P.assign)}`,
           prec: P.cond,
         };
+      case "Match":
+        return this.matchExpr(e);
       case "TypeOp":
         return this.typeOp(e);
       case "TypeCheck": {

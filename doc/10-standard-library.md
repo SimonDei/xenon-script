@@ -137,7 +137,8 @@ true true true
 
 `unwrap()` returns the value or throws `StateException` for `None`. `unwrapOr` supplies a fallback;
 `unwrapOrElse` calls its supplier only for `None`. `map`, `flatMap` and `filter` skip their callbacks
-for `None`; `map` preserves `Some(null)`. `Some` and `None` can be shadowed by local names, just like
+for `None`; `map` preserves `Some(null)`. `match (opt) { Some(v) => …, None => … }` handles both
+variants as an exhaustive expression (see [chapter 4](04-control-flow-and-functions.md#match)). `Some` and `None` can be shadowed by local names, just like
 other names in scope. Annotate a variable initialized with `None` as `Option<T>` to retain its value
 type; without a contextual type, `None` has type `Option<*>`.
 
@@ -161,7 +162,8 @@ true not found 0
 `unwrap()` and `unwrapErr()` throw `StateException` on the opposite variant. `unwrapOrElse` calls
 its fallback with the error only for `Err`. `map` transforms an `Ok`, `mapErr` transforms an `Err`,
 and `flatMap` chains operations with the same error type. Callbacks for the other variant are not
-called. Bare `Ok` and `Err` can be shadowed by local names. Annotate a result as `Result<T, E>` to
+called. `match (res) { Ok(v) => …, Err(e) => … }` handles both variants exhaustively (see
+[chapter 4](04-control-flow-and-functions.md#match)). Bare `Ok` and `Err` can be shadowed by local names. Annotate a result as `Result<T, E>` to
 retain both types: without context, `Ok(value)` has type `Result<T, *>` and `Err(error)` has type
 `Result<*, E>`.
 

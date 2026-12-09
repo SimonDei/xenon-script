@@ -97,6 +97,10 @@ export const CODES: Record<string, CodeInfo> = {
   X0345: c("declaration after `defer`", "`defer` runs a statement or block when the enclosing block ends. A declaration on its own (`defer var x = …`) would only exist inside the deferred code: put it in a block with the code that uses it, `defer { … }`."),
   X0343: c("duplicate case", "Two `case` labels have the same constant value."),
   X0344: c("several defaults", "A `switch` has at most one `default`."),
+  X0346: c("non-exhaustive match", "Every possible value in a `match` expression must be handled, or covered by a `_` wildcard arm."),
+  X0347: c("invalid match pattern", "Variant patterns (`Some(v)`, `None`, `Ok(v)`, `Err(e)`) must match the matched type and use valid bindings."),
+  X0348: c("duplicate or unreachable match arm", "This `match` arm duplicates an earlier pattern or follows a `_` wildcard arm."),
+  X0349: c("jump out of `match` arm", "`break` and `continue` cannot jump out of a `match` arm block."),
 
   // ---- literals ----
   X0350: c("bad regex flag", "Valid regular expression flags are d g i m s u v y, each at most once."),

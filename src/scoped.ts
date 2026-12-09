@@ -420,6 +420,14 @@ class ScopedChecker {
         return this.result.resolutions.get(e)?.kind === "member" ? "owned" : "borrowed";
       case "Conditional":
         return combine(this.origin(e.then), this.origin(e.else));
+      case "Match": {
+        let acc: Origin | undefined;
+        for (const arm of e.arms) {
+          const o = arm.body.kind === "Block" ? "borrowed" : this.origin(arm.body);
+          acc = acc ? combine(acc, o) : o;
+        }
+        return acc ?? "borrowed";
+      }
       case "Binary":
         return e.op === "??" || e.op === "||" || e.op === "&&" ? combine(this.origin(e.left), this.origin(e.right)) : "borrowed";
       case "TypeOp":
@@ -631,6 +639,20 @@ class ScopedChecker {
         this.visit(e.cond, "use");
         this.visit(e.then, arms);
         return this.visit(e.else, arms);
+      case "Match":
+        this.visit(e.discriminant, "use");
+        for (const arm of e.arms) {
+          if (arm.pattern.kind === "Expr") this.visit(arm.pattern.expr, "use");
+          if (arm.pattern.kind === "Variant" && arm.pattern.binding && arm.pattern.binding.name !== "_") {
+            this.fn.locals.add(arm.pattern.binding.span);
+          }
+          if (arm.body.kind === "Block") {
+            for (const s of arm.body.body) this.stmt(s);
+          } else {
+            this.visit(arm.body, arms);
+          }
+        }
+        return;
       case "TypeOp":
       case "TypeCheck": {
         const inner = scopedClass(this.type(e.expr));

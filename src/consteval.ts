@@ -156,6 +156,20 @@ export function fold(e: A.Expr, lookup: ConstLookup): Fold {
       if (!c.ok) return c;
       return fold(c.value ? e.then : e.else, lookup);
     }
+    case "Match": {
+      const d = fold(e.discriminant, lookup);
+      if (!d.ok) return d;
+      for (const arm of e.arms) {
+        if (arm.body.kind === "Block" || arm.pattern.kind === "Variant") return notConst(e);
+        if (arm.pattern.kind === "Wildcard") return fold(arm.body, lookup);
+        const p = fold(arm.pattern.expr, lookup);
+        if (!p.ok) return p;
+        if (arm.pattern.expr.kind === "Null" ? d.value == null : d.value === p.value) {
+          return fold(arm.body, lookup);
+        }
+      }
+      return notConst(e);
+    }
     case "Call": {
       // `nameof(user.email)`: the name (the checker makes sure it exists).
       if (e.callee.kind === "Ident" && e.callee.name === "nameof" && e.args.length === 1) {

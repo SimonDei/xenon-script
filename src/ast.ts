@@ -322,6 +322,17 @@ export type HtmlChild =
   | { kind: "Text"; value: string; span: Span }
   | { kind: "Expr"; expr: Expr; span: Span };
 
+export type MatchPattern =
+  | { kind: "Wildcard"; span: Span }
+  | { kind: "Variant"; qualifier?: Ident[]; name: Ident; binding?: Ident; hasParens: boolean; span: Span }
+  | { kind: "Expr"; expr: Expr; span: Span };
+
+export interface MatchArm {
+  pattern: MatchPattern;
+  body: Block | Expr;
+  span: Span;
+}
+
 export type Expr =
   | { kind: "Ident"; name: string; span: Span }
   | { kind: "This"; span: Span }
@@ -359,6 +370,7 @@ export type Expr =
   | { kind: "InRange"; value: Expr; start: Expr; end?: Expr; inclusive: boolean; span: Span }
   | { kind: "Assign"; op: string; target: Expr; value: Expr; opSpan: Span; span: Span }
   | { kind: "Conditional"; cond: Expr; then: Expr; else: Expr; span: Span }
+  | { kind: "Match"; discriminant: Expr; arms: MatchArm[]; span: Span }
   | { kind: "TypeOp"; op: "is" | "as"; expr: Expr; type: TypeNode; span: Span }
   /** `(expr : Type)`: a compile-time type check (no runtime effect): `expr` is typed against `Type`, the result is a `Type`. */
   | { kind: "TypeCheck"; expr: Expr; type: TypeNode; span: Span }

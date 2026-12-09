@@ -3058,6 +3058,10 @@ class BodyChecker {
   private targets: ("loop" | "switch")[] = [];
   /** The `defer` whose body is being checked: `return`, and `break`/`continue` to outside it, can't leave it. */
   private deferBody?: A.Stmt & { kind: "Defer" };
+  /** The `match` expression whose arm block is being checked: `break` and `continue` can't leave it. */
+  private matchBody?: A.Expr & { kind: "Match" };
+  /** Active `match` arm block return target (when inside `pattern => { ... }`). */
+  private matchReturns?: { expected?: Type; origin?: { span: Span; label: string }; types: { type: Type; span: Span }[] };
   /** Definite-assignment state of `final` locals/fields that must be assigned exactly once. */
   private da = new Map<object, DAState>();
   private optionalAssignmentCheckpoint?: { link: A.Expr; state?: Map<object, DAState> };
@@ -3527,6 +3531,10 @@ class BodyChecker {
         }
         case "InRange": return ok(e.value) && ok(e.start) && (!e.end || ok(e.end));
         case "Conditional": return ok(e.cond) && ok(e.then) && ok(e.else);
+        case "Match":
+          return ok(e.discriminant) && e.arms.every((arm) =>
+            (arm.pattern.kind === "Wildcard" || (arm.pattern.kind === "Expr" && ok(arm.pattern.expr)) || bad({ span: arm.pattern.span } as A.Expr, "this pattern")) &&
+            (arm.body.kind !== "Block" ? ok(arm.body) : bad({ span: arm.body.span } as A.Expr, "a block arm")));
         case "Ident": {
           if (isLocal(e) || ownField(e)) return true;
           return this.env.result.inlineValues.has(e) || bad(e, `\`${e.name}\``, "not a parameter, local, field or `constexpr` constant");
@@ -3867,12 +3875,14 @@ class BodyChecker {
       case "Break":
         if (this.targets.length === 0) {
           if (this.deferBody) this.leavesDefer(s, "break");
+          else if (this.matchBody) this.leavesMatch(s, "break");
           else this.diags.error("X0340", "`break` outside of a loop or `switch`", s.span);
         }
         return;
       case "Continue":
         if (!this.targets.includes("loop")) {
           if (this.deferBody) this.leavesDefer(s, "continue");
+          else if (this.matchBody) this.leavesMatch(s, "continue");
           else this.diags.error("X0341", "`continue` outside of a loop", s.span);
         }
         return;
@@ -4127,11 +4137,40 @@ class BodyChecker {
       .note("deferred code runs while its block is already ending: it can't return, or break out of a loop around the block");
   }
 
+  /** X0349: `break`/`continue` would leave a `match` arm block. */
+  private leavesMatch(s: A.Stmt, what: string) {
+    this.diags.error("X0349", `\`${what}\` can't leave a \`match\` arm`, s.span, `\`${what}\` inside \`match\` arm`)
+      .secondary(span(s.span.file, this.matchBody!.span.start, this.matchBody!.span.start + "match".length), "matched here");
+  }
+
   private returnStmt(s: A.Stmt & { kind: "Return" }, scope: Scope) {
     const m = this.method;
     if (!m) return;
     if (this.deferBody) {
       this.leavesDefer(s, "return");
+      return;
+    }
+    if (this.matchReturns) {
+      const exp = this.matchReturns.expected;
+      if (!s.value) {
+        if (exp && exp.kind !== "void" && !isDynamic(exp)) {
+          this.diags.error("X0313", `this \`match\` arm must return a \`${typeToString(exp)}\``, s.span, "missing return value");
+        } else {
+          this.matchReturns.types.push({ type: T.void, span: s.span });
+        }
+        return;
+      }
+      if (exp) {
+        if (exp.kind === "void") {
+          this.expr(s.value, scope);
+          this.diags.error("X0312", "this `match` arm can't return a value", s.value.span);
+        } else {
+          this.checkAssign(s.value, exp, this.matchReturns.origin, scope);
+          this.matchReturns.types.push({ type: exp, span: s.value.span });
+        }
+      } else {
+        this.matchReturns.types.push({ type: this.expr(s.value, scope), span: s.value.span });
+      }
       return;
     }
     if (m.isConstructor) this.finalFieldsAssigned(s.span, "the constructor can return here");
@@ -4517,6 +4556,10 @@ class BodyChecker {
         return;
       }
     }
+    if (e.kind === "Match" && expected.kind !== "any" && expected.kind !== "error" && expected.kind !== "void") {
+      this.record(e, this.matchExpr(e, scope, expected, origin));
+      return;
+    }
     // Generic calls and `new` can infer type arguments from the expected type.
     if (e.kind === "Call" || e.kind === "New" || e.kind === "PropertyReference") this.expected = expected;
     if (e.kind === "Object" && expected.kind === "shape") {
@@ -4868,6 +4911,8 @@ class BodyChecker {
         return this.assign(e, scope);
       case "Conditional":
         return this.conditional(e, scope);
+      case "Match":
+        return this.matchExpr(e, scope);
       case "Await":
         return this.awaitExpr(e, scope);
       case "Function":
@@ -6149,7 +6194,7 @@ class BodyChecker {
     const contextRet = !f.returnType && context && f.body.kind === "Block";
     // An object literal's getter written `=> expr` without a type takes the expression's type.
     const inferredFrom = f.exprBody && !f.returnType && !f.async && !contextRet ? returnedExpr(f.body) : undefined;
-    const saved = { method: this.method, targets: this.targets, deferBody: this.deferBody, beforeSuper: this.beforeSuper, superCall: this.superCall, constMethod: this.constMethod, objectThis: this.objectThis };
+    const saved = { method: this.method, targets: this.targets, deferBody: this.deferBody, matchBody: this.matchBody, matchReturns: this.matchReturns, beforeSuper: this.beforeSuper, superCall: this.superCall, constMethod: this.constMethod, objectThis: this.objectThis };
     if (!f.arrow) {
       this.constMethod = undefined; // a `function` expression has its own `this`
       this.objectThis = this.thisOf.get(f);
@@ -6163,6 +6208,8 @@ class BodyChecker {
     this.method = { ret: bodyRet, retSpan: f.returnType?.span, isConstructor: false, name: f.name?.name ?? "function", async: f.async, consteval: false, asyncAt };
     this.targets = [];
     this.deferBody = undefined;
+    this.matchBody = undefined;
+    this.matchReturns = undefined;
     this.beforeSuper = false;
     this.superCall = undefined;
     this.loopDepth++; // a closure may run any number of times: outer finals can't be assigned in it
@@ -6195,7 +6242,7 @@ class BodyChecker {
       } else if (f.returnType) {
         if (bodyRet.kind === "void") this.expr(f.body, inner);
         else this.checkAssign(f.body, bodyRet, { span: f.returnType.span, label: "expected because of this return type" }, inner);
-      } else if (context && !f.async && ["Object", "Array", "Function"].includes(f.body.kind) && context.ret.kind !== "void" && !isDynamic(context.ret)) {
+      } else if (context && !f.async && ["Object", "Array", "Function", "Match"].includes(f.body.kind) && context.ret.kind !== "void" && !isDynamic(context.ret)) {
         // `tag => ({ get: … })` where a `(tag:String) -> Parser` is expected: the literal is typed from `Parser`.
         this.checkAssign(f.body, context.ret, undefined, inner);
         bodyRet = context.ret;
@@ -7671,6 +7718,262 @@ class BodyChecker {
       .secondary(e.then.span, `\`${typeToString(a)}\``)
       .secondary(e.else.span, `\`${typeToString(b)}\``);
     return T.error;
+  }
+
+  private matchExpr(
+    e: A.Expr & { kind: "Match" },
+    scope: Scope,
+    expected?: Type,
+    origin?: { span: Span; label: string },
+  ): Type {
+    const discType = this.valueExpr(e.discriminant, scope);
+    const isOption = discType.kind === "class" && discType.info.qname === "xenon.Option";
+    const isResult = discType.kind === "class" && discType.info.qname === "xenon.Result";
+    const isEnum = discType.kind === "class" && !!discType.info.decl.isEnum && !!discType.info.enumValues;
+    const isBool = isPrim(discType, "Bool");
+    const dynOrErr = isDynamic(discType) || discType.kind === "error";
+
+    let hasWildcard = false;
+    let wildcardSpan: Span | undefined;
+    const seenVariants = new Map<string, Span>();
+    const seenLiterals = new Map<string, Span>();
+    const handledEnum = new Set<string>();
+    const handledBools = new Set<boolean>();
+
+    const before = this.snapshot();
+    const ends: Map<object, DAState>[] = [];
+    const armTypes: { type: Type; span: Span }[] = [];
+
+    for (const arm of e.arms) {
+      if (hasWildcard) {
+        this.diags.error("X0348", "unreachable `match` arm", arm.pattern.span, "after `_` wildcard")
+          .secondary(wildcardSpan!, "wildcard `_` here already matches all values");
+      }
+      const armScope = new Scope(scope);
+      this.da = new Map(before);
+
+      const p = arm.pattern;
+      if (p.kind === "Wildcard") {
+        if (!hasWildcard) {
+          hasWildcard = true;
+          wildcardSpan = p.span;
+        }
+      } else if (p.kind === "Variant") {
+        const name = p.name.name;
+        const q = p.qualifier?.map((id) => id.name).join(".");
+        let bindingType: Type | undefined;
+        let variantKey: string | undefined;
+
+        if (name === "Some" || name === "None") {
+          if (q && q !== "Option" && q !== "xenon.Option") {
+            this.diags.error("X0347", `\`${q}.${name}\` is not a valid \`Option\` pattern`, p.span);
+          } else if (!isOption && !dynOrErr) {
+            this.diags.error("X0347", `\`${name}\` pattern can only match an \`Option\``, p.span, `matched value is \`${typeToString(discType)}\``)
+              .secondary(e.discriminant.span, `\`${typeToString(discType)}\``);
+          }
+          if (name === "Some") {
+            if (!p.hasParens) {
+              this.diags.error("X0347", "`Some` pattern requires a binding, e.g. `Some(v)` or `Some(_)`", p.span);
+            }
+            bindingType = isOption ? (discType.args?.[0] ?? T.any) : discType.kind === "error" ? T.error : T.any;
+            variantKey = "Some";
+          } else {
+            if (p.hasParens) {
+              this.diags.error("X0347", "`None` does not take a binding", p.span);
+            }
+            variantKey = "None";
+          }
+        } else if (name === "Ok" || name === "Err") {
+          if (q && q !== "Result" && q !== "xenon.Result") {
+            this.diags.error("X0347", `\`${q}.${name}\` is not a valid \`Result\` pattern`, p.span);
+          } else if (!isResult && !dynOrErr) {
+            this.diags.error("X0347", `\`${name}\` pattern can only match a \`Result\``, p.span, `matched value is \`${typeToString(discType)}\``)
+              .secondary(e.discriminant.span, `\`${typeToString(discType)}\``);
+          }
+          if (!p.hasParens) {
+            this.diags.error("X0347", `\`${name}\` pattern requires a binding, e.g. \`${name}(v)\` or \`${name}(_)\``, p.span);
+          }
+          bindingType = isResult
+            ? ((name === "Ok" ? discType.args?.[0] : discType.args?.[1]) ?? T.any)
+            : discType.kind === "error" ? T.error : T.any;
+          variantKey = name;
+        } else {
+          this.diags.error("X0347", `unknown pattern \`${q ? `${q}.` : ""}${name}\``, p.span);
+        }
+
+        if (variantKey) {
+          const prev = seenVariants.get(variantKey);
+          if (prev) {
+            this.diags.error("X0348", `duplicate \`${variantKey}\` arm`, p.span)
+              .secondary(prev, "first matched here");
+          } else {
+            seenVariants.set(variantKey, p.span);
+          }
+        }
+
+        if (p.binding && p.binding.name !== "_") {
+          const bt = bindingType ?? T.error;
+          const prev = armScope.getOwn(p.binding.name);
+          if (prev) {
+            this.diags.error("X0204", `\`${p.binding.name}\` is already declared in this scope`, p.binding.span)
+              .secondary(prev.nameSpan, "previously declared here");
+          } else {
+            const local: Local = { type: bt, kind: "final", nameSpan: p.binding.span };
+            this.declared.push({ local, name: p.binding });
+            this.env.result.bindingTypes.set(p.binding, bt);
+            armScope.declare(p.binding.name, local);
+          }
+        }
+      } else {
+        const pt = this.valueExpr(p.expr, scope);
+        if (!comparable(discType, pt)) {
+          this.diags.error("X0319", "this pattern can never match", p.expr.span, `\`${typeToString(pt)}\``)
+            .secondary(e.discriminant.span, `the matched value is \`${typeToString(discType)}\``);
+        }
+        const key = this.literalKey(p.expr);
+        if (key !== undefined) {
+          const prev = seenLiterals.get(key);
+          if (prev) {
+            this.diags.error("X0348", "duplicate `match` pattern", p.expr.span)
+              .secondary(prev, "first used here");
+          } else {
+            seenLiterals.set(key, p.expr.span);
+          }
+        }
+        if (isEnum) {
+          const member = this.enumMemberName(p.expr, discType.info);
+          if (member) handledEnum.add(member);
+        }
+        if (isBool) {
+          const v = this.constValue(p.expr);
+          if (v.ok && typeof v.value === "boolean") handledBools.add(v.value);
+        }
+      }
+
+      let armType: Type = T.void;
+      let diverges = false;
+      if (arm.body.kind === "Block") {
+        const saved = { targets: this.targets, matchBody: this.matchBody, matchReturns: this.matchReturns };
+        this.targets = [];
+        this.matchBody = e;
+        this.matchReturns = { expected, origin, types: [] };
+        let returned: { type: Type; span: Span }[];
+        try {
+          this.stmts(arm.body.body, armScope);
+          returned = this.matchReturns.types;
+        } finally {
+          Object.assign(this, saved);
+        }
+        const fallsThrough = completes(arm.body);
+        if (returned.length === 0) {
+          if (!fallsThrough) {
+            diverges = true;
+          } else if (expected && expected.kind !== "void" && !isDynamic(expected)) {
+            const close = span(arm.body.span.file, arm.body.span.end - 1, arm.body.span.end);
+            this.diags.error("X0314", "not all code paths of this `match` arm return a value", close, "execution can reach the end here");
+            armType = expected;
+          } else {
+            armType = T.void;
+          }
+        } else {
+          armType = expected ?? this.combineBranchTypes(e, returned);
+          if (fallsThrough && armType.kind !== "void" && !isDynamic(armType) && armType.kind !== "error") {
+            const close = span(arm.body.span.file, arm.body.span.end - 1, arm.body.span.end);
+            this.diags.error("X0314", "not all code paths of this `match` arm return a value", close, "execution can reach the end here");
+          }
+        }
+      } else {
+        if (expected) {
+          this.checkAssign(arm.body, expected, origin, armScope);
+          armType = expected;
+        } else {
+          armType = this.expr(arm.body, armScope);
+        }
+      }
+
+      if (!diverges) {
+        ends.push(this.snapshot());
+        armTypes.push({ type: armType, span: arm.body.span });
+      }
+    }
+
+    let exhaustive = hasWildcard;
+    if (!hasWildcard && discType.kind !== "error") {
+      if (isOption) {
+        const missing: string[] = [];
+        if (!seenVariants.has("Some")) missing.push("`Some(_)`");
+        if (!seenVariants.has("None")) missing.push("`None`");
+        if (missing.length > 0) {
+          this.diags.error("X0346", `non-exhaustive \`match\`: missing ${missing.join(" and ")}`, e.discriminant.span)
+            .help("add the missing arm(s) or a `_` wildcard arm");
+        } else exhaustive = true;
+      } else if (isResult) {
+        const missing: string[] = [];
+        if (!seenVariants.has("Ok")) missing.push("`Ok(_)`");
+        if (!seenVariants.has("Err")) missing.push("`Err(_)`");
+        if (missing.length > 0) {
+          this.diags.error("X0346", `non-exhaustive \`match\`: missing ${missing.join(" and ")}`, e.discriminant.span)
+            .help("add the missing arm(s) or a `_` wildcard arm");
+        } else exhaustive = true;
+      } else if (isEnum) {
+        const missing = [...discType.info.enumValues!.keys()].filter((n) => !handledEnum.has(n));
+        if (missing.length > 0) {
+          this.diags.error("X0346", `non-exhaustive \`match\`: missing ${missing.map((n) => `\`${discType.info.decl.name.name}.${n}\``).join(", ")}`, e.discriminant.span)
+            .help("add the missing arm(s) or a `_` wildcard arm");
+        } else exhaustive = true;
+      } else if (isBool) {
+        const missing: string[] = [];
+        if (!handledBools.has(true)) missing.push("`true`");
+        if (!handledBools.has(false)) missing.push("`false`");
+        if (missing.length > 0) {
+          this.diags.error("X0346", `non-exhaustive \`match\`: missing ${missing.join(" and ")}`, e.discriminant.span)
+            .help("add the missing arm(s) or a `_` wildcard arm");
+        } else exhaustive = true;
+      } else {
+        this.diags.error("X0346", `non-exhaustive \`match\` over \`${typeToString(discType)}\``, e.discriminant.span)
+          .help("add a `_` wildcard arm to handle remaining values");
+      }
+    } else if (discType.kind === "error") {
+      exhaustive = true;
+    }
+
+    if (!exhaustive) ends.push(before);
+    this.join(ends, before);
+
+    if (expected) return expected;
+    if (armTypes.length === 0) return T.void;
+    return this.combineBranchTypes(e, armTypes);
+  }
+
+  private combineBranchTypes(e: A.Expr, branches: { type: Type; span: Span }[]): Type {
+    let acc = branches[0]!.type;
+    let accSpan = branches[0]!.span;
+    for (let i = 1; i < branches.length; i++) {
+      const { type: b, span: bSpan } = branches[i]!;
+      if (acc.kind === "error" || b.kind === "error") {
+        acc = T.error;
+      } else if (isDynamic(acc) || isDynamic(b)) {
+        acc = T.any;
+      } else if (sameType(acc, b)) {
+        continue;
+      } else if (acc.kind === "null") {
+        acc = nullableOf(b);
+        accSpan = bSpan;
+      } else if (b.kind === "null") {
+        acc = nullableOf(acc);
+      } else if (assignable(acc, b)) {
+        acc = b;
+        accSpan = bSpan;
+      } else if (assignable(b, acc)) {
+        continue;
+      } else {
+        this.diags.error("X0318", "the branches of `match` have incompatible types", e.span)
+          .secondary(accSpan, `\`${typeToString(acc)}\``)
+          .secondary(bSpan, `\`${typeToString(b)}\``);
+        return T.error;
+      }
+    }
+    return acc;
   }
 
   /** `Direction.Up` as a case label: the member name, if `e` names a member of this enum. */

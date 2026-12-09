@@ -176,6 +176,46 @@ public class Main {
 }
 ```
 
+## `match`
+
+`match` is an expression that chooses an arm by pattern and evaluates to that arm's value. Arms are
+separated by `,` or a line break:
+
+```actionscript check
+var opt:Option<int> = Some(7)
+var label = match (opt) {
+  Some(n) => $'got {n}'
+  None => 'empty'
+}
+
+var res:Result<int, String> = Err('missing')
+var count = match (res) {
+  Ok(n) => n
+  Err(err) => {
+    trace('error:', err)
+    return 0
+  }
+}
+trace(label, count)
+```
+
+```text output
+error: missing
+got 7 0
+```
+
+- **Patterns**: `Some(v)` and `None` (or `Option.Some(v)` / `Option.None`) match `Option<T>`;
+  `Ok(v)` and `Err(e)` (or `Result.Ok(v)` / `Result.Err(e)`) match `Result<T, E>`; `_` is a wildcard
+  that matches anything (and `Some(_)`, `Ok(_)`, `Err(_)` ignore the payload). Literals (`0`, `-1`,
+  `'hi'`, `true`, `null`) and enum members (`Light.Red`) are compared with `===` (`== null` for `null`).
+- **Exhaustiveness**: the compiler rejects a `match` (X0346) unless every variant (`Some`/`None`,
+  `Ok`/`Err`, every member of an enum, `true`/`false` for `bool`) or a `_` wildcard is covered.
+- **Block arms**: `{ … }` runs statements and uses `return` to yield a value (or has type `void`
+  with no `return`). `break` and `continue` can't leave a `match` arm block (X0349), though loops
+  or local functions inside the block may use them.
+- **Contextual keyword**: `match` is only special in `match (expr) { … }`; method calls like
+  `'abc'.match(~/a/)` keep working as usual.
+
 ## Functions
 
 Functions are methods of classes (see [chapter 5](05-classes-and-objects.md)); a file can't declare
