@@ -1,0 +1,85 @@
+// Standard library: `Intl.DateTimeFormat`, for locale-sensitive dates and times.
+// Other `Intl` constructors remain dynamic until they have their own declarations.
+package xenon {
+  public typedef DateTimeFormatOptions = {
+    ?localeMatcher:'lookup' | 'best fit',
+    ?calendar:String, ?numberingSystem:String, ?timeZone:String,
+    ?hour12:Bool, ?hourCycle:'h11' | 'h12' | 'h23' | 'h24',
+    ?formatMatcher:'basic' | 'best fit',
+    ?dateStyle:'full' | 'long' | 'medium' | 'short',
+    ?timeStyle:'full' | 'long' | 'medium' | 'short',
+    ?weekday:'long' | 'short' | 'narrow',
+    ?era:'long' | 'short' | 'narrow',
+    ?year:'numeric' | '2-digit',
+    ?month:'numeric' | '2-digit' | 'long' | 'short' | 'narrow',
+    ?day:'numeric' | '2-digit',
+    ?dayPeriod:'long' | 'short' | 'narrow',
+    ?hour:'numeric' | '2-digit',
+    ?minute:'numeric' | '2-digit',
+    ?second:'numeric' | '2-digit',
+    ?fractionalSecondDigits:1 | 2 | 3,
+    ?timeZoneName:'long' | 'short' | 'shortOffset' | 'longOffset' | 'shortGeneric' | 'longGeneric'
+  }
+
+  public typedef DateTimeFormatPart = { type:String, value:String }
+  public typedef DateTimeRangeFormatPart = {
+    type:String, value:String, source:'shared' | 'startRange' | 'endRange'
+  }
+  public typedef ResolvedDateTimeFormatOptions = {
+    locale:String, calendar:String, numberingSystem:String, timeZone:String,
+    ?hourCycle:'h11' | 'h12' | 'h23' | 'h24', ?hour12:Bool,
+    ?weekday:'long' | 'short' | 'narrow', ?era:'long' | 'short' | 'narrow',
+    ?year:'numeric' | '2-digit', ?month:'numeric' | '2-digit' | 'long' | 'short' | 'narrow',
+    ?day:'numeric' | '2-digit', ?dayPeriod:'long' | 'short' | 'narrow',
+    ?hour:'numeric' | '2-digit', ?minute:'numeric' | '2-digit', ?second:'numeric' | '2-digit',
+    ?fractionalSecondDigits:1 | 2 | 3,
+    ?timeZoneName:'long' | 'short' | 'shortOffset' | 'longOffset' | 'shortGeneric' | 'longGeneric',
+    ?dateStyle:'full' | 'long' | 'medium' | 'short', ?timeStyle:'full' | 'long' | 'medium' | 'short'
+  }
+
+  public native class Intl {
+    private function Intl()
+
+    /** Creates a formatter; callable without `new`, like JavaScript's `Intl.DateTimeFormat`. */
+    static function DateTimeFormat():DateTimeFormat
+    static function DateTimeFormat(locale:String):DateTimeFormat
+    static function DateTimeFormat(locale:String, options:DateTimeFormatOptions):DateTimeFormat
+    static function DateTimeFormat(locales:Array<String>):DateTimeFormat
+    static function DateTimeFormat(locales:Array<String>, options:DateTimeFormatOptions):DateTimeFormat
+
+    static final Collator:*
+    static final DisplayNames:*
+    static final DurationFormat:*
+    static final ListFormat:*
+    static final Locale:*
+    static final NumberFormat:*
+    static final PluralRules:*
+    static final RelativeTimeFormat:*
+    static final Segmenter:*
+    static final getCanonicalLocales:*
+    static final supportedValuesOf:*
+  }
+
+  public native('Intl.DateTimeFormat') class DateTimeFormat {
+    function DateTimeFormat()
+    function DateTimeFormat(locale:String)
+    function DateTimeFormat(locale:String, options:DateTimeFormatOptions)
+    function DateTimeFormat(locales:Array<String>)
+    function DateTimeFormat(locales:Array<String>, options:DateTimeFormatOptions)
+
+    static function supportedLocalesOf(locale:String):Array<String>
+    static function supportedLocalesOf(locales:Array<String>):Array<String>
+    static function supportedLocalesOf(locale:String, options:{ ?localeMatcher:'lookup' | 'best fit' }):Array<String>
+    static function supportedLocalesOf(locales:Array<String>, options:{ ?localeMatcher:'lookup' | 'best fit' }):Array<String>
+
+    /** Formats the current time, a `Date`, or milliseconds since the Unix epoch. */
+    function format():String
+    function format(date:Date | Float):String
+    function formatToParts():Array<DateTimeFormatPart>
+    function formatToParts(date:Date | Float):Array<DateTimeFormatPart>
+    function formatRange(start:Date | Float, end:Date | Float):String
+    function formatRangeToParts(start:Date | Float, end:Date | Float):Array<DateTimeRangeFormatPart>
+    /** The locale, time zone and other options selected by the runtime. */
+    function resolvedOptions():ResolvedDateTimeFormatOptions
+  }
+}

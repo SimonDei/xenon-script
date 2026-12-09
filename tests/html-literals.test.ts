@@ -10,7 +10,8 @@ const errors = (r: ReturnType<typeof compileProject>) =>
   r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
 
 const stripModule = (code: string) =>
-  code.replace(/^import .*$/gm, "").replace(/^export /gm, "").replace(/\/\/# sourceMappingURL.*$/gm, "");
+  code.replace(/^import \{ HtmlRuntime as (\$\w+) \} from .*$/gm, "const $1 = HtmlRuntime;")
+    .replace(/^import .*$/gm, "").replace(/^export /gm, "").replace(/\/\/# sourceMappingURL.*$/gm, "");
 
 const source = `public class Main {
   public function Main() {}
@@ -50,6 +51,7 @@ test("HTML literals compile to real DOM nodes and run against happy-dom", async 
   expect(errors(result)).toEqual([]);
 
   const preludeJs = result.outputs.find((o) => o.path === "xenon/Prelude.js")!.text;
+  const runtimeJs = result.outputs.find((o) => o.path === "xenon/HtmlRuntime.js")!.text;
   const mainJs = result.outputs.find((o) => o.path === "Main.js")!.text;
 
   const window = new Window();
@@ -57,7 +59,7 @@ test("HTML literals compile to real DOM nodes and run against happy-dom", async 
     const run = new Function(
       "document",
       "Node",
-      `${stripModule(preludeJs)}\n${stripModule(mainJs)}\nreturn Main;`,
+      `${stripModule(preludeJs)}\n${stripModule(runtimeJs)}\n${stripModule(mainJs)}\nreturn Main;`,
     );
     const Main = run(window.document, window.Node);
 

@@ -201,6 +201,22 @@ The getters give `Int`s, time values (`getTime`, `Date.now`, `Date.UTC`) `Float`
 compared through `getTime()`. Without `UTC` in the name, getters and setters use the local time
 zone. An invalid date (`new Date('nonsense')`) makes the getters return `NaN`, as in JavaScript.
 
+For locale-sensitive formatting, use `Intl.DateTimeFormat` (or `new DateTimeFormat`):
+
+```actionscript check
+var formatter = Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
+trace(formatter.format(new Date('2024-02-29T12:00:00Z')))
+```
+
+```text output
+29.02.2024
+```
+
+`format` accepts a `Date` or milliseconds, and `formatToParts`, `formatRange`,
+`formatRangeToParts` and `resolvedOptions` expose the corresponding JavaScript APIs.
+Locales can be a string or an array of strings. Other `Intl` APIs remain dynamically typed;
+cast `Intl` to `*` for APIs not yet declared.
+
 ## JSON
 
 ```actionscript check
@@ -392,7 +408,23 @@ Some details:
   `const FileList`.
 - `querySelector` gives `Element?`; check it or use `if (var el = …)`.
 - A class can extend `HTMLElement` (its constructor is `protected`: `super()` only) and be registered
-  with `customElements.define('x-name', Cls)`. The browser calls `connectedCallback()`,
+  with `customElements.define('x-name', Cls)` or `[CustomElement('x-name')]`:
+
+  ```actionscript
+  [CustomElement('x-counter')]
+  public class Counter extends HTMLElement {
+    public function connectedCallback():Void { textContent = 'Ready' }
+  }
+  ```
+
+  The attribute implements `ClassAttribute<HTMLElement>` and requires a concrete `HTMLElement`
+  subclass. Its `applyToClass` method registers the element when the class's module loads;
+  application entry modules load annotated classes automatically, including in bundles.
+  Libraries have no application entry, so import their element modules to register them. The browser
+  validates the tag and throws if the name or constructor is already registered. Do not also call
+  `customElements.define` for the same class. A user-defined attribute with the same name shadows the
+  built-in attribute and keeps its own behavior.
+  The browser calls `connectedCallback()`,
   `disconnectedCallback()` and `attributeChangedCallback(name, old, value)` for the names a
   `public static get observedAttributes():Array<String>` lists. The subclass shares its
   member names with the DOM's: a method `remove()` would override `Element.remove`.
@@ -409,7 +441,8 @@ Assigning an `Object.is`-equal value does nothing. `subscribe` returns an unsubs
 does not call the listener immediately, although an already-pending notification can still reach it.
 Unsubscribing also prevents a queued notification from calling that subscriber.
 
-In an `HTMLElement` subclass, a synchronous HTML child expression with a primitive or array result
+In an `HTMLElement` subclass, a synchronous HTML child expression with a primitive or array result,
+or a primitive-valued attribute expression,
 automatically tracks the signals it reads, including reads inside functions it calls:
 
 ```actionscript
@@ -422,7 +455,7 @@ class Counter extends HTMLElement {
     initialized = true
     replaceChildren(<div>
       <span>{count.value}</span>
-      <button onclick={increment}>Increment</button>
+      <button title={$'Count: {count.value}'} onclick={increment}>Increment</button>
     </div>)
   }
 
@@ -430,7 +463,8 @@ class Counter extends HTMLElement {
 }
 ```
 
-Changes are batched and update the text node rather than replacing the surrounding DOM. Bindings
+Changes are batched and update the text node or attribute rather than replacing the surrounding DOM.
+An attribute is removed for `null` or `false`, and `true` sets an empty attribute. Bindings
 stop when their node is removed or the custom element disconnects, and refresh on reinsertion or
 reconnection. They belong to the custom element that created them; moving a bound node into a
 different custom element does not transfer ownership. A binding follows the signals read on each
@@ -457,13 +491,20 @@ signal; assign a different array instead. The usual `Object.is` equality check a
 array references.
 
 Automatic binding applies only to synchronous expressions with a statically known primitive,
-array, or nullable primitive/array result in HTML children of instance members. Attributes,
-`*`-typed values, expressions containing `await`, and HTML literals outside custom elements retain their one-time
-evaluation behavior. Explicit `subscribe` remains available for other bindings; unsubscribe when
+array, or nullable primitive/array result in HTML children, and primitive or nullable primitive
+results in individual attributes of instance members.
+Attribute spreads, object-valued attributes, `*`-typed values, expressions containing `await`, and
+HTML literals outside custom elements retain their one-time evaluation behavior. Changes to ordinary
+objects or fields aren't tracked; for an object-valued signal, assign a new object to `value` instead
+of mutating its fields. Explicit `subscribe` remains available for other bindings; unsubscribe when
 they are no longer needed. Shadow roots containing bindings are observed; moving a detached binding
 into a newly created, previously unobserved shadow root does not activate it automatically.
 With `--bundle`, unused components and their signal helpers can be tree-shaken. Constant expressions
 and direct reads of local values or private primitive fields do not require a reactive binding.
+HTML creation and binding lifecycle helpers live in
+[`HtmlRuntime.xn`](../src/prelude/std/dom/HtmlRuntime.xn) and
+[`HtmlBindings.xn`](../src/prelude/std/dom/HtmlBindings.xn); ordinary HTML does not depend on the
+binding helpers.
 
 ```actionscript
 function chosen(input:HTMLInputElement):Array<File> {

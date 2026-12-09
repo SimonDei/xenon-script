@@ -1,0 +1,259 @@
+// Internal signal bindings used by generated HTML literals.
+package xenon {
+  public static class HtmlBindings {
+    private static var owners:* = null
+    private static var nodes:* = null
+    private static var marker:* = null
+
+    private static function state(owner:*):* {
+      if (owners == null) owners = new WeakMap()
+      var state:* = owners.get(owner)
+      if (!state) {
+        state = { bindings: new Set(), observer: null, roots: new Set() }
+        owners.set(owner, state)
+      }
+      return state
+    }
+
+    private static function owned(owner:*, node:*):Bool {
+      while (node) {
+        if (node == owner) return true
+        node = node.parentNode || (node.nodeType == 11 && 'host' in node ? node.host : null)
+      }
+      return false
+    }
+
+    private static function text(value:*):String {
+      if (value == null || typeof value == 'boolean') return ''
+      if (typeof value == 'string' || typeof value == 'number' || typeof value == 'bigint') return String(value)
+      throw new TypeError('A reactive HTML child must be a text value')
+    }
+
+    private static function listNodes(value:*, result:*):Void {
+      if (value == null || typeof value == 'boolean') return
+      if (typeof Node != 'undefined' && value is Node) {
+        if (value.nodeType == 11) {
+          for (var child:* of Array.from(value.childNodes)) listNodes(child, result)
+        } else result.push(value)
+      } else if (typeof value != 'string' && typeof value[Symbol.iterator] == 'function') {
+        for (var child:* of value) listNodes(child, result)
+      } else result.push(document.createTextNode(String(value)))
+    }
+
+    private static function renderList(binding:*, value:*):Void {
+      var end:* = binding.end
+      var parent:* = binding.node.parentNode
+      if (!end || !parent || end.parentNode != parent) throw new Error('Reactive list anchors must share a parent')
+      var old:* = []
+      var node:* = binding.node.nextSibling
+      while (node && node != end) {
+        old.push(node)
+        node = node.nextSibling
+      }
+      if (node != end) throw new Error('Reactive list anchors are out of order')
+      var flattened:* = []
+      listNodes(value, flattened)
+      var next:* = []
+      var nextSet:* = new Set()
+      for (var i:Int = flattened.length - 1; i >= 0; i--) {
+        var child:* = flattened[i]
+        if (!nextSet.has(child)) {
+          nextSet.add(child)
+          next.push(child)
+        }
+      }
+      next.reverse()
+      for (var j:Int = 0; j < next.length; j++) {
+        var previous:* = old[j]
+        if (previous && binding.reusable && binding.rendered.has(previous)
+            && !nextSet.has(previous) && previous.isEqualNode(next[j])) {
+          nextSet.delete(next[j])
+          next[j] = previous
+          nextSet.add(previous)
+        }
+      }
+      for (var previous:* of old) if (!nextSet.has(previous)) parent.removeChild(previous)
+      var before:* = end
+      for (var k:Int = next.length - 1; k >= 0; k--) {
+        var child:* = next[k]
+        if (child.parentNode != parent || child.nextSibling != before) parent.insertBefore(child, before)
+        before = child
+      }
+      binding.rendered = nextSet
+    }
+
+    private static function stop(binding:*):Void {
+      if (!binding.active) return
+      binding.active = false
+      binding.dirty = true
+      binding.epoch++
+      binding.queued = false
+      binding.observation.stop()
+    }
+
+    private static function read(binding:*):Void {
+      var value:* = binding.observation.refresh()
+      binding.apply(value)
+      binding.dirty = false
+    }
+
+    private static function queue(binding:*):Void {
+      if (!binding.active || binding.queued) return
+      binding.queued = true
+      var epoch:* = binding.epoch
+      queueMicrotask(():Void => {
+        if (!binding.active || binding.epoch != epoch) return
+        binding.queued = false
+        if (!owned(binding.owner, binding.node)) {
+          sync(binding.owner)
+          return
+        }
+        read(binding)
+      })
+    }
+
+    private static function visit(owner:*, node:*, s:*):Void {
+      var bindings:* = nodes.get(node)
+      if (bindings) for (var binding:* of bindings) if (binding.owner == owner) s.bindings.add(binding)
+      for (var child:* of node.childNodes) visit(owner, child, s)
+      var shadow:* = node.shadowRoot
+      if (shadow) visit(owner, shadow, s)
+    }
+
+    private static function pause(owner:*):Void {
+      if (owners == null) return
+      var s:* = owners.get(owner)
+      if (!s) return
+      s.observer?.disconnect()
+      for (var binding:* of s.bindings) {
+        stop(binding)
+        if (!owned(owner, binding.node)) s.bindings.delete(binding)
+      }
+    }
+
+    private static function sync(owner:*):Void {
+      if (owners == null) return
+      var s:* = owners.get(owner)
+      if (!s) return
+      if (!owner.isConnected) {
+        pause(owner)
+        return
+      }
+      visit(owner, owner, s)
+      for (var root:* of s.roots) {
+        if (root != owner && owned(owner, root)) visit(owner, root, s)
+      }
+      if (!s.observer) {
+        var observer:* = owner.ownerDocument.defaultView?.MutationObserver
+        if (!observer) throw new Error('Reactive HTML bindings require MutationObserver')
+        s.observer = new observer(():Void => sync(owner))
+      }
+      s.observer.disconnect()
+      for (var root:* of s.roots) if (!owned(owner, root)) s.roots.delete(root)
+      s.roots.add(owner)
+      for (var binding:* of s.bindings) {
+        if (!owned(owner, binding.node)) {
+          stop(binding)
+          s.bindings.delete(binding)
+          continue
+        }
+        var root:* = binding.node.getRootNode()
+        if (root != owner.ownerDocument && root != owner) s.roots.add(root)
+        if (!binding.active) {
+          binding.active = true
+          binding.observation.start()
+          if (binding.dirty) read(binding)
+        }
+      }
+      for (var root:* of s.roots) s.observer.observe(root, { childList: true, subtree: true })
+    }
+
+    public static function component(type:*):* {
+      var proto:* = type.prototype
+      var connected:* = proto.connectedCallback
+      var disconnected:* = proto.disconnectedCallback
+      Object.defineProperty(proto, 'connectedCallback', { configurable: true, writable: true,
+        value: function (...args:Array<*>):* {
+          try { return connected?.apply(this, args) }
+          finally { sync(this) }
+        }
+      })
+      Object.defineProperty(proto, 'disconnectedCallback', { configurable: true, writable: true,
+        value: function (...args:Array<*>):* {
+          pause(this)
+          return disconnected?.apply(this, args)
+        }
+      })
+      return type
+    }
+
+    private static function register(binding:*):Void {
+      binding.observation.start()
+      if (nodes == null) nodes = new WeakMap()
+      var bindings:* = nodes.get(binding.node)
+      if (!bindings) {
+        bindings = new Set()
+        nodes.set(binding.node, bindings)
+      }
+      bindings.add(binding)
+      state(binding.owner).bindings.add(binding)
+      queueMicrotask(():Void => sync(binding.owner))
+    }
+
+    public static function child(owner:HTMLElement, read:() -> *, list:Bool, reusable:Bool):* {
+      var binding:* = null
+      var observation:* = Signal.observe(read, ():Void => queue(binding))
+      if (!observation.hasSignals) return observation.value
+      var node:* = list ? document.createComment('xenon-list') : document.createTextNode(text(observation.value))
+      var end:* = list ? document.createComment('/xenon-list') : null
+      binding = { owner: owner, node: node, end: end, reusable: reusable, rendered: new Set(),
+        apply: (value:*):Void => {
+          if (end) renderList(binding, value)
+          else node.data = text(value)
+        },
+        observation: observation, active: true, dirty: false, queued: false, epoch: 0 }
+      var result:* = node
+      if (end) {
+        var fragment:* = document.createDocumentFragment()
+        fragment.append(node, end)
+        renderList(binding, observation.value)
+        result = fragment
+      }
+      register(binding)
+      return result
+    }
+
+    public static function attribute(owner:HTMLElement, read:() -> *):* {
+      var binding:* = null
+      var observation:* = Signal.observe(read, ():Void => queue(binding))
+      if (!observation.hasSignals) return observation.value
+      if (marker == null) marker = Symbol()
+      return { [marker]: true, owner: owner, observation: observation, attach: (value:*):Void => { binding = value } }
+    }
+
+    public static function element(tag:String, attrs:*, ...children:Array<*>):HTMLElement {
+      var bound:Array<*> = []
+      var values:* = Object.create(null)
+      for (var [name, value] of Object.entries(attrs)) {
+        if (marker != null && value != null && typeof value == 'object' && value[marker] == true) {
+          bound.push([name, value])
+          values[name] = value.observation.value
+        } else values[name] = value
+      }
+      var node:HTMLElement = HtmlRuntime.element(tag, values, ...children)
+      for (var pair:* of bound) {
+        var name:* = pair[0]
+        var attribute:* = pair[1]
+        var apply = (value:*):Void => {
+          if (value == null || value == false) node.removeAttribute(name)
+          else node.setAttribute(name, value == true ? '' : String(value))
+        }
+        var binding:* = { owner: attribute.owner, node: node, apply: apply, observation: attribute.observation,
+          active: true, dirty: false, queued: false, epoch: 0 }
+        attribute.attach(binding)
+        register(binding)
+      }
+      return node
+    }
+  }
+}

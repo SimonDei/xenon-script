@@ -96,9 +96,11 @@ function containsAwait(value: unknown): boolean {
 function containsHtmlExpression(value: unknown, check: CheckResult): boolean {
   if (!value || typeof value !== "object") return false;
   if (Array.isArray(value)) return value.some((child) => containsHtmlExpression(child, check));
+  if ("kind" in value && value.kind === "HtmlElement" && "attrs" in value && Array.isArray(value.attrs)
+      && value.attrs.some((attr: A.HtmlAttr) => attr.kind === "Attr" && attr.value && needsTextBinding(attr.value, check))) return true;
   if ("kind" in value && (value.kind === "HtmlElement" || value.kind === "HtmlFragment")
       && "children" in value && Array.isArray(value.children)
-      && value.children.some((child: A.HtmlChild) => child.kind === "Expr" && needsTextBinding(child.expr, check))) return true;
+      && value.children.some((child: A.HtmlChild) => child.kind === "Expr" && needsTextBinding(child.expr, check, true))) return true;
   return Object.entries(value).some(([key, child]) => key !== "span" && key !== "file" && containsHtmlExpression(child, check));
 }
 
@@ -147,9 +149,9 @@ function containsCall(value: unknown): boolean {
   return Object.entries(value).some(([key, child]) => key !== "span" && key !== "file" && containsCall(child));
 }
 
-function needsTextBinding(expr: A.Expr, check: CheckResult): boolean {
+function needsTextBinding(expr: A.Expr, check: CheckResult, allowArray = false): boolean {
   const type = check.exprTypes.get(expr);
-  if (containsAwait(expr) || (!isTextBindingType(type) && !isArrayBindingType(type))) return false;
+  if (containsAwait(expr) || (!isTextBindingType(type) && !(allowArray && isArrayBindingType(type)))) return false;
   if (expr.kind === "Ident") {
     const resolution = check.resolutions.get(expr);
     if (resolution?.kind === "local") return false;
@@ -358,7 +360,6 @@ function moduleOf(file: A.XenonFile): string {
 /** Generates one ES module per source file with classes (file-private classes go into the same module). */
 export function generate(files: A.XenonFile[], check: CheckResult, mainClass: ClassInfo | undefined, options: GenerateOptions = {}): OutputFile[] {
   const ts = options.target === "ts";
-  const needsBindings = [...check.classes.values()].some((info) => hasElementBindings(info, check));
   const toTs = (module: string) => (ts ? module.replace(/\.js$/, ".ts") : module);
   const out: OutputFile[] = [];
   // One ES module per source file: its package-level classes are exported, file-private ones are not.
@@ -369,7 +370,7 @@ export function generate(files: A.XenonFile[], check: CheckResult, mainClass: Cl
     // Only typedefs and native declarations: nothing to emit (TypeScript keeps the typedefs, as types).
     if (!first && !(ts && !file.file.prelude && all.some((d) => d.kind === "Typedef"))) continue;
     const module = (first && [...check.classes.values()].find((c) => c.decl === first)?.module) || moduleOf(file);
-    const gen = new ModuleGen(module, file, check, ts, ts || !!options.sourceMaps, needsBindings);
+    const gen = new ModuleGen(module, file, check, ts, ts || !!options.sourceMaps);
     gen.globals = options.globals ?? {};
     let entries: ReturnType<ModuleGen["run"]>;
     try {
@@ -393,6 +394,16 @@ export function generate(files: A.XenonFile[], check: CheckResult, mainClass: Cl
   }
   if (!mainClass) return out;
   const entry = new Writer();
+  const classAttribute = check.classes.get("xenon.ClassAttribute");
+  const registeredModules = new Set([...check.classes.values()]
+    .filter((info) => !info.file.file.prelude && !info.file.file.generated && (check.attributes.get(info.decl) ?? []).some(({ node }) => {
+      const attribute = check.typeResolutions.get(node.name);
+      return !!classAttribute && !!attribute && isSubclass(attribute, classAttribute);
+    }))
+    .map((info) => info.module));
+  for (const module of registeredModules) {
+    if (module !== mainClass.module) entry.line(`import ${jsString("./" + module)};`);
+  }
   entry.line(`import { ${mainClass.decl.name.name} } from ${jsString("./" + mainClass.module)};`);
   entry.line();
   entry.line(`new ${mainClass.decl.name.name}();`);
@@ -504,248 +515,7 @@ function $suppressed(error${ts ? ": unknown" : ""}, suppressed${ts ? ": unknown"
   e.suppressed = suppressed;
   return e;
 }
-function $append(parent${ts ? ": Node" : ""}, child${any})${ts ? ": void" : ""} {
-  if (child == null || child === false || child === true) return;
-  if (typeof Node !== "undefined" && child instanceof Node) parent.appendChild(child);
-  else if (typeof child !== "string" && typeof child[Symbol.iterator] === "function") {
-    for (const item of child) $append(parent, item);
-  } else parent.appendChild(document.createTextNode(String(child)));
-}
-/** Builds a DOM element for an HTML literal (\`<div class='card'>…</div>\`). */
-${ts ? `export function $html<K extends keyof HTMLElementTagNameMap>(tag: K, attrs?: Record<string, any> | null, ...children: any[]): HTMLElementTagNameMap[K];
-export function $html(tag: string, attrs?: Record<string, any> | null, ...children: any[]): HTMLElement;
-export function $html(tag: string, attrs?: Record<string, any> | null, ...children: any[]): HTMLElement {` : `export function $html(tag, attrs, ...children) {`}
-  const el = document.createElement(tag);
-  if (attrs != null) {
-    for (const [k, v] of Object.entries(attrs)) {
-      if (v == null || v === false) continue;
-      if (k.startsWith("on") && k.length > 2 && typeof v === "function") el.addEventListener(k.slice(2).toLowerCase(), v);
-      else if (k === "style" && typeof v === "object") Object.assign(el.style, v);
-      else if (v === true) el.setAttribute(k, "");
-      else el.setAttribute(k, String(v));
-    }
-  }
-  for (const child of children) $append(el, child);
-  return el;
-}
-/** Builds a DOM \`DocumentFragment\` for an HTML fragment literal (\`<>…</>\`). */
-export function $frag(...children${ts ? ": any[]" : ""})${ts ? ": DocumentFragment" : ""} {
-  const frag = document.createDocumentFragment();
-  for (const child of children) $append(frag, child);
-  return frag;
-}`;
-}
-
-function bindingHelpers(ts: boolean): string {
-  const any = ts ? ": any" : "";
-  const voidType = ts ? ": void" : "";
-  return `${ts ? `
-type $Signal = { subscribe(listener: (value: any) => void): () => void };
-type $Binding = { owner: HTMLElement; node: Node; end: Comment | null; read: () => any;
-  track: (read: () => any, observe: (signal: $Signal) => void) => any;
-  deps: Set<$Signal>; stops: (() => void)[]; active: boolean; dirty: boolean; queued: boolean; epoch: number;
-  reusable: boolean; rendered: Set<Node> };
-type $BindingState = { bindings: Set<$Binding>; observer: MutationObserver | null; roots: Set<Node> };
-` : ""}
-const $bindingOwners${ts ? ": WeakMap<HTMLElement, $BindingState>" : ""} = /* @__PURE__ */ new WeakMap();
-const $bindingNodes${ts ? ": WeakMap<Node, $Binding>" : ""} = /* @__PURE__ */ new WeakMap();
-function $bindingState(owner${ts ? ": HTMLElement" : ""})${ts ? ": $BindingState" : ""} {
-  let state = $bindingOwners.get(owner);
-  if (!state) {
-    state = { bindings: new Set(), observer: null, roots: new Set() };
-    $bindingOwners.set(owner, state);
-  }
-  return state;
-}
-function $owned(owner${ts ? ": HTMLElement" : ""}, node${ts ? ": Node | null" : ""})${ts ? ": boolean" : ""} {
-  while (node) {
-    if (node === owner) return true;
-    node = node.parentNode || (node.nodeType === 11 && "host" in node ? node.host${ts ? " as Node" : ""} : null);
-  }
-  return false;
-}
-function $text(value${any})${ts ? ": string" : ""} {
-  if (value == null || typeof value === "boolean") return "";
-  if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") return String(value);
-  throw new TypeError("A reactive HTML child must be a text value");
-}
-function $listNodes(value${any}, result${ts ? ": Node[]" : ""})${voidType} {
-  if (value == null || typeof value === "boolean") return;
-  if (typeof Node !== "undefined" && value instanceof Node) {
-    if (value.nodeType === 11) {
-      for (const child of Array.from(value.childNodes)${ts ? " as Node[]" : ""}) $listNodes(child, result);
-    } else result.push(value);
-  } else if (typeof value !== "string" && typeof value[Symbol.iterator] === "function") {
-    for (const child of value) $listNodes(child, result);
-  } else {
-    result.push(document.createTextNode(String(value)));
-  }
-}
-function $renderList(binding${ts ? ": $Binding" : ""}, value${any})${voidType} {
-  const end = binding.end;
-  const parent = binding.node.parentNode;
-  if (!end || !parent || end.parentNode !== parent) throw new Error("Reactive list anchors must share a parent");
-  const old${ts ? ": Node[]" : ""} = [];
-  let node = binding.node.nextSibling;
-  while (node && node !== end) {
-    old.push(node);
-    node = node.nextSibling;
-  }
-  if (node !== end) throw new Error("Reactive list anchors are out of order");
-  const flattened${ts ? ": Node[]" : ""} = [];
-  $listNodes(value, flattened);
-  const next${ts ? ": Node[]" : ""} = [];
-  const nextSet${ts ? ": Set<Node>" : ""} = new Set();
-  for (let i = flattened.length - 1; i >= 0; i--) {
-    const child = flattened[i];
-    if (!nextSet.has(child)) {
-      nextSet.add(child);
-      next.push(child);
-    }
-  }
-  next.reverse();
-  for (let i = 0; i < next.length; i++) {
-    const previous = old[i];
-    if (previous && binding.reusable && binding.rendered.has(previous)
-        && !nextSet.has(previous) && previous.isEqualNode(next[i])) {
-      nextSet.delete(next[i]);
-      next[i] = previous;
-      nextSet.add(previous);
-    }
-  }
-  for (const previous of old) if (!nextSet.has(previous)) parent.removeChild(previous);
-  let before${ts ? ": Node" : ""} = end;
-  for (let i = next.length - 1; i >= 0; i--) {
-    const child = next[i];
-    if (child.parentNode !== parent || child.nextSibling !== before) parent.insertBefore(child, before);
-    before = child;
-  }
-  binding.rendered = nextSet;
-}
-function $stopBinding(binding${ts ? ": $Binding" : ""})${voidType} {
-  if (!binding.active) return;
-  binding.active = false;
-  binding.dirty = true;
-  binding.epoch++;
-  binding.queued = false;
-  for (const stop of binding.stops) stop();
-  binding.stops = [];
-}
-function $readBinding(binding${ts ? ": $Binding" : ""})${voidType} {
-  const deps${ts ? ": Set<$Signal>" : ""} = new Set();
-  const value = binding.track(binding.read, signal => deps.add(signal));
-  const text = binding.end ? null : $text(value);
-  const stops = binding.active ? [...deps].map(signal => signal.subscribe(() => $queueBinding(binding))) : [];
-  for (const stop of binding.stops) stop();
-  binding.deps = deps;
-  binding.stops = stops;
-  if (binding.end) $renderList(binding, value);
-  else ${ts ? "(binding.node as Text).data = text!;" : "binding.node.data = text;"}
-  binding.dirty = false;
-}
-function $queueBinding(binding${ts ? ": $Binding" : ""})${voidType} {
-  if (!binding.active || binding.queued) return;
-  binding.queued = true;
-  const epoch = binding.epoch;
-  queueMicrotask(() => {
-    if (!binding.active || binding.epoch !== epoch) return;
-    binding.queued = false;
-    if (!$owned(binding.owner, binding.node)) {
-      $syncBindings(binding.owner);
-      return;
-    }
-    $readBinding(binding);
-  });
-}
-function $visitBindings(owner${ts ? ": HTMLElement" : ""}, node${ts ? ": Node" : ""}, state${ts ? ": $BindingState" : ""})${voidType} {
-  const binding = $bindingNodes.get(node);
-  if (binding && binding.owner === owner) state.bindings.add(binding);
-  for (const child of node.childNodes) $visitBindings(owner, child, state);
-  const shadow = ${ts ? "(node as Element).shadowRoot" : "node.shadowRoot"};
-  if (shadow) $visitBindings(owner, shadow, state);
-}
-function $pauseBindings(owner${ts ? ": HTMLElement" : ""})${voidType} {
-  const state = $bindingOwners.get(owner);
-  if (!state) return;
-  state.observer?.disconnect();
-  for (const binding of state.bindings) {
-    $stopBinding(binding);
-    if (!$owned(owner, binding.node)) state.bindings.delete(binding);
-  }
-}
-function $syncBindings(owner${ts ? ": HTMLElement" : ""})${voidType} {
-  const state = $bindingOwners.get(owner);
-  if (!state) return;
-  if (!owner.isConnected) {
-    $pauseBindings(owner);
-    return;
-  }
-  $visitBindings(owner, owner, state);
-  for (const root of state.roots) {
-    if (root !== owner && $owned(owner, root)) $visitBindings(owner, root, state);
-  }
-  if (!state.observer) {
-    const Observer = owner.ownerDocument.defaultView?.MutationObserver;
-    if (!Observer) throw new Error("Reactive HTML bindings require MutationObserver");
-    state.observer = new Observer(() => $syncBindings(owner));
-  }
-  state.observer.disconnect();
-  for (const root of state.roots) if (!$owned(owner, root)) state.roots.delete(root);
-  state.roots.add(owner);
-  for (const binding of state.bindings) {
-    if (!$owned(owner, binding.node)) {
-      $stopBinding(binding);
-      state.bindings.delete(binding);
-      continue;
-    }
-    const root = binding.node.getRootNode();
-    if (root !== owner.ownerDocument && root !== owner) state.roots.add(root);
-    if (!binding.active) {
-      binding.active = true;
-      binding.stops = [...binding.deps].map(signal => signal.subscribe(() => $queueBinding(binding)));
-      if (binding.dirty) $readBinding(binding);
-    }
-  }
-  for (const root of state.roots) state.observer.observe(root, { childList: true, subtree: true });
-}
-/** Wraps custom-element callbacks without requiring user lifecycle methods. */
-export function $component(type${any})${any} {
-  const proto = type.prototype;
-  const connected = proto.connectedCallback;
-  const disconnected = proto.disconnectedCallback;
-  Object.defineProperty(proto, "connectedCallback", { configurable: true, writable: true,
-    value: function (${ts ? "this: HTMLElement, " : ""}...args${ts ? ": any[]" : ""}) {
-      try { return connected?.apply(this, args); }
-      finally { $syncBindings(this); }
-    } });
-  Object.defineProperty(proto, "disconnectedCallback", { configurable: true, writable: true,
-    value: function (${ts ? "this: HTMLElement, " : ""}...args${ts ? ": any[]" : ""}) {
-      $pauseBindings(this);
-      return disconnected?.apply(this, args);
-    } });
-  return type;
-}
-/** Creates a tracked text or list child when an expression reads one or more signals. */
-export function $bind(owner${ts ? ": HTMLElement" : ""}, read${ts ? ": () => any" : ""}, track${ts ? ": $Binding['track']" : ""}, list${ts ? ": boolean" : ""}, reusable${ts ? ": boolean" : ""})${any} {
-  const deps${ts ? ": Set<$Signal>" : ""} = new Set();
-  const value = track(read, signal => deps.add(signal));
-  if (!deps.size) return value;
-  const node = list ? document.createComment("xenon-list") : document.createTextNode($text(value));
-  const end = list ? document.createComment("/xenon-list") : null;
-  const binding${ts ? ": $Binding" : ""} = { owner, node, end, read, track, deps, stops: [], active: true, dirty: false, queued: false, epoch: 0, reusable, rendered: new Set() };
-  let result${any} = node;
-  if (end) {
-    const fragment = document.createDocumentFragment();
-    fragment.append(node, end);
-    $renderList(binding, value);
-    result = fragment;
-  }
-  binding.stops = [...deps].map(signal => signal.subscribe(() => $queueBinding(binding)));
-  $bindingNodes.set(node, binding);
-  $bindingState(owner).bindings.add(binding);
-  queueMicrotask(() => $syncBindings(owner));
-  return result;
-}`;
+`;
 }
 
 class ModuleGen {
@@ -770,25 +540,25 @@ class ModuleGen {
   private helpers = new Set<string>();
   private elementClass = false;
   private staticMember = false;
-  private bindingSignalName?: string;
-  private bindingHelperNames = new Map<string, string>();
+  private htmlRuntimes = new Map<"HtmlRuntime" | "HtmlBindings", string>();
   private optionalApplyName?: string;
   /** Temporaries of the statement being generated that own a scoped value (src/scoped.ts); null when none can. */
   private stmtTemps: { name: string; async: boolean }[] | null = null;
 
   /** A scope helper of the prelude, imported on demand (the prelude itself defines them). */
-  private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index" | "$html" | "$frag" | "$bind" | "$component"): string {
+  private helper(name: "$Destroy" | "$noError" | "$destroy" | "$destroyAsync" | "$wrapLazily" | "$index"): string {
     if (!this.file.file.prelude || this.file.file.path !== "xenon/Prelude.xn") this.helpers.add(name);
-    if (name === "$bind" || name === "$component") {
-      let local = this.bindingHelperNames.get(name);
-      if (!local) {
-        local = name;
-        for (let i = 2; this.file.file.text.includes(local); i++) local = `${name}${i}`;
-        this.bindingHelperNames.set(name, local);
-      }
-      return local;
-    }
     return name;
+  }
+
+  private htmlRuntime(name: "HtmlRuntime" | "HtmlBindings"): string {
+    let local = this.htmlRuntimes.get(name);
+    if (!local) {
+      local = `$${name}`;
+      for (let i = 2; this.file.file.text.includes(local); i++) local = `$${name}${i}`;
+      this.htmlRuntimes.set(name, local);
+    }
+    return local;
   }
 
   private optionalApply(): string {
@@ -810,7 +580,6 @@ class ModuleGen {
     private ts = false,
     /** Mark tokens with their source positions (`resolveTokens` turns the markers into mappings). */
     private mapTokens = false,
-    private needsBindings = false,
   ) {}
 
   /** `text`, generated from the source at `span`. */
@@ -938,6 +707,9 @@ class ModuleGen {
    */
   private typedefRef(td: TypedefInfo, args: Type[] | undefined): string {
     if (td.file.file.generated) return "any"; // a `.d.ts` type: TypeScript reads the original
+    if (td.file.file.prelude && ["DateTimeFormatOptions", "DateTimeFormatPart", "DateTimeRangeFormatPart", "ResolvedDateTimeFormatOptions"].includes(td.decl.name.name)) {
+      return `Intl.${td.decl.name.name}`;
+    }
     if (td.file.file.prelude && td.decl.name.name === "PropertyReference" && args?.length === 2) {
       return `(owner: ${this.tsType(args[0]!)}) => ${this.tsType(args[1]!)}`;
     }
@@ -961,6 +733,9 @@ class ModuleGen {
     const v = visibilityOf(d);
     return v === "private" || v === "protected" ? `${v} ` : "";
   }
+
+  /** Run class hooks after the module's declarations, including file-private attribute classes. */
+  private classInitializers: { position: number; code: string }[] = [];
 
   /** The module's lines, each with the source position it came from. */
   run(): { text: string; origin?: LineOrigin }[] {
@@ -986,10 +761,13 @@ class ModuleGen {
       this.from(decl, () => this.classDecl(decl, exported));
       if (this.ts && decl.typedefs?.length) this.nestedTypedefs(decl, exported);
     }
+    if (this.classInitializers.length > 0) {
+      this.w.line();
+      for (const initializer of this.classInitializers.sort((a, b) => a.position - b.position)) this.w.line(initializer.code);
+    }
     if (this.file.file.path === "xenon/Prelude.xn") {
       this.w.line();
       this.w.line(scopedHelpers(this.ts));
-      if (this.needsBindings) this.w.line(bindingHelpers(this.ts));
     }
     this.w = swap;
 
@@ -1005,18 +783,18 @@ class ModuleGen {
       if (!rel.startsWith(".")) rel = "./" + rel;
       this.w.line(`import { ${names.sort().join(", ")} } from ${jsString(rel)};`);
     }
-    if (this.bindingSignalName) {
-      const signal = this.check.classes.get("xenon.Signal")!;
-      let rel = posix.relative(posix.dirname(this.module), signal.module);
+    for (const [name, local] of this.htmlRuntimes) {
+      const runtime = this.check.classes.get(`xenon.${name}`)!;
+      let rel = posix.relative(posix.dirname(this.module), runtime.module);
       if (!rel.startsWith(".")) rel = "./" + rel;
-      this.w.line(`import { Signal as ${this.bindingSignalName} } from ${jsString(rel)};`);
+      this.w.line(`import { ${name} as ${local} } from ${jsString(rel)};`);
     }
     if (this.helpers.size > 0) {
       const prelude = this.check.classes.get("xenon.Exception")!.module;
       let rel = posix.relative(posix.dirname(this.module), prelude);
       if (!rel.startsWith(".")) rel = "./" + rel;
       const helpers = [...this.helpers].sort().map((name) => {
-        const local = name === "$apply" ? this.optionalApplyName : this.bindingHelperNames.get(name);
+        const local = name === "$apply" ? this.optionalApplyName : undefined;
         return local && local !== name ? `${name} as ${local}` : name;
       });
       this.w.line(`import { ${helpers.join(", ")} } from ${jsString(rel)};`);
@@ -1173,14 +951,21 @@ class ModuleGen {
     this.w.dedent();
     this.w.line("}");
     if (shakeable) {
-      this.w.line(`return ${this.helper("$component")}(${decl.name.name});`);
+      this.w.line(`return ${this.htmlRuntime("HtmlBindings")}.component(${decl.name.name});`);
       this.w.dedent();
       this.w.line("})();");
     }
     for (const l of this.afterClass) this.w.line(l);
     this.afterClass = [];
-    if (this.elementClass && !shakeable) this.w.line(`${this.helper("$component")}(${decl.name.name});`);
+    if (this.elementClass && !shakeable) this.w.line(`${this.htmlRuntime("HtmlBindings")}.component(${decl.name.name});`);
     this.attributeTable(info, decl);
+    const classAttribute = this.check.classes.get("xenon.ClassAttribute");
+    for (const a of this.check.attributes.get(decl) ?? []) {
+      const attribute = this.check.typeResolutions.get(a.node.name);
+      if (classAttribute && attribute && isSubclass(attribute, classAttribute)) {
+        this.classInitializers.push({ position: a.node.span.start, code: `${this.attributeValue(a)}.applyToClass(${decl.name.name});` });
+      }
+    }
     this.elementClass = previousElementClass;
   }
 
@@ -1248,14 +1033,9 @@ class ModuleGen {
   private htmlChild(child: A.HtmlChild): string {
     if (child.kind === "Text") return jsString(child.value);
     const value = this.wrap(this.expr(child.expr), P.assign);
-    if (!this.elementClass || this.staticMember || !needsTextBinding(child.expr, this.check)) return value;
-    if (!this.bindingSignalName) {
-      let name = "$Signal";
-      for (let i = 2; this.file.file.text.includes(name); i++) name = `$Signal${i}`;
-      this.bindingSignalName = name;
-    }
+    if (!this.elementClass || this.staticMember || !needsTextBinding(child.expr, this.check, true)) return value;
     const list = isArrayBindingType(this.check.exprTypes.get(child.expr));
-    return `${this.helper("$bind")}(${this.receiver()}, () => ${value}, ${this.bindingSignalName}.track, ${list}, ${list && reusableListTemplate(child.expr, this.check)})`;
+    return `${this.htmlRuntime("HtmlBindings")}.child(${this.receiver()}, () => ${value}, ${list}, ${list && reusableListTemplate(child.expr, this.check)})`;
   }
 
   /** Is the interface already marked on a superclass's prototype? */
@@ -1322,8 +1102,8 @@ class ModuleGen {
 
   /**
    * Attributes (src/attributes.ts): a function creating them, kept on the class under
-   * `Attributes.KEY` and called by the first lookup. Nothing runs when the module loads, so the
-   * attribute classes may come from modules loaded later (cycles included).
+   * `Attributes.KEY` and called by the first lookup. Metadata remains lazy even for class hooks,
+   * which use their own instances.
    */
   private attributeTable(info: ClassInfo, decl: A.ClassDecl) {
     const create = (list: { node: A.Attribute; create: A.Expr }[]) => `[${list.map((a) => this.attributeValue(a)).join(", ")}]`;
@@ -2194,21 +1974,29 @@ class ModuleGen {
         return { code: code + "`", prec: P.primary };
       }
       case "HtmlElement": {
-        const fn = this.helper("$html");
+        let bound = false;
         const attrs = e.attrs.length === 0
           ? (e.children.length === 0 ? undefined : "null")
           : `{ ${e.attrs.map((a) => {
             if (a.kind === "Spread") return `...${this.wrap(this.expr(a.arg), P.assign)}`;
             const key = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(a.name.name) ? a.name.name : jsString(a.name.name);
-            const val = a.value ? this.wrap(this.expr(a.value), P.assign) : "true";
+            let val = a.value ? this.wrap(this.expr(a.value), P.assign) : "true";
+            if (a.value && this.elementClass && !this.staticMember && needsTextBinding(a.value, this.check)) {
+              bound = true;
+              val = `${this.htmlRuntime("HtmlBindings")}.attribute(${this.receiver()}, () => ${val})`;
+            }
             return `${key}: ${val}`;
           }).join(", ")} }`;
         const children = e.children.map((c) => this.htmlChild(c));
+        const fn = `${this.htmlRuntime(bound ? "HtmlBindings" : "HtmlRuntime")}.element`;
         const args = [jsString(e.tag.name), ...(attrs !== undefined ? [attrs] : []), ...children];
-        return { code: `${fn}(${args.join(", ")})`, prec: P.call };
+        if (attrs === undefined) args.push("null");
+        const code = `${fn}(${args.join(", ")})`;
+        const type = this.check.exprTypes.get(e);
+        return { code: this.ts && type ? `(${code} as ${this.tsType(type)})` : code, prec: this.ts ? P.primary : P.call };
       }
       case "HtmlFragment": {
-        const fn = this.helper("$frag");
+        const fn = `${this.htmlRuntime("HtmlRuntime")}.fragment`;
         const children = e.children.map((c) => this.htmlChild(c));
         return { code: `${fn}(${children.join(", ")})`, prec: P.call };
       }

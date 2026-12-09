@@ -1,0 +1,35 @@
+// Internal helpers used by generated HTML literals.
+package xenon {
+  public static class HtmlRuntime {
+    public static function append(parent:Node, child:*):Void {
+      if (child == null || child == false || child == true) return
+      if (typeof Node != 'undefined' && child is Node) parent.appendChild(child)
+      else if (typeof child != 'string' && typeof child[Symbol.iterator] == 'function') {
+        for (var item:* of child) append(parent, item)
+      } else parent.appendChild(document.createTextNode(String(child)))
+    }
+
+    public static function element(tag:String, attrs:*, ...children:Array<*>):HTMLElement {
+      var el:HTMLElement = document.createElement(tag)
+      if (attrs != null) {
+        for (var [key, value] of Object.entries(attrs)) {
+          if (value == null || value == false) continue
+          if (key.startsWith('on') && key.length > 2 && typeof value == 'function') {
+            (el as *).addEventListener(key.slice(2).toLowerCase(), value)
+          } else if (key == 'style' && typeof value == 'object') {
+            Object.assign(el.style, value)
+          } else if (value == true) el.setAttribute(key, '')
+          else el.setAttribute(key, String(value))
+        }
+      }
+      for (var child:* of children) append(el, child)
+      return el
+    }
+
+    public static function fragment(...children:Array<*>):DocumentFragment {
+      var frag:DocumentFragment = document.createDocumentFragment()
+      for (var child:* of children) append(frag, child)
+      return frag
+    }
+  }
+}

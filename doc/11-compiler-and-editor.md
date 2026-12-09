@@ -121,6 +121,8 @@ loop variables and binding conditions. Existing Xenon declarations and inferred 
 available in this mode. Shape members, accessors, function types and other syntax keep their existing
 form. The types and their checking are unchanged. The editor uses the setting in `xenon.json`; restart
 the language server after changing it.
+The unary `void` operator still discards an expression, for example `void fetch(url).then(handle);`;
+`void name(...) { ... }` declares a local function instead.
 
 ### Semicolons
 

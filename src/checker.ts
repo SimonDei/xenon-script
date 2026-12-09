@@ -3169,6 +3169,17 @@ class BodyChecker {
           continue;
         }
         const usage = attributeUsage(info);
+        const classAttribute = this.env.classes.get("xenon.ClassAttribute");
+        if (classAttribute && isSubclass(info, classAttribute)) {
+          if (owner.kind !== "Class") {
+            this.diags.error("X0834", `\`${info.decl.name.name}\` is a class attribute`, a.name.span);
+          } else {
+            const target = supertypeArgs(info, ownArgs(info), classAttribute)?.[0];
+            if (owner.isInterface || owner.isEnum || owner.modifiers.abstract || (target && !assignable({ kind: "class", info: this.info, args: ownArgs(this.info) }, target))) {
+              this.diags.error("X0834", `\`${info.decl.name.name}\` requires a concrete class${target ? ` assignable to \`${typeToString(target)}\`` : ""}`, a.name.span);
+            }
+          }
+        }
         if (!usage.targets.has(target)) {
           const allowed = [...usage.targets].map((x) => x.toLowerCase() + (x === "Class" ? "es" : "s")).join(", ");
           const d = this.diags.error("X0834", `\`${info.decl.name.name}\` can't be used on ${what}`, a.name.span, `allowed on ${allowed}`);

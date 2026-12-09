@@ -32,6 +32,7 @@ const SAMPLES: Record<string, unknown[]> = {
   Array: [[3, 1, 2], ["b", "a"], []],
   String: ["", "abc", "Hello World", "  padded  ", "a-b"],
   Date: [new Date(0), new Date(1.7e12), new Date(2024, 1, 29, 12, 30, 15, 500)],
+  DateTimeFormat: [new Intl.DateTimeFormat("en-US")],
   // `next` lives on the concrete iterators, not on Iterator.prototype
   RegExp: [/ab+/gi, new RegExp('x', 'dy')],
   Iterator: [[1, 2, 3].values(), new Set([4, 5]).values(), new Map([[1, 2]]).keys()],
@@ -129,7 +130,9 @@ for (const file of stdFiles) {
       const runtime = file.startsWith("dom/") ? (dom as unknown as Record<string, unknown>) : (globalThis as Record<string, unknown>);
       // happy-dom has no global `DOMTokenList`: its class is the one of an element's `classList`.
       const hidden: Record<string, unknown> = { DOMTokenList: Object.getPrototypeOf(dom.document.createElement("div").classList).constructor };
-      const ctor = (runtime[jsName] ?? (file.startsWith("dom/") ? hidden[jsName] : undefined)) as Record<string, unknown> | undefined;
+      const ctor = (jsName.split(".").reduce<unknown>((value, part) =>
+        value == null ? undefined : (value as Record<string, unknown>)[part], runtime)
+        ?? (file.startsWith("dom/") ? hidden[jsName] : undefined)) as Record<string, unknown> | undefined;
       if (ctor == null) {
         if (file.startsWith("dom/") && HAPPY_DOM_MISSING_CLASSES.has(jsName)) continue;
         problems.push(`${jsName}: no such global`);
@@ -168,7 +171,8 @@ for (const file of stdFiles) {
           continue;
         }
         if (m.kind === "Method" && !m.accessor) {
-          const fn = target[runtimeName] ?? (SAMPLES[decl.name.name] ?? []).map((v) => (Object(v) as Record<PropertyKey, unknown>)[runtimeName]).find((f) => f !== undefined);
+          const descriptor = Object.getOwnPropertyDescriptor(target, runtimeName);
+          const fn = (descriptor?.get ? undefined : target[runtimeName]) ?? (SAMPLES[decl.name.name] ?? []).map((v) => (Object(v) as Record<PropertyKey, unknown>)[runtimeName]).find((f) => f !== undefined);
           if (typeof fn !== "function") problems.push(`${where}: declared as a method, but is a ${typeof fn}`);
           else {
             const declared = arity.get(`${isStatic}:${name}`)!;
@@ -176,7 +180,7 @@ for (const file of stdFiles) {
               problems.push(`${where}: runtime takes ${fn.length} parameters, declared ${declared}`);
             }
           }
-        } else if (isStatic && typeof target[name] === "function") {
+        } else if (isStatic && typeof target[name] === "function" && !(m.kind === "Field" && m.type?.kind === "AnyType")) {
           problems.push(`${where}: declared as a property, but is a method`);
         } else if (isStatic && m.kind === "Field" && !matches(m.type, target[name])) {
           problems.push(`${where}: is ${String(target[name])}, not a \`${spanText(m.type!.span)}\``);

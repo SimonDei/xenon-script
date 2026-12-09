@@ -6,7 +6,7 @@
  */
 export const JS_GLOBALS = new Set([
   "WeakMap", "WeakSet",
-  "WeakRef", "Proxy", "Reflect", "Intl", "BigInt", "ArrayBuffer", "DataView", "Uint8Array", "Int8Array",
+  "WeakRef", "Proxy", "Reflect", "BigInt", "ArrayBuffer", "DataView", "Uint8Array", "Int8Array",
   "Uint16Array", "Int16Array", "Uint32Array", "Int32Array", "Float32Array", "Float64Array", "TextEncoder", "TextDecoder",
   "URL", "URLSearchParams", "AbortController", "AbortSignal", "Blob", "FormData", "Headers", "Request", "Response",
   "globalThis", "process", "Bun", "window", "navigator", "location", "localStorage", "performance",

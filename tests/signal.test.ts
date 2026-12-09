@@ -29,6 +29,7 @@ class Counter extends HTMLElement {
 
 const stripModule = (code: string) =>
   code.replace(/^import \{ Signal as (\$\w+) \} from .*$/gm, "const $1 = Signal;")
+    .replace(/^import \{ (HtmlRuntime|HtmlBindings) as (\$\w+) \} from .*$/gm, "const $2 = $1;")
     .replace(/^import .*$/gm, "").replace(/^export /gm, "").replace(/\/\/# sourceMappingURL.*$/gm, "");
 
 test("signals batch changes and support independent, disposable subscriptions", () => {
@@ -112,7 +113,7 @@ test("targeted signal binding preserves DOM and cleans up on disconnect", async 
   const window = new Window();
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const element = window.document.createElement("x-signal-counter");
@@ -182,7 +183,7 @@ class Tracked extends HTMLElement {
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const el = window.document.createElement("x-tracked") as HTMLElement & {
@@ -199,7 +200,7 @@ class Tracked extends HTMLElement {
     expect(span.textContent).toBe("4");
     expect(el.querySelector("p")!.textContent).toBe("13");
     expect(el.reads).toBe(2);
-    expect(input.getAttribute("value")).toBe("1");
+    expect(input.getAttribute("value")).toBe("4");
     expect(el.querySelector("b")!.textContent).toBe("1");
     el.selectA.value = false;
     await tick();
@@ -224,6 +225,120 @@ class Tracked extends HTMLElement {
   }
 });
 
+test("signal-backed attributes update together and follow their element's lifecycle", async () => {
+  const text = `public class Main {
+  public function Main() {}
+  public static function define():Void { customElements.define('x-attrs', Attrs) }
+}
+class Attrs extends HTMLElement {
+  public final a:Signal<String> = new Signal<String>('one')
+  public final b:Signal<String> = new Signal<String>('other')
+  public final selectA:Signal<Bool> = new Signal<Bool>(true)
+  public final enabled:Signal<Bool> = new Signal<Bool>(true)
+  public final optional:Signal<String?> = new Signal<String?>('present')
+  public final state:Signal<{ on:Bool }> = new Signal({ on: true })
+  public var plain:Int = 1
+  private var initialized:Bool = false
+  public function connectedCallback():Void {
+    if (initialized) return
+    initialized = true
+    replaceChildren(<button class={selectA.value ? a.value : b.value}
+      title={a.value} disabled={enabled.value} data-extra={optional.value}
+      aria-checked={String(state.value.on)}
+      data-plain={plain + 0}
+      data-fixed={a.value} {...{ 'data-fixed': 'overridden' }}>Go</button>)
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  const output = (path: string) => stripModule(result.outputs.find((o) => o.path === path)!.text);
+  const window = new Window();
+  const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+  try {
+    const Main = new Function("HTMLElement", "Node", "document", "customElements",
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
+    )(window.HTMLElement, window.Node, window.document, window.customElements);
+    Main.define();
+    const el = window.document.createElement("x-attrs") as HTMLElement & {
+      a: { value: string }; b: { value: string }; selectA: { value: boolean };
+      enabled: { value: boolean }; optional: { value: string | null };
+      state: { value: { on: boolean } };
+      plain: number;
+    };
+    window.document.body.append(el);
+    const button = el.querySelector("button")!;
+    expect(button.getAttribute("class")).toBe("one");
+    expect(button.getAttribute("disabled")).toBe("");
+    expect(button.getAttribute("aria-checked")).toBe("true");
+    el.plain = 2;
+    el.state.value.on = false;
+    await tick();
+    expect(button.getAttribute("aria-checked")).toBe("true");
+    el.state.value = { on: false };
+    el.a.value = "two";
+    el.enabled.value = false;
+    el.optional.value = null;
+    await tick();
+    expect(button.getAttribute("class")).toBe("two");
+    expect(button.getAttribute("title")).toBe("two");
+    expect(button.hasAttribute("disabled")).toBe(false);
+    expect(button.hasAttribute("data-extra")).toBe(false);
+    expect(button.getAttribute("aria-checked")).toBe("false");
+    expect(button.getAttribute("data-plain")).toBe("1");
+    expect(button.getAttribute("data-fixed")).toBe("overridden");
+    el.selectA.value = false;
+    await tick();
+    expect(button.getAttribute("class")).toBe("other");
+    button.remove();
+    await tick();
+    el.b.value = "detached";
+    el.a.value = "detached-title";
+    await tick();
+    expect(button.getAttribute("class")).toBe("other");
+    el.append(button);
+    await tick();
+    expect(button.getAttribute("class")).toBe("detached");
+    expect(button.getAttribute("title")).toBe("detached-title");
+    el.remove();
+    el.b.value = "reconnected";
+    await tick();
+    expect(button.getAttribute("class")).toBe("detached");
+    window.document.body.append(el);
+    expect(button.getAttribute("class")).toBe("reconnected");
+  } finally {
+    await window.happyDOM.close();
+  }
+  const ts = compileProject([{ path: "Main.xn", text }], { main: "Main", target: "ts" });
+  expect(ts.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  expect(typeCheck(ts.outputs, join(import.meta.dir, ".signal-attrs-ts"))).toEqual([]);
+});
+
+test("nonreactive object attributes are not mistaken for bindings before marker initialization", async () => {
+  const text = `public class Main {
+  public function Main() { define() }
+  public static function define():Void { customElements.define('x-plain-attr', Plain) }
+}
+class Plain extends HTMLElement {
+  public function connectedCallback():Void {
+    replaceChildren(<div title={String(1)} {...{ 'data-object': { 'null': true } }}></div>)
+  }
+}`;
+  const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
+  expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
+  const window = new Window();
+  try {
+    const bundled = await bundleOutputs(result.outputs, import.meta.dir, false);
+    new Function("HTMLElement", "Node", "document", "customElements", bundled[0]!.text)(
+      window.HTMLElement, window.Node, window.document, window.customElements,
+    );
+    const element = window.document.createElement("x-plain-attr");
+    window.document.body.append(element);
+    expect(element.querySelector("div")!.getAttribute("data-object")).toBe("[object Object]");
+  } finally {
+    await window.happyDOM.close();
+  }
+});
+
 const listSource = `public class Main {
   public function Main() {}
   public static function define():Void { customElements.define('x-signal-list', List) }
@@ -241,8 +356,9 @@ class List extends HTMLElement {
     replaceChildren(<div>
       <ul><li>before</li>{items.value.map(item => <li>{item}</li>)}<li>after</li></ul>
       <section>{items.value.map(item => <button onclick={() => pick(item)}>select</button>)}</section>
-      <p>{items.value}</p>
+      <p data-list={items.value}>{items.value}</p>
       <div>{items.value.map(item => <article>{item}<b>{suffix.value}</b></article>)}</div>
+      <nav>{items.value.map(item => <label title={suffix.value}>{item}</label>)}</nav>
       <output>{optional.value}</output>
       <aside>{nodes.value}</aside>
     </div>)
@@ -258,7 +374,7 @@ test("signal arrays reconcile by position and update event handlers", async () =
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const el = window.document.createElement("x-signal-list") as HTMLElement & {
@@ -273,10 +389,13 @@ test("signal arrays reconcile by position and update event handlers", async () =
     await tick();
     expect(values()).toEqual(["before", "a", "b", "after"]);
     expect(el.querySelector("p")!.textContent).toBe("ab");
+    expect(el.querySelector("p")!.getAttribute("data-list")).toBe("");
     const article = el.querySelector("article")!;
+    const label = el.querySelector("label")!;
     el.suffix.value = "?";
     await tick();
     expect(article.textContent).toBe("a?");
+    expect(label.getAttribute("title")).toBe("?");
     const first = ul.querySelectorAll("li")[1]!;
     const second = ul.querySelectorAll("li")[2]!;
     el.items.value = ["a", "b", "c"];
@@ -285,10 +404,13 @@ test("signal arrays reconcile by position and update event handlers", async () =
     expect(ul.querySelectorAll("li")[1]).toBe(first);
     expect(ul.querySelectorAll("li")[2]).toBe(second);
     expect(el.querySelector("article")).not.toBe(article);
+    expect(el.querySelector("label")).not.toBe(label);
     el.suffix.value = "!";
     await tick();
     expect(article.textContent).toBe("a?");
     expect(el.querySelector("article")!.textContent).toBe("a!");
+    expect(label.getAttribute("title")).toBe("?");
+    expect(el.querySelector("label")!.getAttribute("title")).toBe("!");
     el.items.value = ["a", "z", "c"];
     await tick();
     expect(ul.querySelectorAll("li")[1]).toBe(first);
@@ -385,7 +507,7 @@ class Child extends Parent {
   const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
   try {
     const Main = new Function("HTMLElement", "Node", "document", "customElements",
-      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("Main.js")}\nreturn Main;`,
+      `${output("xenon/Prelude.js")}\n${output("xenon/Signal.js")}\n${output("xenon/HtmlRuntime.js")}\n${output("xenon/HtmlBindings.js")}\n${output("Main.js")}\nreturn Main;`,
     )(window.HTMLElement, window.Node, window.document, window.customElements);
     Main.define();
     const el = window.document.createElement("x-inherited-signal") as HTMLElement & {
@@ -431,7 +553,9 @@ class Custom extends HTMLElement {
     var $Signal = 1
     var $bind = 2
     var $component = 3
-    return <span>{$Signal + $bind + $component}</span>
+    var $HtmlBindings = 4
+    var $HtmlRuntime = 5
+    return <span title={$HtmlBindings + $HtmlRuntime}>{$Signal + $bind + $component}</span>
   }
 }`;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main", target: "ts" });
@@ -452,6 +576,13 @@ class Counter extends HTMLElement {
   private var count:Signal<Int> = new Signal<Int>(0)
   public function render():HTMLElement => <span>{count.value}</span>
 }`);
+  const unusedWithHtml = await bundled(`public class Main {
+  public function Main() { var element = <div>hello</div> }
+}
+class Counter extends HTMLElement {
+  private var count:Signal<Int> = new Signal<Int>(0)
+  public function render():HTMLElement => <span title={count.value}></span>
+}`);
   const constant = await bundled(`public class Main {
   public function Main() { customElements.define('x-constant', Constant) }
 }
@@ -468,10 +599,12 @@ class Plain extends HTMLElement {
   private var count:Int = 0
   public function connectedCallback():Void { replaceChildren(<div><span>{count}</span><b>{this.count}</b></div>) }
 }`);
-  for (const code of [unused, constant, plainFields]) {
-    for (const name of ["class Signal", "$bind", "$component", "$bindingOwners", "$bindingNodes"]) {
+  for (const code of [unused, unusedWithHtml, constant, plainFields]) {
+    for (const name of ["class Signal", "class HtmlBindings"]) {
       expect(code).not.toContain(name);
     }
+    expect(unusedWithHtml).toContain("class HtmlRuntime");
+    expect(constant).toContain("class HtmlRuntime");
   }
 
   const signalOnly = await bundled(`public class Main {
@@ -481,8 +614,7 @@ class Plain extends HTMLElement {
   }
 }`);
   expect(signalOnly).toContain("class Signal");
-  expect(signalOnly).not.toContain("$bind");
-  expect(signalOnly).not.toContain("$component");
+  expect(signalOnly).not.toContain("class HtmlBindings");
 
   const reactive = await bundled(`public class Main {
   public function Main() { customElements.define('x-bundled-counter', Counter) }
@@ -493,7 +625,7 @@ class Counter extends HTMLElement {
   public function connectedCallback():Void { replaceChildren(<span>{current()}</span>) }
 }`);
   expect(reactive).toContain("class Signal");
-  expect(reactive).toContain("function $bind");
+  expect(reactive).toContain("class HtmlBindings");
   const window = new Window();
   try {
     new Function("HTMLElement", "Node", "document", "customElements", reactive)(
