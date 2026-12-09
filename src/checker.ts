@@ -5,7 +5,7 @@ import { checkScoped } from "./scoped.ts";
 import { attributeUsage, checkDeprecated, COMPILE_TIME_ATTRIBUTES, isConstantArgument } from "./attributes.ts";
 import { type Budget, type ConstLookup, ConstObject, type ConstValue, fits, type Fold, fold, isPrimitive, callNative, run } from "./consteval.ts";
 import { assignedNames, assignmentWrites, breaksOut, completes, mentions } from "./flow.ts";
-import { GLOBAL_HINTS, JS_GLOBALS, TYPED_GLOBALS } from "./globals.ts";
+import { GLOBAL_HINTS, IMPLICIT_STATIC_MEMBERS, JS_GLOBALS, TYPED_GLOBALS } from "./globals.ts";
 import { cover, type SourceFile, type Span, span, spanText } from "./source.ts";
 import { suggest } from "./suggest.ts";
 import {
@@ -5000,6 +5000,12 @@ class BodyChecker {
       }
       return T.any;
     }
+    const implicitOwner = IMPLICIT_STATIC_MEMBERS.get(name);
+    if (implicitOwner) {
+      const owner = this.env.classes.get(implicitOwner);
+      const member = owner && findMember(owner, name);
+      if (member?.isStatic) return this.staticImportRef(e, [{ member, imports: [] }]);
+    }
     const fns = this.env.functions.get(name);
     if (fns) {
       res.set(e, { kind: "function", decl: fns[0]!.decl });
@@ -5025,7 +5031,7 @@ class BodyChecker {
       return T.any;
     }
     const d = this.diags.error("X0425", `cannot find \`${name}\` in this scope`, e.span, "not found in this scope");
-    const s = suggest(name, [...scope.names(), ...allMemberNames(this.info), ...this.scope.classes.keys(), ...this.scope.jsImports, ...BUILTIN_FNS, ...this.env.functions.keys()]);
+    const s = suggest(name, [...scope.names(), ...allMemberNames(this.info), ...this.scope.classes.keys(), ...this.scope.jsImports, ...BUILTIN_FNS, ...this.env.functions.keys(), ...IMPLICIT_STATIC_MEMBERS.keys()]);
     if (name === "Number") d.help("JavaScript's `Number` is called `Float` in Xenon", [{ span: e.span, text: "Float" }]);
     else if (GLOBAL_HINTS[name]) {
       const hint = GLOBAL_HINTS[name]!;
@@ -6405,6 +6411,12 @@ class BodyChecker {
     });
     // A class's `<T = EventTarget>`: what neither the arguments nor the expected type decide.
     for (const v of vars) if (!out.has(v) && v.default) out.set(v, subst(v.default, out));
+    // Null determines a type parameter only when no argument, expected type or default did.
+    args.forEach((a, i) => {
+      const pattern = patternAt(i);
+      const actual = this.preTyped.get(a);
+      if (pattern && actual) unify(pattern, actual, set, out, true);
+    });
     const missing = vars.filter((v) => !out.has(v));
     if (missing.length > 0) {
       this.diags.error("X0797", `can't infer the type of ${missing.map((v) => `\`${v.name}\``).join(", ")}`, at, "type arguments are inferred from the arguments")

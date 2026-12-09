@@ -19,7 +19,7 @@ import { generatedOffsetAt, type Mapping, type OutputFile, sourceOffsetAt } from
 import { compileProject, type CompileResult, PRELUDE, type SourceInput } from "./compiler.ts";
 import { defaultLibFilePath } from "./dts.ts";
 import { CONTEXTUAL_KEYWORDS, KEYWORDS } from "./lexer.ts";
-import { TYPED_GLOBALS } from "./globals.ts";
+import { IMPLICIT_STATIC_MEMBERS, TYPED_GLOBALS } from "./globals.ts";
 import { SourceFile, type Span, spanText } from "./source.ts";
 import { readText, walkFiles } from "./io.ts";
 import { boundsOf, withNullSafety, boundsText, hasConstView, isSubclass, memberTypeIn, nonNull, type MethodType, type ShapeMember, type ShapeType, stdClassOf, supertypes, type Type, type TypeParamInfo, typeToString } from "./types.ts";
@@ -1469,6 +1469,11 @@ export class XenonProject {
     for (const imp of ast.imports) {
       if (imp.kind !== "JsImport") continue;
       for (const n of [imp.defaultName, imp.namespace, ...imp.named.map((x) => x.alias ?? x.name)]) if (n) add({ label: n.name, kind: "value", detail: `import from '${imp.module}'` });
+    }
+    for (const [name, qname] of IMPLICIT_STATIC_MEMBERS) {
+      const owner = check.classes.get(qname);
+      const member = owner && findMember(owner, name);
+      if (member) add({ label: name, kind: memberKind(member), detail: memberText(member), documentation: docComment(member.decl.span.file, member.decl.span.start) });
     }
     for (const [name, qname] of TYPED_GLOBALS) {
       const info = a.result.check.classes.get(qname);

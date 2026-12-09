@@ -23,6 +23,12 @@ export const TYPED_GLOBALS = new Map([
   ["customElements", "xenon.CustomElementRegistry"],
 ]);
 
+/** Standard-library static members available without qualification. */
+export const IMPLICIT_STATIC_MEMBERS = new Map([
+  ["Some", "xenon.Option"],
+  ["None", "xenon.Option"],
+]);
+
 /** Hidden JS globals and what to use instead (reported as a hint on "cannot find"). */
 export const GLOBAL_HINTS: Record<string, { use: string; note?: string }> = {
   parseInt: { use: "Float.parseInt" },

@@ -41,6 +41,16 @@ function project(files: Record<string, string>): XenonProject {
   return p;
 }
 
+test("option constructors are offered in expression completion and resolve to their declarations", () => {
+  const text = `public class Main { public function Main() { trace(Some(1), None) } }`;
+  const p = project({ "Main.xn": text });
+  const items = p.completions("Main.xn", text.indexOf("None") + 2);
+  expect(items.find((item) => item.label === "Some")?.kind).toBe("method");
+  expect(items.find((item) => item.label === "None")?.kind).toBe("field");
+  expect(p.hover("Main.xn", text.indexOf("Some") + 1)?.contents).toContain("Option.Some");
+  expect(p.definition("Main.xn", text.indexOf("None") + 1)[0]?.path).toEndWith("Option.xn");
+});
+
 test("lowercase primitive aliases are offered in type and expression completion", () => {
   const text = `public class Main {
   public function Main() {

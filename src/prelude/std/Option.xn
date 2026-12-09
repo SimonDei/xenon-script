@@ -1,0 +1,48 @@
+// An immutable value that is either Some(value) or None, including Some(null).
+package xenon {
+  public final class Option<T> {
+    public static final None:Option<*> = new Option<*>(false, null)
+    private final present:Bool
+    private final value:T
+
+    private function Option(present:Bool, value:T) {
+      this.present = present
+      this.value = value
+    }
+
+    public static function Some<T>(value:T):Option<T> => new Option<T>(true, value)
+
+    public function isSome():Bool => present
+    public function isNone():Bool => !present
+
+    /** Returns the contained value, or throws when this option is None. */
+    public function unwrap():T {
+      if (present) return value
+      throw new StateException('Cannot unwrap None')
+    }
+
+    public function unwrapOr(other:T):T => present ? value : other
+
+    public function unwrapOrElse(supplier:() -> T):T => present ? value : supplier()
+
+    public function map<U>(mapper:(value:T) -> U):Option<U> {
+      if (present) return Option.Some(mapper(value))
+      return Option.None
+    }
+
+    public function flatMap<U>(mapper:(value:T) -> Option<U>):Option<U> {
+      if (present) return mapper(value)
+      return Option.None
+    }
+
+    public function filter(test:(value:T) -> Bool):Option<T> {
+      if (!present || test(value)) return this
+      return Option.None
+    }
+
+    override public function toString():String {
+      if (present) return $'Some({value})'
+      return 'None'
+    }
+  }
+}

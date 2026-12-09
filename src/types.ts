@@ -771,7 +771,7 @@ function classFits(from: Type, want: Type | undefined): boolean {
  * Infers type parameters (`vars`) by matching a pattern type against an actual type, recording
  * the first binding found for each parameter in `out`.
  */
-export function unify(pattern: Type, actual: Type, vars: Set<TypeParamInfo>, out: Map<TypeParamInfo, Type>) {
+export function unify(pattern: Type, actual: Type, vars: Set<TypeParamInfo>, out: Map<TypeParamInfo, Type>, inferNull = false) {
   // An untyped value (`*`) says nothing more: the type parameters it would decide are `*` too
   // (`dyn.flatMap(e => e.split(','))` is an `Array<*>`), unless something decided them already.
   if (actual.kind === "any") {
@@ -780,54 +780,54 @@ export function unify(pattern: Type, actual: Type, vars: Set<TypeParamInfo>, out
   }
   switch (pattern.kind) {
     case "typeParam":
-      if (vars.has(pattern.param) && !out.has(pattern.param) && actual.kind !== "null" && actual.kind !== "error") {
+      if (vars.has(pattern.param) && !out.has(pattern.param) && (inferNull || actual.kind !== "null") && actual.kind !== "error") {
         out.set(pattern.param, actual);
       }
       return;
     case "nullable":
-      unify(pattern.inner, nonNull(actual), vars, out);
+      unify(pattern.inner, nonNull(actual), vars, out, inferNull);
       return;
     case "union": {
       // `T | null`-like patterns: the one member with type parameters takes what the others don't.
       const open = pattern.types.filter((m) => mentions(m, vars));
       const rest = membersOf(actual).filter((a) => !pattern.types.some((m) => !mentions(m, vars) && assignable(a, m)));
-      if (open.length === 1 && rest.length > 0) unify(open[0]!, unionOf(rest), vars, out);
+      if (open.length === 1 && rest.length > 0) unify(open[0]!, unionOf(rest), vars, out, inferNull);
       return;
     }
     case "class": {
       const cls = actual.kind === "class" ? actual : stdClassOf.fn?.(actual); // `Iterable<T>` from an `Array<int>`
       if (cls?.kind !== "class" || !pattern.args?.length) return;
       const seen = supertypeArgs(cls.info, cls.args ?? [], pattern.info);
-      if (seen) pattern.args.forEach((p, i) => seen[i] && unify(p, seen[i]!, vars, out));
+      if (seen) pattern.args.forEach((p, i) => seen[i] && unify(p, seen[i]!, vars, out, inferNull));
       return;
     }
     case "builtin":
       // `Class<T>` from a class value: `first(Route)` makes `T` a `Route`.
       if (pattern.name === "Class" && pattern.args[0]) {
         const held = classValueOf(actual);
-        if (held && !(actual.kind === "builtin" && actual.args.length === 0)) unify(pattern.args[0], held, vars, out);
+        if (held && !(actual.kind === "builtin" && actual.args.length === 0)) unify(pattern.args[0], held, vars, out, inferNull);
         return;
       }
-      if (actual.kind === "builtin" && actual.name === pattern.name) pattern.args.forEach((p, i) => actual.args[i] && unify(p, actual.args[i]!, vars, out));
+      if (actual.kind === "builtin" && actual.name === pattern.name) pattern.args.forEach((p, i) => actual.args[i] && unify(p, actual.args[i]!, vars, out, inferNull));
       // `Array<T>` from a tuple: `T` is the union of its elements.
-      else if (pattern.name === "Array" && pattern.args[0] && tupleElements(actual)) unify(pattern.args[0], elementOf(actual)!, vars, out);
+      else if (pattern.name === "Array" && pattern.args[0] && tupleElements(actual)) unify(pattern.args[0], elementOf(actual)!, vars, out, inferNull);
       // `Record<String, V>` from a shape: `V` is the union of its members (`*` for a shape without
       // members, like a `.d.ts` type that only has an index signature: its values are unknown).
       else if (pattern.name === "Record" && pattern.args[1] && actual.kind === "shape") {
         const values = [...actual.members.values()].map((m) => widen(m.type()));
-        unify(pattern.args[1], values.length > 0 ? unionOf(values) : T.any, vars, out);
+        unify(pattern.args[1], values.length > 0 ? unionOf(values) : T.any, vars, out, inferNull);
       }
       return;
     case "method":
       if (actual.kind !== "method") return;
-      pattern.params.forEach((p, i) => actual.params[i] && unify(p.type, actual.params[i]!.type, vars, out));
-      unify(pattern.ret, actual.ret, vars, out);
+      pattern.params.forEach((p, i) => actual.params[i] && unify(p.type, actual.params[i]!.type, vars, out, inferNull));
+      unify(pattern.ret, actual.ret, vars, out, inferNull);
       return;
     case "shape":
       if (actual.kind !== "shape") return;
       for (const [k, m] of pattern.members) {
         const a = actual.members.get(k);
-        if (a) unify(m.type(), a.type(), vars, out);
+        if (a) unify(m.type(), a.type(), vars, out, inferNull);
       }
       return;
   }

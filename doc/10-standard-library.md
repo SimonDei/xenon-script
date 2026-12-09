@@ -118,6 +118,29 @@ true true unknown false
 `orElseGet` evaluates its supplier only when empty; `map` and `filter` remain empty without calling
 their callbacks. `flatMap` transforms through another `Optional`.
 
+## `Option<T>`
+
+`Option<T>` holds either `Some(value)` or `None`. Unlike `Optional`, a `Some` can contain null:
+
+```actionscript check
+var name:Option<String> = Some('Cy')
+var missing:Option<String> = None
+var presentNull = Some(null)
+trace(name.map((value) => value.toUpperCase()).unwrapOr('unknown'))
+trace(missing.isNone(), presentNull.isSome(), presentNull.unwrap() == null)
+```
+
+```text output
+CY
+true true true
+```
+
+`unwrap()` returns the value or throws `StateException` for `None`. `unwrapOr` supplies a fallback;
+`unwrapOrElse` calls its supplier only for `None`. `map`, `flatMap` and `filter` skip their callbacks
+for `None`; `map` preserves `Some(null)`. `Some` and `None` can be shadowed by local names, just like
+other names in scope. Annotate a variable initialized with `None` as `Option<T>` to retain its value
+type; without a contextual type, `None` has type `Option<*>`.
+
 ## `Map` and `Set`
 
 ```actionscript check
