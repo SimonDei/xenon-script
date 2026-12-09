@@ -10,12 +10,12 @@ public class Main {
     trace(job)
   }
 
-  private async function run():Promise<Void> {
+  private async function run():Promise<void> {
     save()                                          // X0874 (help: `await` or `void`)
     await save()                                    // fine
   }
 
-  private async function save():Promise<Int> {
+  private async function save():Promise<int> {
     return 1
   }
 }

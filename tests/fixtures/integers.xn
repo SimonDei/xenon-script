@@ -1,10 +1,10 @@
 public class Main {
-  private static var count:Int = Int.MAX_VALUE
+  private static var count:int = int.MAX_VALUE
 
   public function Main() {
-    var max = Int.MAX_VALUE
+    var max = int.MAX_VALUE
     var one = 1
-    trace(max + one, max * 2, Int.MIN_VALUE - one, -Int.MIN_VALUE)
+    trace(max + one, max * 2, int.MIN_VALUE - one, -int.MIN_VALUE)
     var big = 123456789
     trace(big * big, big * 3, 2147483647 + 1, 5 - 8)
     var n = max
@@ -15,8 +15,8 @@ public class Main {
     var list = [max, 2]
     list[0] *= 3
     trace(Main.count, list[0])
-    var u:UInt = 0
-    var oneU:UInt = 1
+    var u:uint = 0
+    var oneU:uint = 1
     u -= oneU
     trace(u, u + oneU)
     trace(max + 0.5, 10 / 4, 10 % 3)

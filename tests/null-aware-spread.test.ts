@@ -10,16 +10,16 @@ const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.fil
 const code = `public class Main {
   public function Main() {}
 
-  public static function joined(a:Array<Int>?, b:Array<Int>?):Array<Int> {
+  public static function joined(a:Array<int>?, b:Array<int>?):Array<int> {
     return [...?a, 0, ...?b];
   }
 
-  public static function inferred(a:Array<String>?):Int {
+  public static function inferred(a:Array<String>?):int {
     var all = [...?a];
     return all.length;
   }
 
-  public static function largest(a:Array<Int>?, b:Array<Int>?):Float {
+  public static function largest(a:Array<int>?, b:Array<int>?):float {
     return Math.max(-1, ...?(a ?? b), ...?(b != null && a != null ? a : null));
   }
 }
@@ -49,15 +49,15 @@ test("`...?` spreads nothing for null and the elements otherwise, in arrays and 
 test("a plain spread of a nullable is X0398, with a fix that adds the `?`", () => {
   const text = `public class Main {
   public function Main() {}
-  public static function f(xs:Array<Int>?):Void {
-    var a:Array<Int> = [...xs];
+  public static function f(xs:Array<int>?):void {
+    var a:Array<int> = [...xs];
     var b = [...xs];
     trace(a, b, ...xs);
   }
 }
 `;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
-  expect(errors(result)).toEqual(["X0398 `Array<Int>?`", "X0398 `Array<Int>?`", "X0398 `Array<Int>?`"]);
+  expect(errors(result)).toEqual(["X0398 `Array<int>?`", "X0398 `Array<int>?`", "X0398 `Array<int>?`"]);
   const [d] = result.diagnostics.items;
   const edit = d!.help[0]!.edits![0]!;
   expect(edit.text).toBe("?");

@@ -16,11 +16,11 @@ test("constraints expose bound members and support inference and F-bounds", () =
   public function Dog() {}
   public override function label():String => 'dog'
 }` },
-    { path: "Comparable.xn", text: "public interface Comparable<T> { function compare(other:T):Int }" },
-    { path: "DogComparable.xn", text: "public class DogComparable implements Comparable<DogComparable> { public function DogComparable() {} public function compare(other:DogComparable):Int => 0 }" },
+    { path: "Comparable.xn", text: "public interface Comparable<T> { function compare(other:T):int }" },
+    { path: "DogComparable.xn", text: "public class DogComparable implements Comparable<DogComparable> { public function DogComparable() {} public function compare(other:DogComparable):int => 0 }" },
     { path: "Tools.xn", text: `public static class Tools {
   public static function name<T extends Animal>(value:T):String => value.label()
-  public static function ordered<T extends Comparable<T>>(value:T):Int => value.compare(value)
+  public static function ordered<T extends Comparable<T>>(value:T):int => value.compare(value)
 }` },
     { path: "Main.xn", text: `public class Main {
   public function Main() {}
@@ -141,11 +141,11 @@ public class Main {
 
 const NAMED_SIZED = [
   { path: "INamed.xn", text: "public interface INamed { get name():String }" },
-  { path: "ISized.xn", text: "public interface ISized { get size():Int }" },
+  { path: "ISized.xn", text: "public interface ISized { get size():int }" },
   { path: "Doc.xn", text: `public class Doc implements INamed, ISized {
   public function Doc() {}
   public get name():String => 'doc'
-  public get size():Int => 3
+  public get size():int => 3
   public var label:String = 'L'
 }` },
   { path: "OnlyNamed.xn", text: "public class OnlyNamed implements INamed { public function OnlyNamed() {} public get name():String => 'n' }" },
@@ -165,7 +165,7 @@ test("intersection constraints: `T extends A & B` sees every bound's members and
   public function Main() {}
   public static function both<T extends INamed & ISized>(x:T):String => x.name + x.size
   public static function labelled<T extends INamed & { label:String }>(x:T):String => x.label + x.name
-  public static function total<T extends INamed & ISized>(xs:Array<T>):Int {
+  public static function total<T extends INamed & ISized>(xs:Array<T>):int {
     var sum = 0
     for (var x of xs) sum += x.size
     return sum

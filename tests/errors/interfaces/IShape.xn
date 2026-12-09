@@ -1,6 +1,6 @@
 package {
   public interface IShape {
-    function area():Float
+    function area():float
     get name():String
     function move(dx:int, dy:int):void
   }

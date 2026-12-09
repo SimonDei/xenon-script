@@ -2,23 +2,23 @@ error[X0308]: mismatched types
   --> std-map.xn:4:21
    |
  4 |     ages.set('ann', 'thirty')
-   |                     ^^^^^^^^ expected `Int`, found `String`
+   |                     ^^^^^^^^ expected `int`, found `String`
    |
   ::: <xenon prelude>/xenon/Map.xn:27:31
    |
 27 |     function set(key:K, value:V):Map<K, V>
    |                               - parameter declared here
    |
-help: convert the value with `Int()`
+help: convert the value with `int()`
    |
- 4 |     ages.set('ann', Int('thirty'))
+ 4 |     ages.set('ann', int('thirty'))
    |                     ++++        +
 
 error[X0308]: mismatched types
   --> std-map.xn:5:14
    |
  5 |     ages.set(7, 30)
-   |              ^ expected `String`, found `Int`
+   |              ^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/Map.xn:27:22
    |
@@ -34,7 +34,7 @@ error[X0308]: mismatched types
  --> std-map.xn:6:23
   |
 6 |     var name:String = ages.get('ann')
-  |              ------   ^^^^^^^^^^^^^^^ expected `String`, found `Int?`
+  |              ------   ^^^^^^^^^^^^^^^ expected `String`, found `int?`
   |              |
   |              expected because of this type
   |
@@ -47,7 +47,7 @@ error[X0308]: mismatched types
  --> std-map.xn:7:37
   |
 7 |     var wrong:Map<String, String> = ages
-  |               -------------------   ^^^^ expected `Map<String, String>`, found `Map<String, Int>`
+  |               -------------------   ^^^^ expected `Map<String, String>`, found `Map<String, int>`
   |               |
   |               expected because of this type
 
@@ -59,7 +59,7 @@ error[X0426]: no member `toFixed` on `String`
   |
 help: if this JavaScript API exists, use it dynamically: `(key as *).toFixed`
 
-error[X0426]: no member `toUpperCase` on `Int`
+error[X0426]: no member `toUpperCase` on `int`
  --> std-map.xn:9:35
   |
 9 |       trace(key.toFixed(2), value.toUpperCase())
@@ -83,7 +83,7 @@ error[X0426]: no member `length` on `Map`
    |
 help: if this JavaScript API exists, use it dynamically: `(ages as *).length`
 
-error[X0604]: no overload of `new Map` accepts (Int)
+error[X0604]: no overload of `new Map` accepts (int)
   --> std-map.xn:11:50
    |
 11 |     trace(ages.contains('ann'), ages.length, new Map(5), ages.keys().toArray().join(1))
@@ -98,7 +98,7 @@ error[X0308]: mismatched types
   --> std-map.xn:11:85
    |
 11 |     trace(ages.contains('ann'), ages.length, new Map(5), ages.keys().toArray().join(1))
-   |                                                                                     ^ expected `String`, found `Int`
+   |                                                                                     ^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/Array.xn:90:29
    |
@@ -118,7 +118,7 @@ error[X0504]: `size` is read-only
    |
   ::: <xenon prelude>/xenon/Map.xn:23:11
    |
-23 |     final size:Int
+23 |     final size:int
    |           ---- declared `final` here
 
 error[X0422]: `Map` needs 2 type arguments
@@ -127,4 +127,4 @@ error[X0422]: `Map` needs 2 type arguments
 14 |     var bare:Map = new Map()                      // type arguments can only be left out in `new`, `is` and `as`
    |              ^^^ missing type arguments
    |
-help: for example `Map<Int, Int>`; `new` and `is`/`as` can leave them out
+help: for example `Map<int, int>`; `new` and `is`/`as` can leave them out

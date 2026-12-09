@@ -8,18 +8,18 @@ import { typeCheck } from "./tsemit.ts";
 
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.labels.find((l) => l.primary)!.message}`);
 
-const code = `typedef Inner = { list:Array<Int>, name:String, ?note:String }
+const code = `typedef Inner = { list:Array<int>, name:String, ?note:String }
 typedef Outer = { inner:Inner }
 
 public class Main {
   public function Main() {}
 
   public static function run(o:Outer?):String {
-    var a:Int? = o?.inner.list[0]
-    var b:Int? = o?.inner.name.length
+    var a:int? = o?.inner.list[0]
+    var b:int? = o?.inner.name.length
     var c:String? = o?.inner.name.toUpperCase()
-    var d:Int? = o?.inner.list.at(1)
-    var e:Int? = o?.inner.note?.length
+    var d:int? = o?.inner.list.at(1)
+    var e:int? = o?.inner.note?.length
     return $'{a},{b},{c},{d},{e}'
   }
 }
@@ -48,26 +48,26 @@ test("only the null that `?.` adds is skipped: a member that may be null itself 
 typedef Outer = { inner:Inner }
 public class Main {
   public function Main() {}
-  public static function f(o:Outer?, xs:Array<Int>?):Void {
+  public static function f(o:Outer?, xs:Array<int>?):void {
     var a = o?.inner.note.length
     var b = xs[0]
-    var c:Int = o?.inner.name.length
+    var c:int = o?.inner.name.length
     trace(a, b, c)
   }
 }
 `;
   expect(errors(compileProject([{ path: "Main.xn", text: bad }], { main: "Main" }))).toEqual([
     "X0398 `String?`",
-    "X0398 `Array<Int>?`",
-    "X0308 expected `Int`, found `Int?`",
+    "X0398 `Array<int>?`",
+    "X0308 expected `int`, found `int?`",
   ]);
 });
 
 test("optional assignment still checks the target; updates remain invalid", () => {
-  const bad = `class Box { public var n:Int = 0; public var inner:Box? = null }
+  const bad = `class Box { public var n:int = 0; public var inner:Box? = null }
 public class Main {
   public function Main() {}
-  public static function f(b:Box?, list:Array<Int>?):Void {
+  public static function f(b:Box?, list:Array<int>?):void {
     b?.n = 1
     b?.inner.n = 2
     b?.n++
@@ -85,27 +85,27 @@ public class Main {
 test("optional assignments short-circuit and preserve side effects and results", async () => {
   const source = `
 class Box {
-  public var n:Int = 0
-  public var flag:Bool = false
+  public var n:int = 0
+  public var flag:bool = false
   public var inner:Box? = null
   public function get():Box => this
 }
 typedef Factory = { make:(() -> Box)? }
 public class Main {
-  public var initial:Int? = (Main.absent()?.n = 2)
+  public var initial:int? = (Main.absent()?.n = 2)
   public function Main() {}
   public static function absent():Box? => null
-  public static function defaulted(value:Int? = (Main.absent()?.n = 3)):Int? => value
-  public static function set(get:() -> Box?, rhs:() -> Int):Int? => get()?.n = rhs()
-  public static function nested(box:Box?, rhs:() -> Int):Int? => box?.inner?.n = rhs()
-  public static function index(xs:Array<Int>?, key:() -> Int, rhs:() -> Int):Int? => xs?.[key()] += rhs()
-  public static function call(box:Box?, rhs:() -> Int):Int? => box?.get().n = rhs()
-  public static function optionalCall(factory:Factory?, rhs:() -> Int, Reflect:*, $apply:Int):Int? => factory?.make?.().n = rhs()
-  public static function dynamic(value:*, rhs:() -> Int):* => value?.inner.n = rhs()
-  public static function increment(box:Box):Int? => box?.n += 1
-  public static function collision(get:() -> Box?, $t:Int, $optional:Int):Int? => get()?.n += $t + $optional
-  public static function logical(box:Box?, rhs:() -> Bool):Bool? => box?.flag ||= rhs()
-  public static async function awaited(box:Box?, rhs:() -> Promise<Int>):Promise<Int?> => box?.n = await rhs()
+  public static function defaulted(value:int? = (Main.absent()?.n = 3)):int? => value
+  public static function set(get:() -> Box?, rhs:() -> int):int? => get()?.n = rhs()
+  public static function nested(box:Box?, rhs:() -> int):int? => box?.inner?.n = rhs()
+  public static function index(xs:Array<int>?, key:() -> int, rhs:() -> int):int? => xs?.[key()] += rhs()
+  public static function call(box:Box?, rhs:() -> int):int? => box?.get().n = rhs()
+  public static function optionalCall(factory:Factory?, rhs:() -> int, Reflect:*, $apply:int):int? => factory?.make?.().n = rhs()
+  public static function dynamic(value:*, rhs:() -> int):* => value?.inner.n = rhs()
+  public static function increment(box:Box):int? => box?.n += 1
+  public static function collision(get:() -> Box?, $t:int, $optional:int):int? => get()?.n += $t + $optional
+  public static function logical(box:Box?, rhs:() -> bool):bool? => box?.flag ||= rhs()
+  public static async function awaited(box:Box?, rhs:() -> Promise<int>):Promise<int?> => box?.n = await rhs()
 }
 `;
   const input = [{ path: "Main.xn", text: source }];
@@ -168,19 +168,19 @@ public class Main {
 
 test("optional assignment does not establish definite assignment or narrow conditional writes", () => {
   const source = `
-class Box { public var n:Int = 0 }
+class Box { public var n:int = 0 }
 public class Main {
   public function Main() {}
-  public static function find(n:Int):Box? => null
-  public static function set(box:Box?, value:Int?):Void {
-    final definite:Int
+  public static function find(n:int):Box? => null
+  public static function set(box:Box?, value:int?):void {
+    final definite:int
     find(definite = 1)?.n = 2
     trace(definite)
-    final result:Int
+    final result:int
     box?.n = (result = 1)
     trace(result)
     box?.n = (value = 1) ?? 0
-    var required:Int = value
+    var required:int = value
   }
 }`;
   const codes = compileProject([{ path: "Main.xn", text: source }], { main: "Main" }).diagnostics.items.filter((d) => d.severity === "error").map((d) => d.code);
@@ -190,21 +190,21 @@ public class Main {
 test("optional assignment rejects incompatible values and readonly targets", () => {
   const source = `
 class Box {
-  public final n:Int = 1
-  public var count:Int = 0
-  public get readOnly():Int => count
+  public final n:int = 1
+  public var count:int = 0
+  public get readOnly():int => count
 }
 class Indexed {
-  public function operator[](index:Int):Int => 1
+  public function operator[](index:int):int => 1
 }
 public class Main {
   public function Main() {}
-  public static function set(box:Box?, view:const Box?, indexed:Indexed?):Void {
+  public static function set(box:Box?, view:const Box?, indexed:Indexed?):void {
     box?.n = 2
     box?.readOnly = 2
     view?.count = 2
     box?.count = 'wrong'
-    var required:Int = (box?.count = 1)
+    var required:int = (box?.count = 1)
     indexed?.[0] += 1
   }
 }`;

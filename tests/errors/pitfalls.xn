@@ -1,6 +1,6 @@
 package {
   public class Main {
-    private var done:Boolean = false
+    private var done:bool = false
 
     public function Main() {
       var x:int = 1

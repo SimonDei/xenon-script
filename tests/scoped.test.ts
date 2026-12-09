@@ -62,7 +62,7 @@ test("locals are destroyed at the end of their block, last declared first, on ev
     trace(log.join(' '))
   }
 
-  private function early(stop:Boolean):void {
+  private function early(stop:bool):void {
     var e:Res = new Res('e')
     if (stop) return
     log.push('not reached')

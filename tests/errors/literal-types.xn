@@ -10,19 +10,19 @@ public class Main {
     var no:false = true                        // only `false`
     var mode:'buffer' = 'buffer'
     var other:'buffer' = 'utf8'                // only 'buffer'
-    var flag:Boolean = yes                     // a literal is a value of its base type
-    var back:true = flag                       // a `Boolean` may be `false`
+    var flag:bool = yes                     // a literal is a value of its base type
+    var back:true = flag                       // a `bool` may be `false`
     var count:'buffer' = 3                     // no conversion fix-it: one value fits
 
-    // Numbers: `1` is an `int` literal, `0.5` a `Float` one; they compare by value.
+    // Numbers: `1` is an `int` literal, `0.5` a `float` one; they compare by value.
     var one:1 = 1
     var two:1 = 2                              // only 1
     var neg:-1 = -1
     var half:0.5 = 0.5
-    var whole:1.0 = one                        // the `int` literal 1 fits the `Float` literal 1.0
+    var whole:1.0 = one                        // the `int` literal 1 fits the `float` literal 1.0
     var asInt:int = one                        // a number literal fits every numeric type its value fits
     var asUint:uint = neg                      // -1 isn't a `uint`
-    var asFloat:Float = half
+    var asFloat:float = half
     var notInt:int = half                      // 0.5 isn't an `int`
     var sum:int = one + asInt                  // arithmetic on a literal gives its base type
     var plain:1 = asInt                        // an `int` may be anything
@@ -48,9 +48,9 @@ public class Main {
 
 native class Dir {
   function Dir()
-  function read(options:Raw):Array<Float>
+  function read(options:Raw):Array<float>
   function read(options:ListOptions):Array<String>
-  function read(options:EntryOptions):Array<Boolean>
-  function level(n:1):Boolean
+  function read(options:EntryOptions):Array<bool>
+  function level(n:1):bool
   function level(n:int):int
 }

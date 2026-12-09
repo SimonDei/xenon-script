@@ -1,7 +1,7 @@
 import type { ClassInfo, TypedefInfo } from "./checker.ts";
 import type { Span } from "./source.ts";
 
-/** The primitive types, by their canonical names (`int`, `uint` and `Boolean` are prelude typedefs of them). */
+/** The primitive types' internal names. */
 export type PrimName = "Int" | "UInt" | "Byte" | "Short" | "Float" | "String" | "Bool";
 
 /** Built-in reference types that are not (yet) modelled member by member. */
@@ -200,20 +200,19 @@ export const T = {
   Function: { kind: "builtin", name: "Function", args: [] } as Type,
 };
 
-/** Names the compiler itself knows in type positions. (`Int`, `Bool`, `Void` & co. are prelude typedefs.) */
+/** Names the compiler itself knows in type positions. */
 export const BUILTIN_TYPES: Record<string, Type> = {
-  Int: T.int,
-  UInt: T.uint,
-  Float: T.Float,
+  int: T.int,
+  uint: T.uint,
+  float: T.Float,
   String: T.String,
-  Bool: T.Boolean,
-  Void: T.void,
+  bool: T.Boolean,
   Object: T.Object,
   Array: T.Array,
   Function: T.Function,
   Class: { kind: "builtin", name: "Class", args: [] },
-  Byte: T.byte,
-  Short: T.short,
+  byte: T.byte,
+  short: T.short,
 };
 
 /** `Array<T>`: the typed array (one element type). A bare `Array` is `Array<*>`. */
@@ -420,8 +419,8 @@ export function nonNull(t: Type): Type {
 export function typeToString(t: Type): string {
   if (isConstView(t)) return `const ${typeToString(withoutConst(t))}`;
   switch (t.kind) {
-    case "prim": return t.literal === undefined ? t.name : typeof t.literal !== "string" ? literalNumberText(t) : `'${t.literal.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
-    case "void": return "Void";
+    case "prim": return t.literal === undefined ? t.name === "String" ? "String" : t.name.toLowerCase() : typeof t.literal !== "string" ? literalNumberText(t) : `'${t.literal.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+    case "void": return "void";
     case "null": return "null";
     case "any": return "*";
     case "error": return "{error}";

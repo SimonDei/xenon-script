@@ -11,8 +11,8 @@ An `constexpr` constant is computed by the compiler and pasted wherever it is us
 
 ```actionscript check
 public class Main {
-  public static constexpr final WIDTH:Int = 640
-  public static constexpr final AREA:Int = WIDTH * 480
+  public static constexpr final WIDTH:int = 640
+  public static constexpr final AREA:int = WIDTH * 480
 
   public function Main() {
     constexpr greeting = 'hi ' + 'there'
@@ -32,13 +32,13 @@ console.log(640, 307200, 'hi there');
 ```
 
 - `constexpr final` fields and `constexpr` locals take a constant expression: literals, enum
-  members, other inline constants, operators, `?:`, the conversions `Int()`, `UInt()`, `Float()`,
-  `String()`, `Bool()`, and calls of `constexpr` functions (below). Anything else is X0523.
-- The value must fit the declared type (`constexpr final B:Byte = 300` is an error), and constants that
+  members, other inline constants, operators, `?:`, the conversions `int()`, `uint()`, `float()`,
+  `String()`, `bool()`, and calls of `constexpr` functions (below). Anything else is X0523.
+- The value must fit the declared type (`constexpr final B:byte = 300` is an error), and constants that
   refer to each other in a circle are reported.
 - A `private` inline constant doesn't exist at runtime at all; a public one is also emitted as a
   property, so JavaScript code can read it.
-- The result must be a primitive (a number, string or `Bool`). Objects can be used *while*
+- The result must be a primitive (a number, string or `bool`). Objects can be used *while*
   computing it (see `constexpr` constructors), but not stored.
 
 ## `constexpr` functions
@@ -53,15 +53,15 @@ public class Main {
     trace(Main.twice(21), Main.twice(n), Main.factorial(10))
   }
 
-  public static constexpr function twice(n:Int):Int => n * 2
+  public static constexpr function twice(n:int):int => n * 2
 
-  public static constexpr function factorial(n:Int):Int {
+  public static constexpr function factorial(n:int):int {
     var result = 1
     for (var i of 2..=n) result *= i
     return result
   }
 
-  public static function readCount():Int => 3
+  public static function readCount():int => 3
 }
 ```
 
@@ -87,17 +87,17 @@ object at compile time, whose `constexpr` methods can then be folded, the way C+
 
 ```actionscript check
 class Size {
-  public final w:Int
-  public final h:Int
-  public constexpr function Size(w:Int, h:Int) {
+  public final w:int
+  public final h:int
+  public constexpr function Size(w:int, h:int) {
     this.w = w
     this.h = h
   }
-  public constexpr function area():Int => w * h
+  public constexpr function area():int => w * h
 }
 
 public class Main {
-  public static constexpr final HD:Int = new Size(1280, 720).area()
+  public static constexpr final HD:int = new Size(1280, 720).area()
 
   public function Main() {
     trace(HD, new Size(2, 3).area())
@@ -117,13 +117,13 @@ At runtime they are ordinary methods.
 
 Standard-library members marked `constexpr` run in the compiler with constant arguments: `Math`
 functions and constants, string methods without side effects (`toUpperCase`, `replace`, `trim`,
-`split`'s length, …), `Float` formatting (`toFixed`, `toString(radix)`) and parsing, and the
+`split`'s length, …), `float` formatting (`toFixed`, `toString(radix)`) and parsing, and the
 conversions:
 
 ```actionscript check
 public class Main {
   public static constexpr final SLUG:String = 'Hello World'.replace(~/ /g, '-').toLowerCase()
-  public static constexpr final MAX:Float = Math.max(3, 8, 5)
+  public static constexpr final MAX:float = Math.max(3, 8, 5)
 
   public function Main() {
     trace(SLUG, MAX)
@@ -150,7 +150,7 @@ public class Main {
     trace(Main.square(n))                 // error X0528: `n` isn't a constant
   }
 
-  public static consteval function square(n:Int):Int => n * n
+  public static consteval function square(n:int):int => n * n
 }
 ```
 
@@ -170,7 +170,7 @@ The compiler checks that the name exists, and renaming the symbol in the editor 
 ```actionscript check
 class User {
   public var email:String = ''
-  public function save():Void {}
+  public function save():void {}
 }
 
 public class Main {
@@ -203,7 +203,7 @@ reports a `consteval` call that can't be completed at compile time.
 
 1. Declare `constexpr final` constants for a grid (`COLS`, `ROWS`, `CELLS = COLS * ROWS`) and check the
    generated JavaScript.
-2. Write `constexpr function fib(n:Int):Int` and use it both in an `constexpr final` and with a runtime
+2. Write `constexpr function fib(n:int):int` and use it both in an `constexpr final` and with a runtime
    argument.
 3. Make a `constexpr` class `Rgb` with a `constexpr` method `hex():String` and compute a color
    constant from it.

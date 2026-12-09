@@ -8,32 +8,32 @@ package xenon {
     private function DOMTokenList()
 
     /** The number of tokens. */
-    final length:Int
+    final length:int
     /** The attribute's text (`'a b'`); setting it replaces all tokens. */
     var value:String
 
     /** The token at `index`, or `null` past the end. */
-    function item(index:Int):String?
+    function item(index:int):String?
     /** `list[index]`: like `item(index)`, the token at `index`, or `null` past the end. */
-    function operator[](index:Int):String?
-    function contains(token:String):Bool
+    function operator[](index:int):String?
+    function contains(token:String):bool
     /** Adds the tokens that aren't there yet: `el.classList.add('active', 'wide')`. */
-    function add(...tokens:Array<String>):Void
-    function remove(...tokens:Array<String>):Void
+    function add(...tokens:Array<String>):void
+    function remove(...tokens:Array<String>):void
     /** Removes the token if present, else adds it (`force`: add when `true`, remove when `false`); whether it's there now. */
-    function toggle(token:String):Bool
-    function toggle(token:String, force:Bool):Bool
+    function toggle(token:String):bool
+    function toggle(token:String, force:bool):bool
     /** Replaces `token` by `newToken`; `false` when `token` wasn't there. */
-    function replace(token:String, newToken:String):Bool
+    function replace(token:String, newToken:String):bool
     /** Whether the attribute accepts the token (for `relList` & co.; `classList` throws). */
-    function supports(token:String):Bool
+    function supports(token:String):bool
     function toString():String
 
-    function forEach(callback:(token:String, index:Int, list:DOMTokenList) -> Void):Void
+    function forEach(callback:(token:String, index:int, list:DOMTokenList) -> void):void
     /** With `thisArg` as the callback's `this` (for `function` callbacks). */
-    function forEach(callback:(token:String, index:Int, list:DOMTokenList) -> Void, thisArg:*):Void
-    function keys():Iterator<Int>
+    function forEach(callback:(token:String, index:int, list:DOMTokenList) -> void, thisArg:*):void
+    function keys():Iterator<int>
     function values():Iterator<String>
-    function entries():Iterator<Tuple<Int, String>>
+    function entries():Iterator<Tuple<int, String>>
   }
 }

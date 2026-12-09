@@ -2,24 +2,24 @@ error[X0308]: mismatched types
  --> std-object-members.xn:4:17
   |
 4 |     var n:int = o.toString()                       // toString gives a String
-  |           ---   ^^^^^^^^^^^^ expected `Int`, found `String`
+  |           ---   ^^^^^^^^^^^^ expected `int`, found `String`
   |           |
   |           expected because of this type
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-4 |     var n:int = Int(o.toString())                       // toString gives a String
+4 |     var n:int = int(o.toString())                       // toString gives a String
   |                 ++++            +
 
-error[X0604]: no overload of `hasOwnProperty` accepts (Bool)
+error[X0604]: no overload of `hasOwnProperty` accepts (bool)
  --> std-object-members.xn:5:11
   |
 5 |     trace(o.hasOwnProperty(true), o.whatever)      // a wrong argument; unknown members stay dynamic
   |           ^^^^^^^^^^^^^^^^ no matching overload
   |
-  = note: `hasOwnProperty(key:String):Bool`
-  = note: `hasOwnProperty(index:Float):Bool`
-  = note: `hasOwnProperty(key:Symbol):Bool`
+  = note: `hasOwnProperty(key:String):bool`
+  = note: `hasOwnProperty(index:float):bool`
+  = note: `hasOwnProperty(key:Symbol):bool`
 
 error[X0426]: no member `toStrin` on `Dog`
  --> std-object-members.xn:7:13
@@ -47,8 +47,8 @@ error[X0604]: no overload of `propertyIsEnumerable` accepts ()
 9 |     trace(p.valueOf(), p.propertyIsEnumerable())
   |                        ^^^^^^^^^^^^^^^^^^^^^^ no matching overload
   |
-  = note: `propertyIsEnumerable(key:String):Bool`
-  = note: `propertyIsEnumerable(key:Symbol):Bool`
+  = note: `propertyIsEnumerable(key:String):bool`
+  = note: `propertyIsEnumerable(key:Symbol):bool`
 
 error[X0720]: `valueOf` overrides `Object.valueOf` but is not marked `override`
   --> std-object-members.xn:13:19

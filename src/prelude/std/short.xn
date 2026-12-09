@@ -1,0 +1,19 @@
+// Standard library: `short`, 16-bit signed two's complement integers (-32768 to 32767), as Java's and
+// C#'s `short`. At runtime they're JavaScript numbers, so the members are `float`'s. See also `byte.xn`.
+//
+// Arithmetic on `short`s computes as `int` (`s + 1` is an `int`); `short(x)` wraps any number into the
+// range (`short(40000)` is -25536). Compound assignment and `++`/`--` keep the type, wrapping. A `short`
+// widens to `int` and `float`; a `byte` widens to it.
+package xenon {
+  public native('Number') class short extends float {
+    private function short()
+
+    /** The value itself, still a `short`. */
+    override function valueOf():short
+
+    /** 32767 (2^15 − 1), the largest `short`. */
+    public static constexpr final MAX_VALUE:short = 32767
+    /** -32768 (−2^15), the smallest `short`. */
+    public static constexpr final MIN_VALUE:short = -32768
+  }
+}

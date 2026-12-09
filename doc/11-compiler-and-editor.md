@@ -107,10 +107,10 @@ Set `"typeSyntax": "c"` or pass `--type-syntax c` to enable type-before-name dec
 
 ```xn
 public class Counter {
-  private Int count = 0;
+  private int count = 0;
   public Counter() {}
-  public Int add(Int amount) {
-    final Int next = count + amount;
+  public int add(int amount) {
+    final int next = count + amount;
     return next;
   }
 }

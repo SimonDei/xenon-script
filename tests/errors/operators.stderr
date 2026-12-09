@@ -1,18 +1,18 @@
-error[X0315]: cannot apply `-` to `String` and `Int`
+error[X0315]: cannot apply `-` to `String` and `int`
  --> operators.xn:7:15
   |
 7 |       trace(s - n, b * 2, -s, !n)
-  |             - ^ - `Int`
+  |             - ^ - `int`
   |             |
   |             `String`
 
-error[X0315]: cannot apply `*` to `Bool` and `Int`
+error[X0315]: cannot apply `*` to `bool` and `int`
  --> operators.xn:7:22
   |
 7 |       trace(s - n, b * 2, -s, !n)
-  |                    - ^ - `Int`
+  |                    - ^ - `int`
   |                    |
-  |                    `Bool`
+  |                    `bool`
 
 error[X0315]: cannot apply unary `-` to `String`
  --> operators.xn:7:27
@@ -20,11 +20,11 @@ error[X0315]: cannot apply unary `-` to `String`
 7 |       trace(s - n, b * 2, -s, !n)
   |                           ^- this is `String`
 
-error[X0315]: `!` needs a `Bool`
+error[X0315]: `!` needs a `bool`
  --> operators.xn:7:31
   |
 7 |       trace(s - n, b * 2, -s, !n)
-  |                               ^- this is `Int`
+  |                               ^- this is `int`
 
 error[X0309]: this comparison is always false
  --> operators.xn:8:15
@@ -32,7 +32,7 @@ error[X0309]: this comparison is always false
 8 |       trace(n == 'one', s != null, n == null)
   |             - ^^ ----- `String`
   |             |
-  |             `Int`
+  |             `int`
   |
   = note: `==` never converts between types in Xenon
 
@@ -52,9 +52,9 @@ warning[X0818]: this comparison is always false
 8 |       trace(n == 'one', s != null, n == null)
   |                                    - ^^
   |                                    |
-  |                                    `Int` can't be null
+  |                                    `int` can't be null
   |
-help: declare the type `Int?` if `null` is meant to be possible
+help: declare the type `int?` if `null` is meant to be possible
 
 error[X0370]: `+` is not defined for `Main`
  --> operators.xn:9:18

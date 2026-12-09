@@ -1,4 +1,4 @@
-typedef Point = { x:Float, y:Float }
+typedef Point = { x:float, y:float }
 
 public class Main {
   public function Main() {
@@ -6,8 +6,8 @@ public class Main {
     trace((n : String))                       // X0308: an `int` isn't a `String`
     trace(({ x: 1 } : Point))                 // X0792: `y` is missing
     trace((['a', 1, 2] : Tuple<String, int>)) // X0323: one element too many
-    var f:Float = (n : Float)                 // fine: `int` widens to `Float`
-    var s:String = (n : Float)                // X0308: the result is a `Float`
+    var f:float = (n : float)                 // fine: `int` widens to `float`
+    var s:String = (n : float)                // X0308: the result is a `float`
     trace(f, s, (n : *).anything)             // fine: `*` switches checking off
   }
 }

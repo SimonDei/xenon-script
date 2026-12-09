@@ -8,28 +8,28 @@ import { typeCheck } from "./tsemit.ts";
 
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.labels.find((l) => l.primary)!.message}`);
 
-const code = `typedef Point = { x:Int, y:Int }
+const code = `typedef Point = { x:int, y:int }
 
 public class Main {
   public function Main() {}
 
   public static function ages():Array<String> {
-    var ages:Record<String, Int> = { ann: 31, bob: 40 }
+    var ages:Record<String, int> = { ann: 31, bob: 40 }
     ages['carl'] = 22
     ages.dora = 5
     var out:Array<String> = []
     for (var [name, age] of Object.entries(ages)) out.push($'{name}={age + 1}')
-    var missing:Int = ages['nobody'] ?? -1
-    var bob:Int = ages.bob ?? 0
+    var missing:int = ages['nobody'] ?? -1
+    var bob:int = ages.bob ?? 0
     out.push($'{missing},{bob},{Object.values(ages).length}')
     return out
   }
 
-  /** A shape whose members are all \`Int\`s is a \`Record<String, Int>\`; \`Object.values\` of it is typed. */
-  public static function sum(p:Point):Int {
-    var r:Record<String, Int> = p
-    var total:Int = 0
-    for (var v:Int of Object.values(p)) total += v
+  /** A shape whose members are all \`int\`s is a \`Record<String, int>\`; \`Object.values\` of it is typed. */
+  public static function sum(p:Point):int {
+    var r:Record<String, int> = p
+    var total:int = 0
+    for (var v:int of Object.values(p)) total += v
     return total + (r['x'] ?? 0)
   }
 
@@ -68,10 +68,10 @@ test("a Record reads V?, writes V, takes any keys in a literal, and runs as a pl
 test("Record misuse is reported", () => {
   const bad = `public class Main {
   public function Main() {
-    var ages:Record<String, Int> = { ann: 31, bob: 'forty' }
+    var ages:Record<String, int> = { ann: 31, bob: 'forty' }
     ages['x'] = 'no'
-    var n:Int = ages['ann']
-    var k:Record<Int, String>
+    var n:int = ages['ann']
+    var k:Record<int, String>
     var wrong = ages[1]
     var f:Record<'id', String> = { id: '1', other: '2' }
     var one:Record<String>
@@ -80,11 +80,11 @@ test("Record misuse is reported", () => {
 }
 `;
   expect(errors(compileProject([{ path: "Main.xn", text: bad }], { main: "Main" }))).toEqual([
-    "X0308 expected `Int`, found `String`",
-    "X0308 expected `Int`, found `String`",
-    "X0308 expected `Int`, found `Int?`",
+    "X0308 expected `int`, found `String`",
+    "X0308 expected `int`, found `String`",
+    "X0308 expected `int`, found `int?`",
     "X0882 a key is `String` or string literals",
-    "X0308 a `Record` key is a `String`, found `Int`",
+    "X0308 a `Record` key is a `String`, found `int`",
     "X0791 unknown member",
     "X0422 1 given",
   ]);
@@ -103,9 +103,9 @@ test("Object.entries of a shape without members (a `.d.ts` type of only an index
   const text = `typedef Sheet = { }
 public class Main {
   public function Main() {}
-  public static function cells(sheet:Sheet):Int {
-    var n:Int = 0
-    for (var [address, cell]:Tuple<String, Int> of Object.entries(sheet)) n += cell + address.length
+  public static function cells(sheet:Sheet):int {
+    var n:int = 0
+    for (var [address, cell]:Tuple<String, int> of Object.entries(sheet)) n += cell + address.length
     return n
   }
 }

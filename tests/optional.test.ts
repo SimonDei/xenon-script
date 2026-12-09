@@ -38,7 +38,7 @@ const code = `public class Main {
     return none.get()
   }
 
-  public static function badOf():Void {
+  public static function badOf():void {
     var value:* = null
     Optional.of(value)
   }

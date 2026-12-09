@@ -16,12 +16,12 @@ package xenon {
     /** The live inline styles. Assigning a `String` replaces `cssText`. */
     public override get style():CSSStyleProperties
     /** `el.style = 'color: red'`: replaces all inline styles (the `style` attribute). */
-    public override set style(cssText:String):Void
+    public override set style(cssText:String):void
     var autocapitalize:String
-    var autocorrect:Bool
-    var autofocus:Bool
+    var autocorrect:bool
+    var autofocus:bool
     var containerTiming:String
-    var containerTimingIgnore:Bool
+    var containerTimingIgnore:bool
     var contentEditable:String
     /**
      * The `data-*` attributes by their camel-cased names: `data-user-id` is `dataset.userId` (or
@@ -29,44 +29,44 @@ package xenon {
      */
     final dataset:DOMStringMap
     var dir:String
-    var draggable:Bool
+    var draggable:bool
     var editContext:*
     var enterKeyHint:String
-    var hidden:Bool | String
-    var inert:Bool
+    var hidden:bool | String
+    var inert:bool
     var innerText:String
     var inputMode:String
-    final isContentEditable:Bool
+    final isContentEditable:bool
     var lang:String
     var nonce:String
     var outerText:String
     var popover:String?
-    var spellcheck:Bool
-    var tabIndex:Int
+    var spellcheck:bool
+    var tabIndex:int
     var title:String
-    var translate:Bool
+    var translate:bool
     var virtualKeyboardPolicy:String
     var writingSuggestions:String
 
     // ---- layout ----
-    final offsetHeight:Float
-    final offsetLeft:Float
+    final offsetHeight:float
+    final offsetLeft:float
     final offsetParent:Element?
-    final offsetTop:Float
-    final offsetWidth:Float
+    final offsetTop:float
+    final offsetWidth:float
 
     // ---- interaction ----
     /** The element's form internals, once (for a form-associated custom element: see `ElementInternals`). */
     function attachInternals():ElementInternals
-    function blur():Void
-    function click():Void
-    function focus():Void
-    function focus(options:{ ?preventScroll:Bool, ?focusVisible:Bool }):Void
-    function hidePopover():Void
-    function showPopover():Void
-    function showPopover(options:{ ?source:HTMLElement }):Void
-    function togglePopover():Bool
-    function togglePopover(force:Bool):Bool
-    function togglePopover(options:{ ?force:Bool, ?source:HTMLElement }):Bool
+    function blur():void
+    function click():void
+    function focus():void
+    function focus(options:{ ?preventScroll:bool, ?focusVisible:bool }):void
+    function hidePopover():void
+    function showPopover():void
+    function showPopover(options:{ ?source:HTMLElement }):void
+    function togglePopover():bool
+    function togglePopover(force:bool):bool
+    function togglePopover(options:{ ?force:bool, ?source:HTMLElement }):bool
   }
 }

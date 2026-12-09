@@ -16,7 +16,7 @@ const stripModule = (code: string) =>
 const source = `public class Main {
   public function Main() {}
 
-  public static function build(title:String, items:Array<String>, onSave:(Event) -> Void):HTMLElement {
+  public static function build(title:String, items:Array<String>, onSave:(Event) -> void):HTMLElement {
     var input:HTMLInputElement = <input type='text' value={title} disabled={false} data-role='title' />
     var extra = { 'aria-label': 'main card', 'data-count': items.length }
     var frag:DocumentFragment = <>
@@ -39,8 +39,8 @@ const source = `public class Main {
     return card
   }
 
-  public static function comparisons(a:Int, b:Int):Bool {
-    var list:Array<Int> = [a, b]
+  public static function comparisons(a:int, b:int):bool {
+    var list:Array<int> = [a, b]
     return a < b && (a + 1) < (b + 2) && list.length < 10
   }
 }

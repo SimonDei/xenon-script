@@ -16,8 +16,8 @@ const component = `public class Main {
       rows: [1, 2, 3],
       get count() => this.rows.length,
       get doubled() => this.count * 2,
-      function bump(by:Int):Int { this.rows.push(by); return this.count },
-      function init():Void {
+      function bump(by:int):int { this.rows.push(by); return this.count },
+      function init():void {
         var s:String = this.doubled
         this.search = 5
         this.$store.app.ready = true
@@ -32,25 +32,25 @@ const component = `public class Main {
 
 test("members of the literal are typed through `this`; others are dynamic", () => {
   expect(errors(component)).toEqual([
-    "X0308 expected `String`, found `Int`",
-    "X0308 expected `String`, found `Int`",
+    "X0308 expected `String`, found `int`",
+    "X0308 expected `String`, found `int`",
   ]);
 });
 
 test("against a typedef, `this` is the typedef's shape", () => {
-  const text = `typedef Counter = { count:Int, bump:() -> Void }
+  const text = `typedef Counter = { count:int, bump:() -> void }
 
 public class Main {
   public function Main() {
     var c:Counter = {
       count: 0,
-      function bump():Void { this.count = 'x' },
+      function bump():void { this.count = 'x' },
     }
     c.bump()
   }
 }
 `;
-  expect(errors(text)).toEqual(["X0308 expected `Int`, found `String`"]);
+  expect(errors(text)).toEqual(["X0308 expected `int`, found `String`"]);
 });
 
 test("a getter that reads itself through `this` is dynamic, not an endless loop", () => {

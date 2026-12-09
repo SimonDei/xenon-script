@@ -26,11 +26,11 @@ typedef A = B
 typedef B = A
 
 class Vec {
-  public var x:Float = 0
+  public var x:float = 0
 }
 
 class Spot {
-  public var x:Float = 0
-  public var y:Float = 0
+  public var x:float = 0
+  public var y:float = 0
   public var id:int = 1
 }

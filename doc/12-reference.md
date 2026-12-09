@@ -32,7 +32,7 @@ contextual words in the next section when the syntax permits an otherwise valid 
 | `protected` | Allows access from the declaring class and its subclasses. |
 | `internal` | Limits access to the declaring package; this is the default visibility. |
 | `static` | Attaches a member to its class. A static class cannot be instantiated and may contain only static members. |
-| `constexpr` | Declares a compile-time constant (`static constexpr X:Int = 10` or local `constexpr Y = 20`, pasted at every use) or a function/constructor evaluated at compile time when all inputs are constant. |
+| `constexpr` | Declares a compile-time constant (`static constexpr X:int = 10` or local `constexpr Y = 20`, pasted at every use) or a function/constructor evaluated at compile time when all inputs are constant. |
 | `consteval` | Requires every call to be evaluable at compile time. |
 | `abstract` | Declares an incomplete class or member. Abstract members have no body and concrete subclasses must implement them. |
 | `override` | States explicitly that an instance method or accessor replaces an inherited member. |
@@ -40,19 +40,19 @@ contextual words in the next section when the syntax permits an otherwise valid 
 | `async` | Makes a function asynchronous, so it returns a `Promise` and may use `await`. |
 | `native` | Declares an existing JavaScript API; XenonScript does not emit its implementation. |
 
-`const` can also follow a method parameter list (`function read():Int const`) to make the method
+`const` can also follow a method parameter list (`function read():int const`) to make the method
 read-only with respect to `this`.
 
 ### Control flow and exceptions
 
 | Word | Meaning |
 |---|---|
-| `if` | Executes a statement or expression branch when a `Bool` condition is true. |
+| `if` | Executes a statement or expression branch when a `bool` condition is true. |
 | `else` | Selects the alternative branch of an `if`. |
 | `switch` | Dispatches to cases according to a value. |
 | `case` | Introduces one value-matching branch of a `switch`. |
 | `default` | Introduces the fallback branch of a `switch`. |
-| `while` | Repeats a body while a `Bool` condition is true. |
+| `while` | Repeats a body while a `bool` condition is true. |
 | `do` | Starts a loop whose condition is checked after each iteration. |
 | `for` | Starts a C-style, `for … of`, `for … in`, or range loop. |
 | `in` | Iterates object keys (`for (var k in obj)`), tests whether a property exists (`'a' in obj`), or marks a contravariant type parameter (`Consumer<in T>`). |
@@ -78,11 +78,11 @@ read-only with respect to `this`.
 | `await` | Pauses an async function until a promise settles and produces its value. |
 | `nameof` | Produces the checked source name of a local, parameter, class, member, or enum member as a string constant. |
 | `unconst` | `unconst(value)`: the value with `const` removed from its type, at any depth. Compile time only; it emits just `value`. |
-| `true` | The true `Bool` literal. |
-| `false` | The false `Bool` literal. |
+| `true` | The true `bool` literal. |
+| `false` | The false `bool` literal. |
 | `null` | The null/no-value literal and the value handled by nullable types. |
 | `undefined` | JavaScript's undefined value. Supported for compatibility, but every use warns; use `null`. |
-| `void` | The lowercase alias of `Void`. As a statement prefix, `void promise()` starts a promise deliberately without awaiting it. |
+| `void` | Return type meaning "no value". As a statement prefix, `void promise()` starts a promise deliberately without awaiting it. |
 
 ### Reserved for later
 
@@ -120,7 +120,7 @@ bare function name. Like other keywords, they remain valid as member names (`obj
 ## Primitive and built-in type notation
 
 ```text
-Int, UInt, Short, Byte, Float, String, Bool, Void
+int, uint, short, byte, float, String, bool, void
 Object, Array<T>, Function, Class<T>, RegExp
 PropertyReference<Owner, Value>
 Tuple<A, B, ...>
@@ -139,8 +139,7 @@ Producer<out T>
 Consumer<in T>
 ```
 
-Use the uppercase forms in new code. The lowercase spellings `int`, `uint`, `Boolean`, and `void`
-remain ActionScript-compatible aliases. The generated runtime uses JavaScript values.
+`string` is also accepted as an alias for `String`. The generated runtime uses JavaScript values.
 
 ## Declaration patterns
 
@@ -148,7 +147,7 @@ remain ActionScript-compatible aliases. The generated runtime uses JavaScript va
 var x:T = value
 final y:T
 final z:T = value
-static constexpr final LIMIT:Int = 10
+static constexpr final LIMIT:int = 10
 
 public final class Name<T> extends Parent<T> implements Interface<T>
 public abstract class Base
@@ -159,18 +158,18 @@ public class Cart { public typedef Line = { sku:String } }   // Cart.Line
 public enum Kind { A, B = 4 }
 
 public function method(a:T):R
-public static constexpr function folded(n:Int):Int
-public static consteval function compileOnly(n:Int):Int
+public static constexpr function folded(n:int):int
+public static consteval function compileOnly(n:int):int
 public get property():T
-public set property(value:T):Void
+public set property(value:T):void
 public function operator+(other:This):This
 public function ~Resource()
-public function count():Int const                           // a const method
+public function count():int const                           // a const method
 public function view():const Cart const                     // returning a read-only view
-public function apply(final cart:const Cart):Void           // final and read-only parameter
+public function apply(final cart:const Cart):void           // final and read-only parameter
 public var label:String = '' { set => label = value.trim() }  // a property with accessors
 public function Name(…)                                     // constructor
-[Route('/users', verb = 'POST')] public function create():Void  // attributes
+[Route('/users', verb = 'POST')] public function create():void  // attributes
 ```
 
 Methods and accessors of an object literal use the same words:
@@ -178,9 +177,9 @@ Methods and accessors of an object literal use the same words:
 ```actionscript
 var component = {
   count: 0,
-  get double():Int { return this.count * 2 },
-  set value(n:Int):Void { this.count = n },
-  async function load():Promise<Void> { … }
+  get double():int { return this.count * 2 },
+  set value(n:int):void { this.count = n },
+  async function load():Promise<void> { … }
 }
 ```
 
@@ -192,10 +191,10 @@ if (var value:T = maybe) statement else statement
 while (condition) statement
 while (var value:T = maybe) statement
 do statement while (condition)
-for (var i:Int = 0; i < end; i++) statement
+for (var i:int = 0; i < end; i++) statement
 for (var value:T of values) statement
 for (var key:String in object) statement
-for (var n:Int of 2..=10 step 2) statement
+for (var n:int of 2..=10 step 2) statement
 switch (value) { case one: ...; break; default: ... }
 defer statement
 try { ... } catch (e:Exception) { ... } finally { ... }
@@ -206,7 +205,7 @@ Array comprehensions are expressions with the same loop forms:
 ```actionscript
 [for (value of values) if (condition) result]
 [for (a of xs) for (b of ys) [a, b]]
-[for (var i:Int of 0..10 step 2) i * i]
+[for (var i:int of 0..10 step 2) i * i]
 ```
 
 ## Operators
@@ -228,8 +227,8 @@ other          delete  await  nameof  unconst  void
 references     Type::member
 ```
 
-`==` and `!=` are always strict (`===` and `!==` work and warn), conditions must be `Bool`, `/` gives
-a `Float`, and integer `+ - *` wrap at 32 bits (see [chapter 2](02-values-and-syntax.md#operators)).
+`==` and `!=` are always strict (`===` and `!==` work and warn), conditions must be `bool`, `/` gives
+a `float`, and integer `+ - *` wrap at 32 bits (see [chapter 2](02-values-and-syntax.md#operators)).
 
 ## Common diagnostics
 
@@ -239,7 +238,7 @@ The ones met most often:
 | Code | Meaning | See |
 |---|---|---|
 | X0308 | mismatched types: a value doesn't fit where it's used | [3](03-types-and-null-safety.md#how-types-fit-together) |
-| X0310 | a condition isn't a `Bool` | [2](02-values-and-syntax.md#conditions-are-bool) |
+| X0310 | a condition isn't a `bool` | [2](02-values-and-syntax.md#conditions-are-bool) |
 | X0314 | not every path of a function returns a value | [4](04-control-flow-and-functions.md#functions) |
 | X0398 | a value that may be `null` is used as if it weren't | [3](03-types-and-null-safety.md#null-safety) |
 | X0420, X0425, X0426 | unknown type, name or member | |

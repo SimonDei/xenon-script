@@ -4,8 +4,8 @@ package reports {
 
   public class Totals {
     public static function sum(wb:*, sheet:String):String {
-      var total:Float = 0
-      for (var line:String of toCsv(wb, sheet).split('\n')) total += Float(line.split(',')[1])
+      var total:float = 0
+      for (var line:String of toCsv(wb, sheet).split('\n')) total += float(line.split(',')[1])
       var cell:Cell = new Cell(total)
       return cell.kind + ' ' + cell.value
     }

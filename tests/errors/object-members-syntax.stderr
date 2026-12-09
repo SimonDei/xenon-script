@@ -1,32 +1,32 @@
 error[X0100]: `get` and `function` together
  --> object-members-syntax.xn:6:7
   |
-6 |       get function size():Int { return 2; }
+6 |       get function size():int { return 2; }
   |       ^^^^^^^^^^^^ one of them is enough
   |
 help: write `get size`
   |
-6 -       get function size():Int { return 2; }
-6 +       get size():Int { return 2; }
+6 -       get function size():int { return 2; }
+6 +       get size():int { return 2; }
 
 error[X0100]: expected `,` between the members of an object literal
  --> object-members-syntax.xn:7:7
   |
-7 |       function init():Void { }
+7 |       function init():void { }
   |       ^^^^^^^^ missing `,` before this
   |
 help: add `,`
   |
-6 |       get function size():Int { return 2; },
+6 |       get function size():int { return 2; },
   |                                            +
 
 error[X0100]: expected `,` between the members of an object literal
  --> object-members-syntax.xn:8:7
   |
-8 |       set query(v:String):Void { }
+8 |       set query(v:String):void { }
   |       ^^^ missing `,` before this
   |
 help: add `,`
   |
-7 |       function init():Void { },
+7 |       function init():void { },
   |                               +

@@ -92,13 +92,13 @@ const NUMBER = /^-?\d[\d.]*(e[+-]?\d+)?$/;
 
 /** A number as a Xenon literal type (TypeScript's number literals are all `number`: a whole one is an `int` literal). */
 function numberText(value: number): string {
-  return Number.isFinite(value) ? String(value) : "Float";
+  return Number.isFinite(value) ? String(value) : "float";
 }
 
 /** An optional parameter's default: `Float` 0, a literal itself, `false` for `Boolean`, else `null`. */
 function defaultFor(type: string): string {
-  if (type === "Float") return "0";
-  if (type === "Bool") return "false";
+  if (type === "float") return "0";
+  if (type === "bool") return "false";
   if (type === "true" || type === "false" || NUMBER.test(type)) return type; // a literal: its value
   return "null";
 }
@@ -600,14 +600,14 @@ class DeclWriter {
     const texts: string[] = [];
     for (const kind of [F.StringLiteral, F.NumberLiteral]) {
       const lits = parts.filter((x) => x.flags & kind && !(x.flags & F.EnumLiteral));
-      if (lits.length > MAX_LITERALS) texts.push(kind === F.StringLiteral ? "String" : "Float");
+      if (lits.length > MAX_LITERALS) texts.push(kind === F.StringLiteral ? "String" : "float");
     }
     const bools = parts.filter((x) => x.flags & F.BooleanLiteral);
-    if (bools.length === 2) texts.push("Bool");
+    if (bools.length === 2) texts.push("bool");
     for (const x of parts) {
       if (x.flags & F.BooleanLiteral && bools.length === 2) continue;
       if (texts.includes("String") && x.flags & F.StringLiteral) continue;
-      if (texts.includes("Float") && x.flags & F.NumberLiteral && !(x.flags & F.EnumLiteral)) continue;
+      if (texts.includes("float") && x.flags & F.NumberLiteral && !(x.flags & F.EnumLiteral)) continue;
       const text = x.getCallSignatures().length > 0 && this.checker.getPropertiesOfType(x).length === 0 ? "Function" : this.type(x, false);
       if (text === "*") return "*";
       if (!texts.includes(text)) texts.push(text);
@@ -672,8 +672,8 @@ class DeclWriter {
     // A number literal (`mode: 1`), not an enum member (named by TypeScript, its value an accident).
     if (t.flags & F.NumberLiteral && !(t.flags & F.EnumLiteral)) return numberText((t as tsModule.NumberLiteralType).value);
     if (t.flags & F.StringLike) return "String";
-    if (t.flags & F.NumberLike) return "Float";
-    if (t.flags & F.BooleanLike) return "Bool";
+    if (t.flags & F.NumberLike) return "float";
+    if (t.flags & F.BooleanLike) return "bool";
     if (t.isUnion()) return this.unionType(t, ret);
     if (t.flags & F.Object) return this.objectType(t as tsModule.ObjectType);
     // An intersection of object types (`ObjectEncodingOptions & { withFileTypes: true }`): one shape
@@ -736,8 +736,8 @@ class DeclWriter {
         return `Iterator<${arg(0)}>`;
       case "RegExp": case "Date": case "Function": case "Object": return name;
       case "String": return "String";
-      case "Number": return "Float";
-      case "Boolean": return "Bool";
+      case "Number": return "float";
+      case "Boolean": return "bool";
       default: return "*";
     }
   }
@@ -781,7 +781,7 @@ class DeclWriter {
     if (own) lines.push(own, "");
     const indexes = this.checker.getIndexInfosOfType(t).filter((i) => i.keyType.flags & (this.ts.TypeFlags.String | this.ts.TypeFlags.Number));
     for (const i of indexes) {
-      const key = i.keyType.flags & this.ts.TypeFlags.String ? "String" : "Int";
+      const key = i.keyType.flags & this.ts.TypeFlags.String ? "String" : "int";
       lines.push(`Indexed by any \`${key}\` key (\`value[key]\`, untyped \`*\`); in TypeScript \`${this.checker.typeToString(i.type)}\`.`);
     }
     const other = props.filter((p) => !IDENT.test(p.name) || KEYWORDS.has(p.name));

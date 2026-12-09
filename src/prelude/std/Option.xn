@@ -2,18 +2,18 @@
 package xenon {
   public final class Option<T> {
     public static final None:Option<*> = new Option<*>(false, null)
-    private final present:Bool
+    private final present:bool
     private final value:T
 
-    private function Option(present:Bool, value:T) {
+    private function Option(present:bool, value:T) {
       this.present = present
       this.value = value
     }
 
     public static function Some<T>(value:T):Option<T> => new Option<T>(true, value)
 
-    public function isSome():Bool => present
-    public function isNone():Bool => !present
+    public function isSome():bool => present
+    public function isNone():bool => !present
 
     /** Returns the contained value, or throws when this option is None. */
     public function unwrap():T {
@@ -35,7 +35,7 @@ package xenon {
       return Option.None
     }
 
-    public function filter(test:(value:T) -> Bool):Option<T> {
+    public function filter(test:(value:T) -> bool):Option<T> {
       if (!present || test(value)) return this
       return Option.None
     }

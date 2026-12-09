@@ -1,5 +1,5 @@
 // Type parameter defaults: `class Box<T = String>` lets a use leave the argument out.
-class Box<T = String, U = Int> {
+class Box<T = String, U = int> {
   public var value:T;
   public function Box(value:T) { this.value = value; }
 }
@@ -9,14 +9,14 @@ class Pair<A = String, B> {
 }
 
 // only a class or interface type parameter can have a default
-typedef Wrapper<T = Int> = { value:T }
+typedef Wrapper<T = int> = { value:T }
 
 public class Main {
   public function Main() {
-    var a:Box = new Box('x');                    // Box<String, Int>
-    var b:Box<Float> = new Box(1.5);             // Box<Float, Int>
-    var c:Box<Float, Bool, Int>;                 // X0422: too many
-    var d:Box<Int> = new Box('x');               // X0308: Box<String, Int> is not a Box<Int, Int>
+    var a:Box = new Box('x');                    // Box<String, int>
+    var b:Box<float> = new Box(1.5);             // Box<float, int>
+    var c:Box<float, bool, int>;                 // X0422: too many
+    var d:Box<int> = new Box('x');               // X0308: Box<String, int> is not a Box<int, int>
     trace(a.value.length, b, c, d);
   }
 }

@@ -1,6 +1,6 @@
 package {
   public abstract class Shape {
-    public abstract function area():Float
+    public abstract function area():float
     public abstract get sides():int
     private abstract function hidden():void
     public abstract static function make():Shape

@@ -59,7 +59,7 @@ detailed design notes, see [`PLAN.md`](../PLAN.md).
 | Feature | Chapter |
 |---|---|
 | Project layout, `xenon.json`, build/run/watch, generated output | [1](01-getting-started.md) |
-| Variables, `final`, `const`, inference, number types and arithmetic, strings, templates, regex literals, `Bool` conditions, operators, array comprehensions, object literals, destructuring, semicolons | [2](02-values-and-syntax.md) |
+| Variables, `final`, `const`, inference, number types and arithmetic, strings, templates, regex literals, `bool` conditions, operators, array comprehensions, object literals, destructuring, semicolons | [2](02-values-and-syntax.md) |
 | Type compatibility, null safety, `T?`, narrowing, `if (var …)`, `*`, `Object`, unions and literal types, `is`, `as`, `(expr : Type)`, conversions, shapes and typedefs (also inside a class), `A & B`, function types, integer sizes, checked indexes, tuples, records | [3](03-types-and-null-safety.md) |
 | `if`, binding conditions, loops, ranges, `switch`, functions, defaults, rest parameters, local functions, arrows, `final`/`const` parameters, closures, method values, `Type::member`, `defer` | [4](04-control-flow-and-functions.md) |
 | Classes, fields, constructors, accessors, properties, visibility, `static`, static classes, inheritance, `override`, abstract/final, `toString`, operator methods, const methods, read-only views (`const T`), `unconst` | [5](05-classes-and-objects.md) |

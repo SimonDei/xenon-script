@@ -8,52 +8,52 @@ const out = join(import.meta.dir, ".comprehension-out");
 afterAll(() => rm(out, { recursive: true, force: true }));
 
 const code = `
-typedef Item = { value:Int }
+typedef Item = { value:int }
 public class Main {
-  private var offset:Int = 10
+  private var offset:int = 10
   public function Main() {}
-  public function run():Array<Int> {
+  public function run():Array<int> {
     var xs = [1, 2, 3]
     return [for (x of xs) if (x > 1) for (y of [x, x + 1]) y + offset]
   }
-  public static function shadow():Array<Int> {
+  public static function shadow():Array<int> {
     var x = [2, 4]
     return [for (x of x) x]
   }
-  public static function names():Array<Int> {
+  public static function names():Array<int> {
     var $comprehension = 7
     var $comprehensionSource = [1, 2]
     return [for (x of $comprehensionSource) x + $comprehension]
   }
-  public static function ranges():Array<Int> {
-    return [for (var i:Int of 0..10) if (i % 2 == 0) i]
+  public static function ranges():Array<int> {
+    return [for (var i:int of 0..10) if (i % 2 == 0) i]
   }
-  public static function nestedRanges():Array<Int> {
+  public static function nestedRanges():Array<int> {
     return [for (x of 1..=3) for (y of 0..x step 2) x * 10 + y]
   }
-  public static function rangeShadow():Array<Int> {
+  public static function rangeShadow():Array<int> {
     var i = 3
     return [for (i of 0..i) i]
   }
-  public static function rangeClosures():Array<() -> Int> {
+  public static function rangeClosures():Array<() -> int> {
     return [for (i of 1..=3) () => i]
   }
-  public static function fractional():Array<Float> {
-    return [for (i:Float of 0..=2 step 0.5) i]
+  public static function fractional():Array<float> {
+    return [for (i:float of 0..=2 step 0.5) i]
   }
   public static function rangeOrder():String {
     var n = 0
     var result = [for (i of (n += 1)..(n += 3)) (n += i)]
     return String(n) + ':' + result.join(',')
   }
-  public static function pairs():Array<Int> {
-    var pairs:Array<Tuple<Int, Int>> = [[1, 2], [3, 4]]
+  public static function pairs():Array<int> {
+    var pairs:Array<Tuple<int, int>> = [[1, 2], [3, 4]]
     return [for (final [a, b] of pairs) a + b]
   }
   public static function objects():Array<Item> {
-    return [for (x:Int of [1, 2]) { value: x }]
+    return [for (x:int of [1, 2]) { value: x }]
   }
-  public static function closures():Array<() -> Int> {
+  public static function closures():Array<() -> int> {
     return [for (x of [1, 2, 3]) () => x]
   }
   public static function order():String {
@@ -64,16 +64,16 @@ public class Main {
   public static function characters():Array<String> {
     return [for (ch of 'ab') ch.toUpperCase()]
   }
-  public static function narrow(xs:Array<String?>):Array<Int> {
+  public static function narrow(xs:Array<String?>):Array<int> {
     return [for (x of xs) if (x != null) x.length]
   }
-  public static function nestedAsync():Array<() -> Promise<Int>> {
+  public static function nestedAsync():Array<() -> Promise<int>> {
     return [for (x of [1, 2]) async () => await Promise.resolve(x)]
   }
-  public static async function later():Promise<Array<Int>> {
+  public static async function later():Promise<Array<int>> {
     return [for (x of await Promise.resolve([1, 2, 3])) if (await Promise.resolve(x > 1)) await Promise.resolve(x * 2)]
   }
-  public static async function asyncRange():Promise<Array<Int>> {
+  public static async function asyncRange():Promise<Array<int>> {
     return [for (i of await Promise.resolve(1)..await Promise.resolve(3)) i]
   }
 }
@@ -110,11 +110,11 @@ test("comprehensions iterate, filter, scope bindings and preserve async evaluati
 test("comprehension ranges use the normal range validation", () => {
   const source = `public class Main {
     public function Main() {}
-    public static function f():Void {
+    public static function f():void {
       var a = [for (i of 0..10 step 0) i]
       var b = [for (i of 0..=) i]
       var c = [for (i of 'a'..3) i]
-      var d:Int = [for (var i:Int of 0..10) i]
+      var d:int = [for (var i:int of 0..10) i]
       trace(a, b, c, d)
     }
   }`;
@@ -128,13 +128,13 @@ test("comprehension ranges use the normal range validation", () => {
 test("comprehension errors use iterable, condition, element and scope checking", () => {
   const bad = `public class Main {
     public function Main() {}
-    public static function f():Void {
+    public static function f():void {
       var a = [for (x of 1) x]
       var b = [for (x of [1]) if (x) x]
       var c:Array<String> = [for (x of [1]) x]
       var d = [for (x of [1]) x]
       trace(x)
-      final z:Int
+      final z:int
       var e = [for (x of [1]) (z = x)]
       trace(z)
     }
@@ -152,11 +152,11 @@ test("scoped values cannot escape or become undestroyed loop temporaries", () =>
   const source = `class Res {
     public function Res() {}
     public function ~Res() {}
-    public function read():Int { return 1 }
+    public function read():int { return 1 }
   }
   public class Main {
     public function Main() {}
-    public static function f(r:Res):Void {
+    public static function f(r:Res):void {
       var a = [for (x of [1]) r]
       var b = [for (x of [1]) new Res().read()]
       trace(a, b)

@@ -1,23 +1,23 @@
 error[X0308]: mismatched types
  --> local-inference.xn:4:9
   |
-4 |     n = 1.5                                   // X0308: `n` is an `Int`
-  |         ^^^ expected `Int`, found `Float`
+4 |     n = 1.5                                   // X0308: `n` is an `int`
+  |         ^^^ expected `int`, found `float`
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-4 |     n = Int(1.5)                                   // X0308: `n` is an `Int`
+4 |     n = int(1.5)                                   // X0308: `n` is an `int`
   |         ++++   +
 
 error[X0308]: mismatched types
   --> local-inference.xn:6:16
    |
  6 |     names.push(3)                             // X0308: an `Array<String>`
-   |                ^ expected `String`, found `Int`
+   |                ^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/Array.xn:39:28
    |
-39 |     function push(...items:Array<T>):Int
+39 |     function push(...items:Array<T>):int
    |                            -------- parameter declared here
    |
 help: convert the value with `String()`
@@ -28,38 +28,38 @@ help: convert the value with `String()`
 error[X0308]: mismatched types
  --> local-inference.xn:8:15
   |
-8 |     point.x = 'far'                           // X0308: the shape's `x` is an `Int`
-  |               ^^^^^ expected `Int`, found `String`
+8 |     point.x = 'far'                           // X0308: the shape's `x` is an `int`
+  |               ^^^^^ expected `int`, found `String`
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-8 |     point.x = Int('far')                           // X0308: the shape's `x` is an `Int`
+8 |     point.x = int('far')                           // X0308: the shape's `x` is an `int`
   |               ++++     +
 
 error[X0308]: mismatched types
   --> local-inference.xn:10:24
    |
-10 |       var len:String = name.length            // X0308: `name` is a `String`, its length an `Int`
-   |               ------   ^^^^^^^^^^^ expected `String`, found `Int`
+10 |       var len:String = name.length            // X0308: `name` is a `String`, its length an `int`
+   |               ------   ^^^^^^^^^^^ expected `String`, found `int`
    |               |
    |               expected because of this type
    |
 help: convert the value with `String()`
    |
-10 |       var len:String = String(name.length)            // X0308: `name` is a `String`, its length an `Int`
+10 |       var len:String = String(name.length)            // X0308: `name` is a `String`, its length an `int`
    |                        +++++++           +
 
 error[X0308]: mismatched types
   --> local-inference.xn:14:22
    |
-14 |       var s:String = age                      // X0308: `age` is an `Int` (not `Int?`)
-   |             ------   ^^^ expected `String`, found `Int`
+14 |       var s:String = age                      // X0308: `age` is an `int` (not `int?`)
+   |             ------   ^^^ expected `String`, found `int`
    |             |
    |             expected because of this type
    |
 help: convert the value with `String()`
    |
-14 |       var s:String = String(age)                      // X0308: `age` is an `Int` (not `Int?`)
+14 |       var s:String = String(age)                      // X0308: `age` is an `int` (not `int?`)
    |                      +++++++   +
 
 warning[X0850]: variable `nothing` has no type and its value is `null`; it is untyped (`*`)

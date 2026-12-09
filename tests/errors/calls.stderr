@@ -20,31 +20,31 @@ error[X0308]: mismatched types
  --> calls.xn:6:19
   |
 6 |       var n:int = greet('Bob')
-  |             ---   ^^^^^^^^^^^^ expected `Int`, found `String`
+  |             ---   ^^^^^^^^^^^^ expected `int`, found `String`
   |             |
   |             expected because of this type
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-6 |       var n:int = Int(greet('Bob'))
+6 |       var n:int = int(greet('Bob'))
   |                   ++++            +
 
 error[X0308]: mismatched types
   --> calls.xn:7:35
    |
- 7 |       var total:Float = sum(1, 2, 'three')
-   |                                   ^^^^^^^ expected `Float`, found `String`
+ 7 |       var total:float = sum(1, 2, 'three')
+   |                                   ^^^^^^^ expected `float`, found `String`
 ...
-15 |     private static function sum(...values:Array<Float>):Float {
+15 |     private static function sum(...values:Array<float>):float {
    |                                           ------------ parameter declared here
    |
-help: convert the value with `Float()`
+help: convert the value with `float()`
    |
- 7 |       var total:Float = sum(1, 2, Float('three'))
+ 7 |       var total:float = sum(1, 2, float('three'))
    |                                   ++++++       +
 
 error[X0311]: this expression has no value
  --> calls.xn:8:13
   |
 8 |       trace(nothing())
-  |             ^^^^^^^^^ returns `Void`
+  |             ^^^^^^^^^ returns `void`

@@ -106,9 +106,9 @@ public class Main {
 package shop {
   public class Item {
     public final name:String
-    public final price:Float
+    public final price:float
 
-    public function Item(name:String, price:Float) {
+    public function Item(name:String, price:float) {
       this.name = name
       this.price = price
     }
@@ -119,11 +119,11 @@ package shop {
   public class Cart {
     private var items:Array<Item> = []
 
-    public function add(item:Item):Void {
+    public function add(item:Item):void {
       items.push(item)
     }
 
-    public get total():Float => items.reduce((sum, i) => sum + i.price, 0.0)
+    public get total():float => items.reduce((sum, i) => sum + i.price, 0.0)
 
     public function summary():String {
       return $'{items.length} items, {total.toFixed(2)} in total'
@@ -138,7 +138,7 @@ package shop {
 
 A few things to notice:
 
-- **Types are written after names** (`price:Float`), as in ActionScript and TypeScript. Locals can
+- **Types are written after names** (`price:float`), as in ActionScript and TypeScript. Locals can
   leave them out when the value says enough: `var cart = new Cart()` is a `Cart`.
 - **`final`** declares a value that is assigned exactly once, here in the constructor. Nobody can
   change an item's price afterwards, not even JavaScript code using the compiled module.
@@ -163,7 +163,7 @@ public class Main {
 }
 
 class Item {
-  public function Item(name:String, price:Float) {}
+  public function Item(name:String, price:float) {}
 }
 ```
 
@@ -175,14 +175,14 @@ error[X0308]: mismatched types
  --> src/Main.xn:3:32
   |
 3 |     var item = new Item('Tea', '4.50')
-  |                                ^^^^^^ expected `Float`, found `String`
+  |                                ^^^^^^ expected `float`, found `String`
 ...
-8 |   public function Item(name:String, price:Float) {}
+8 |   public function Item(name:String, price:float) {}
   |                                           ----- parameter declared here
   |
-help: convert the value with `Float()`
+help: convert the value with `float()`
   |
-3 |     var item = new Item('Tea', Float('4.50'))
+3 |     var item = new Item('Tea', float('4.50'))
   |                                ++++++      +
 ```
 

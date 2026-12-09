@@ -143,14 +143,14 @@ export type Resolution =
   | { kind: "builtin"; name: BuiltinFn };
 
 type BuiltinFn = "trace" | "Int" | "UInt" | "Byte" | "Short" | "Float" | "String" | "Bool";
-/** `trace` and the conversions, by every spelling (`int(x)` is `Int(x)`), to their canonical name. */
-const BUILTIN_FN_NAMES: Record<string, BuiltinFn> = { trace: "trace", Int: "Int", UInt: "UInt", Byte: "Byte", Short: "Short", Float: "Float", String: "String", Bool: "Bool", int: "Int", uint: "UInt", byte: "Byte", short: "Short", float: "Float", string: "String", bool: "Bool", Boolean: "Bool" };
+/** `trace` and primitive conversions, mapped to their internal names. */
+const BUILTIN_FN_NAMES: Record<string, BuiltinFn> = { trace: "trace", String: "String", int: "Int", uint: "UInt", byte: "Byte", short: "Short", float: "Float", string: "String", bool: "Bool" };
 const BUILTIN_FNS = new Set<string>(Object.keys(BUILTIN_FN_NAMES));
 const CASTS: Record<string, Type> = { Int: T.int, UInt: T.uint, Byte: T.byte, Short: T.short, Float: T.Float, String: T.String, Bool: T.Boolean };
 
-/** The integer types a conversion like `Int(x)` makes from any number (wrapping it). */
+/** The integer types a conversion like `int(x)` makes from any number (wrapping it). */
 const INTEGERS = ["Int", "UInt", "Byte", "Short"] as const;
-const integerName = (t: Type) => INTEGERS.find((n) => isPrim(t, n));
+const integerName = (t: Type) => INTEGERS.find((n) => isPrim(t, n))?.toLowerCase();
 
 export interface CheckResult {
   /**
@@ -245,9 +245,9 @@ function inlineVar(d: DiagnosticBuilder, name: A.Ident) {
   }
 }
 
-/** `void`, or its alias `Void`, as written (the alias can't be redeclared: X0028). */
+/** `void` as written. */
 function isVoidNode(t: A.TypeNode | undefined): boolean {
-  return t?.kind === "VoidType" || (t?.kind === "TypeName" && t.name.length === 1 && t.name[0]!.name === "Void" && t.args.length === 0);
+  return t?.kind === "VoidType";
 }
 
 /**
@@ -273,9 +273,9 @@ function constexprOverload(m: MemberSig, chosen: A.Method | undefined, argc: num
 /** The value a field gets without an initializer: `0`, `NaN`, `false` or `null`. */
 function defaultValueOf(type: A.TypeNode | undefined): ConstValue {
   const name = type?.kind === "TypeName" && type.name.length === 1 ? type.name[0]!.name : undefined;
-  if (name === "int" || name === "uint" || name === "byte" || name === "short" || name === "Int" || name === "UInt" || name === "Byte" || name === "Short") return 0;
-  if (name === "Float" || name === "float") return NaN;
-  if (name === "Boolean" || name === "Bool" || name === "bool") return false;
+  if (name === "int" || name === "uint" || name === "byte" || name === "short") return 0;
+  if (name === "float") return NaN;
+  if (name === "bool") return false;
   return null;
 }
 
@@ -1033,11 +1033,12 @@ class Env {
     return false;
   }
 
-  /** The native class describing a primitive's members (`String`, `Float`, `int`, `uint`, `Boolean`); numbers fall back to `Float`. */
+  /** The native class describing a primitive's members; numbers fall back to `float`. */
   primClass(name: string): ClassInfo | undefined {
     const natives = [...this.classes.values()].filter((c) => isNative(c));
-    return natives.find((c) => c.decl.name.name === name) ??
-      (name === "Int" || name === "UInt" || name === "Byte" || name === "Short" ? natives.find((c) => c.decl.name.name === "Float") : undefined);
+    const spelling = name === "String" ? name : name.toLowerCase();
+    return natives.find((c) => c.decl.name.name === spelling) ??
+      (name === "Int" || name === "UInt" || name === "Byte" || name === "Short" ? natives.find((c) => c.decl.name.name === "float") : undefined);
   }
 
 
@@ -1343,7 +1344,7 @@ class Env {
       };
     }
     if (node.kind === "VoidType") {
-      if (!allowVoid) this.diags.error("X0421", "`Void` is only allowed as a return type", node.span);
+      if (!allowVoid) this.diags.error("X0421", "`void` is only allowed as a return type", node.span);
       return allowVoid ? T.void : T.error;
     }
     const names = node.name.map((n) => n.name);
@@ -1397,7 +1398,7 @@ class Env {
     const ownRecord = name === "Record" ? this.lookupClass(scope, name, whole) : undefined;
     if (name === "Record" && (!ownRecord || ownRecord.file.file.prelude) && !this.lookupTypedef(scope, name)) {
       if (node.args.length !== 2) {
-        this.diags.error("X0422", "`Record` takes 2 type arguments, the key and the value type: `Record<String, Int>`", node.span, `${node.args.length} given`);
+        this.diags.error("X0422", "`Record` takes 2 type arguments, the key and the value type: `Record<String, int>`", node.span, `${node.args.length} given`);
         return T.error;
       }
       const key = this.resolveType(node.args[0]!, scope, false, tparams);
@@ -1443,7 +1444,7 @@ class Env {
     if (builtin && node.args.length > 0) this.diags.error("X0423", `\`${name}\` doesn't take type arguments`, node.span);
     if (builtin) {
       if (builtin.kind === "void" && !allowVoid) {
-        this.diags.error("X0421", "`Void` is only allowed as a return type", node.span);
+        this.diags.error("X0421", "`void` is only allowed as a return type", node.span);
         return T.error;
       }
       return builtin;
@@ -1469,7 +1470,7 @@ class Env {
         .help(`give the typedef its own type parameter: \`typedef ${inNested.name.name}<${name}> = …\``);
     } else if (ownerWithParam) {
       d.note(`\`${name}\` is a type parameter of \`${ownerWithParam.decl.name.name}\`, which static members can't use (there's no instance to give it a type)`);
-    } else if (name === "Number") d.help("Xenon calls floating-point numbers `Float`", [{ span: whole, text: "Float" }]);
+    } else if (name === "Number") d.help("Xenon calls floating-point numbers `float`", [{ span: whole, text: "float" }]);
     else if (name in ERROR_HINTS) {
       d.help(`use \`${ERROR_HINTS[name]}\` (JavaScript error classes are hidden in Xenon)`, [{ span: whole, text: ERROR_HINTS[name]! }]);
     } else {
@@ -1622,7 +1623,7 @@ class Env {
     }
     const count = min < want ? (min === 0 ? `at most ${want} type argument${want === 1 ? "" : "s"}` : `${min} to ${want} type arguments`) : `${want} type argument${want === 1 ? "" : "s"}`;
     this.diags.error("X0422", `\`${name}\` ${min === 0 && min < want ? "takes" : "needs"} ${count}`, node.span, got === 0 ? "missing type arguments" : `${got} given`)
-      .help(`for example \`${name}<${Array(want).fill("Int").join(", ")}>\`${isClass && got === 0 ? "; `new` and `is`/`as` can leave them out" : ""}`);
+      .help(`for example \`${name}<${Array(want).fill("int").join(", ")}>\`${isClass && got === 0 ? "; `new` and `is`/`as` can leave them out" : ""}`);
     return false;
   }
 
@@ -1806,7 +1807,7 @@ class Env {
       }
       const vk = typeof v === "number" && Number.isInteger(v) ? "number" : typeof v === "string" ? "string" : undefined;
       if (!vk) {
-        this.diags.error("X0811", "enum values must be `Int`s or `String`s", m.init?.span ?? m.name.span, `found ${JSON.stringify(v)}`);
+        this.diags.error("X0811", "enum values must be `int`s or `String`s", m.init?.span ?? m.name.span, `found ${JSON.stringify(v)}`);
         continue;
       }
       if (kind && vk !== kind) {
@@ -2239,8 +2240,8 @@ class Env {
           this.diags.error("X0371", `\`${sym}\` can't be overloaded`, m.name.span, op)
             .note("the operators that can be overloaded are `+`, `-`, `*`, `/`, `==`, `!=` and `[]`");
         } else {
-          if ((sym === "==" || sym === "!=") && m.returnType && !(m.returnType.kind === "TypeName" && ["Boolean", "Bool"].includes(m.returnType.name.at(-1)!.name))) {
-            this.diags.error("X0372", `${op} must return a \`Bool\``, m.returnType.span);
+          if ((sym === "==" || sym === "!=") && m.returnType && !(m.returnType.kind === "TypeName" && m.returnType.name.at(-1)!.name === "bool")) {
+            this.diags.error("X0372", `${op} must return a \`bool\``, m.returnType.span);
           }
           if (m.modifiers.static) this.diags.error("X0373", `${op} must be an instance method`, m.modifiers.static);
           if (m.accessor) this.diags.error("X0372", `${op} must be a method, not an accessor`, m.name.span);
@@ -2288,8 +2289,8 @@ class Env {
         if (m.accessor === "get" && m.params.length > 0) this.diags.error("X0205", "getters can't have parameters", m.params[0]!.span);
         if (m.accessor === "set" && m.params.length !== 1) this.diags.error("X0206", "setters take exactly one parameter", m.name.span);
         if (m.accessor === "set" && m.returnType && !isVoidNode(m.returnType)) {
-          this.diags.error("X0211", "a setter's return type must be `Void`", m.returnType.span)
-            .help("use `:Void`", [{ span: m.returnType.span, text: "Void" }]);
+          this.diags.error("X0211", "a setter's return type must be `void`", m.returnType.span)
+            .help("use `:void`", [{ span: m.returnType.span, text: "void" }]);
         }
         if (prev && prev.kind === "accessor" && !prev.decl2 && (prev.decl as A.Method).accessor !== m.accessor && prev.isStatic === isStatic) {
           prev.decl2 = m;
@@ -3460,14 +3461,14 @@ class BodyChecker {
       const n = nonNull(t);
       return (n.kind === "prim" && ["Int", "UInt", "Byte", "Short", "Float", "String", "Bool"].includes(n.name)) || n.kind === "class";
     };
-    const what = "a number, `String`, `Bool` or an object";
+    const what = "a number, `String`, `bool` or an object";
     if (type) {
       type.params.forEach((p, i) => {
         if (!constType(p.type)) this.diags.error("X0526", `a \`${kind}\` parameter must be ${what}`, m.params[i]!.type?.span ?? m.params[i]!.name.span, `\`${typeToString(p.type)}\``);
       });
       if (!m.isConstructor && !constType(type.ret)) this.diags.error("X0526", `a \`${kind}\` function must return ${what}`, m.returnType?.span ?? m.name.span, `\`${typeToString(type.ret)}\``);
       if (m.modifiers.consteval && !m.isConstructor && type.ret.kind === "class") {
-        this.diags.error("X0526", "a `consteval` function must return a number, `String` or `Bool`", m.returnType?.span ?? m.name.span, "an object can't replace a runtime call");
+        this.diags.error("X0526", "a `consteval` function must return a number, `String` or `bool`", m.returnType?.span ?? m.name.span, "an object can't replace a runtime call");
       }
     }
     if (!m.body) return;
@@ -3496,7 +3497,7 @@ class BodyChecker {
       const allowedCalls = kind === "consteval" ? "`constexpr`/`consteval` functions" : "`constexpr` functions";
       this.diags.error("X0526", `${what} isn't allowed in a \`${kind}\` function`, e.span, label)
         .secondary(modifier, `\`${kind}\` here`)
-        .note(`allowed: parameters and locals, \`this\` and its fields, literals, operators, \`?:\`, conversions like \`Int()\`, inline constants, ${allowedCalls} (also the standard library's: \`Math.floor\`, \`trim\`, \`replace\`, …), methods and constructors, and the statements \`if\`, \`while\`, \`for\`, \`switch\`, \`return\`, \`break\` and \`continue\``);
+        .note(`allowed: parameters and locals, \`this\` and its fields, literals, operators, \`?:\`, conversions like \`int()\`, inline constants, ${allowedCalls} (also the standard library's: \`Math.floor\`, \`trim\`, \`replace\`, …), methods and constructors, and the statements \`if\`, \`while\`, \`for\`, \`switch\`, \`return\`, \`break\` and \`continue\``);
       return false;
     };
     const ok = (e: A.Expr): boolean => {
@@ -3601,14 +3602,14 @@ class BodyChecker {
       } else if (!f.reported) {
         this.diags.error("X0523", "`constexpr` initializer is not a compile-time constant", f.at, f.reason)
           .secondary(name.span, `\`${name.name}\` is declared \`constexpr\``)
-          .note("allowed: literals, other `constexpr` constants, operators, `constexpr` calls and `Int()`/`UInt()`/`Float()`/`String()`/`Bool()`");
+          .note("allowed: literals, other `constexpr` constants, operators, `constexpr` calls and `int()`/`uint()`/`float()`/`String()`/`bool()`");
       }
       return false;
     }
     if (f.value instanceof ConstObject) {
       this.diags.error("X0523", "a `constexpr` constant can't hold an object", init.span, "an object built at compile time")
         .secondary(name.span, `\`${name.name}\` is declared \`constexpr\``)
-        .note("a `constexpr` constant is pasted into the code: it must be a number, `String` or `Bool`; use `static final` for an object");
+        .note("a `constexpr` constant is pasted into the code: it must be a number, `String` or `bool`; use `static final` for an object");
       return false;
     }
     const enumOk = type.kind === "class" && type.info.decl.isEnum && [...(type.info.enumValues?.values() ?? [])].includes(f.value);
@@ -4148,7 +4149,7 @@ class BodyChecker {
     if (m.isConstructor || m.ret.kind === "void") {
       this.expr(s.value, scope);
       const d = this.diags.error("X0312", `${m.isConstructor ? "a constructor" : `\`${m.name}\``} can't return a value`, s.value.span);
-      if (m.retSpan) d.secondary(m.retSpan, "declared `Void` here");
+      if (m.retSpan) d.secondary(m.retSpan, "declared `void` here");
       return;
     }
     const origin = m.retSpan && { span: m.retSpan, label: "expected because of this return type" };
@@ -4387,7 +4388,7 @@ class BodyChecker {
       if (!bound) continue;
       const t = this.valueExpr(bound, outer);
       if (!isPrim(t, "Int") && !isPrim(t, "UInt") && !isDynamic(t)) {
-        this.diags.error("X0334", "range bounds must be `Int` or `UInt`", bound.span, `found \`${typeToString(t)}\``);
+        this.diags.error("X0334", "range bounds must be `int` or `uint`", bound.span, `found \`${typeToString(t)}\``);
       }
     }
     let integerStep = true;
@@ -4400,7 +4401,7 @@ class BodyChecker {
         this.diags.error("X0330", "a range `step` can't be 0", s.step.span, "the step must be positive");
       } else if (step < 0) {
         this.diags.error("X0330", "ranges can't count down", s.step.span, "the step must be positive")
-          .help("use a C-style `for`, e.g. `for (var i:Int = 10; i >= 0; i--)`");
+          .help("use a C-style `for`, e.g. `for (var i:int = 10; i >= 0; i--)`");
       } else integerStep = Number.isInteger(step);
     }
     const a = this.constNumber(s.start);
@@ -4413,7 +4414,7 @@ class BodyChecker {
     if (declared && !isNumeric(declared) && !isDynamic(declared)) {
       this.diags.error("X0334", "a range loop variable must be a number", s.variable.type!.span);
     } else if (declared && !integerStep && !isPrim(declared, "Float")) {
-      this.diags.error("X0330", "a fractional `step` needs a `Float` loop variable", s.step!.span);
+      this.diags.error("X0330", "a fractional `step` needs a `float` loop variable", s.step!.span);
     }
     const element = declared && isPrim(declared, "UInt") ? T.uint : T.int;
     this.loopVar(s.variable, element, scope, "range values", "range");
@@ -4480,7 +4481,7 @@ class BodyChecker {
     }
     const t = this.expr(e, scope);
     if (isPrim(t, "Bool") || isDynamic(t)) return;
-    const d = this.diags.error("X0310", "condition must be a `Bool`", e.span, `expected \`Bool\`, found \`${typeToString(t)}\``);
+    const d = this.diags.error("X0310", "condition must be a `bool`", e.span, `expected \`bool\`, found \`${typeToString(t)}\``);
     const end = span(e.span.file, e.span.end, e.span.end);
     if (isNumeric(t)) d.help("compare explicitly", [{ span: end, text: " != 0" }]);
     else if (t.kind === "nullable" && isPrim(t.inner, "Bool")) d.help("compare with `true` (`null` and `false` both skip)", [{ span: end, text: " == true" }]);
@@ -4696,12 +4697,12 @@ class BodyChecker {
       d.note(`\`${typeToString(nonNull(expected))}\` is a literal type: it takes only the value ${typeToString(nonNull(expected))}`);
     } else if (integerName(expected) && (isNumeric(value) || isPrim(value, "String")) && !sameType(value, expected)) {
       const fn = integerName(expected)!;
-      // `var b:Byte = a + c`: arithmetic on `Byte`s gives an `Int` (as in Java and C#).
+      // `var b:byte = a + c`: arithmetic on `byte`s gives an `int` (as in Java and C#).
       const arithmetic = (e.kind === "Binary" && ["+", "-", "*", "%", "&", "|", "^", "<<", ">>", ">>>"].includes(e.op)) || (e.kind === "Unary" && (e.op === "-" || e.op === "~"));
-      if ((fn === "Byte" || fn === "Short") && isPrim(value, "Int") && arithmetic) d.note(`arithmetic on \`Byte\` and \`Short\` values gives an \`Int\`; \`${fn}()\` wraps it back`);
+      if ((fn === "byte" || fn === "short") && isPrim(value, "Int") && arithmetic) d.note(`arithmetic on \`byte\` and \`short\` values gives an \`int\`; \`${fn}()\` wraps it back`);
       d.help(`convert the value with \`${fn}()\``, wrap(fn));
     } else if (isPrim(expected, "Float") && isPrim(value, "String")) {
-      d.help("convert the value with `Float()`", wrap("Float"));
+      d.help("convert the value with `float()`", wrap("float"));
     } else if (isPrim(expected, "String") && (isNumeric(value) || isPrim(value, "Bool"))) {
       d.help("convert the value with `String()`", wrap("String"));
     } else if (isConstView(nonNull(actual)) && assignable(withoutConst(actual), expected)) {
@@ -4908,7 +4909,7 @@ class BodyChecker {
   private valueExpr(e: A.Expr, scope: Scope): Type {
     const t = this.expr(e, scope);
     if (t.kind === "void") {
-      this.diags.error("X0311", "this expression has no value", e.span, "returns `Void`");
+      this.diags.error("X0311", "this expression has no value", e.span, "returns `void`");
       return T.error;
     }
     return t;
@@ -5032,7 +5033,7 @@ class BodyChecker {
     }
     const d = this.diags.error("X0425", `cannot find \`${name}\` in this scope`, e.span, "not found in this scope");
     const s = suggest(name, [...scope.names(), ...allMemberNames(this.info), ...this.scope.classes.keys(), ...this.scope.jsImports, ...BUILTIN_FNS, ...this.env.functions.keys(), ...IMPLICIT_STATIC_MEMBERS.keys()]);
-    if (name === "Number") d.help("JavaScript's `Number` is called `Float` in Xenon", [{ span: e.span, text: "Float" }]);
+    if (name === "Number") d.help("JavaScript's `Number` is called `float` in Xenon", [{ span: e.span, text: "float" }]);
     else if (GLOBAL_HINTS[name]) {
       const hint = GLOBAL_HINTS[name]!;
       if (hint.note) d.note(hint.note);
@@ -5087,8 +5088,8 @@ class BodyChecker {
         } else {
           if (fn.params.length !== 1) this.diags.error("X0206", "a setter takes exactly one parameter", fn.params[1]?.span ?? key.span);
           else if (!fn.params[0]!.type) this.diags.error("X0850", `the parameter of the setter \`${key.name}\` needs a type`, fn.params[0]!.span);
-          if (fn.returnType && !(fn.returnType.kind === "TypeName" && fn.returnType.name.length === 1 && fn.returnType.name[0]!.name.toLowerCase() === "void")) {
-            this.diags.error("X0211", "a setter returns `Void`", fn.returnType.span);
+          if (fn.returnType && !isVoidNode(fn.returnType)) {
+            this.diags.error("X0211", "a setter returns `void`", fn.returnType.span);
           }
         }
       } else if (p.kind === "Prop" && "name" in p.key) key = p.key;
@@ -5488,12 +5489,12 @@ class BodyChecker {
       case "prim": {
         const cls = this.env.primClass(obj.name);
         if (!cls) {
-          this.diags.error("X0426", `no member \`${name}\` on \`${obj.name}\``, e.name.span);
+          this.diags.error("X0426", `no member \`${name}\` on \`${typeToString(widen(obj))}\``, e.name.span);
           return T.error;
         }
         const m = findMember(cls, name);
         if (!m || m.isStatic) {
-          const d = this.diags.error("X0426", `no member \`${name}\` on \`${obj.name}\``, e.name.span, "unknown member");
+          const d = this.diags.error("X0426", `no member \`${name}\` on \`${typeToString(widen(obj))}\``, e.name.span, "unknown member");
           const sug = suggest(name, allMemberNames(cls));
           if (sug) d.help(`a member with a similar name exists: \`${sug}\``, [{ span: e.name.span, text: sug }]);
           else d.help(`if this JavaScript API exists, use it dynamically: \`(${dynamicReceiver(e.object)} as *).${name}\``);
@@ -5683,7 +5684,7 @@ class BodyChecker {
     // only used for its members; called, the name is still the built-in conversion.
     // (Also through a typedef: `Int(x)`, `Bool(x)`.)
     const calleeClass = res?.kind === "class" ? res.info : undefined;
-    const castName = calleeClass && Object.keys(CASTS).find((p) => calleeClass.decl.name.name === p && calleeClass === this.env.primClass(p));
+    const castName = calleeClass && Object.keys(CASTS).find((p) => calleeClass === this.env.primClass(p));
     if (e.callee.kind === "Ident" && castName) {
       res = { kind: "builtin", name: castName as BuiltinFn };
       this.env.result.resolutions.set(e.callee, res);
@@ -5736,7 +5737,7 @@ class BodyChecker {
             sig = target;
           } else if (explicitTypes.length !== vars.length) {
             this.diags.error("X0422", `\`${name}\` needs ${vars.length} type argument${vars.length === 1 ? "" : "s"}`, at, `${explicitTypes.length} given`)
-              .help(`for example \`${name}<${Array(vars.length).fill("Int").join(", ")}>\``);
+              .help(`for example \`${name}<${Array(vars.length).fill("int").join(", ")}>\``);
             const bindings = bind(vars, vars.map((_, i) => explicitTypes![i] ?? T.any));
             sig = { kind: "method", params: target.params.map((p) => ({ ...p, type: subst(p.type, bindings) })), ret: subst(target.ret, bindings) };
           } else {
@@ -5874,7 +5875,7 @@ class BodyChecker {
       const member = shape.members.get(name)!;
       if (a.get && !a.set && !member.readonly) {
         this.diags.error("X0879", `\`${name}\` can be assigned in \`${typeToString(shape)}\`, but the object only has a getter`, a.get.span, "no setter")
-          .help(`declare it \`final ${name}:…\` in the shape, or add \`set ${name}(value:…):Void\``);
+          .help(`declare it \`final ${name}:…\` in the shape, or add \`set ${name}(value:…):void\``);
       } else if (a.set && !a.get) {
         this.diags.error("X0879", `\`${name}\` is read in \`${typeToString(shape)}\`, but the object only has a setter`, a.set.span, "no getter")
           .help(`add \`get ${name}():…\``);
@@ -6457,7 +6458,7 @@ class BodyChecker {
           if (counts.size === 1) {
             const want = [...counts][0]!;
             this.diags.error("X0422", `\`${name}\` needs ${want} type argument${want === 1 ? "" : "s"}`, span, `${explicitTypes.length} given`)
-              .help(`for example \`${name}<${Array(want).fill("Int").join(", ")}>\``);
+              .help(`for example \`${name}<${Array(want).fill("int").join(", ")}>\``);
           } else {
             const d = this.diags.error("X0604", `no overload of \`${name}\` takes ${explicitTypes.length} type arguments`, span, "no matching overload");
             for (const c of cands) d.note(`\`${name}${signatureText(c.decl)}\``);
@@ -6855,7 +6856,7 @@ class BodyChecker {
     if (type.kind === "builtin" && type.name === "Function") {
       this.diags.error("X0415", "`Function` can't be instantiated with `new`", t.span)
         .note("`new Function('code')` compiles source text at runtime, like `eval`")
-        .help("write the function as an arrow: `(x:Int):Int => x * 2`");
+        .help("write the function as an arrow: `(x:int):int => x * 2`");
       dynamicArgs();
       return type;
     }
@@ -6863,7 +6864,7 @@ class BodyChecker {
     const d = this.diags.error("X0415", `\`${typeToString(type)}\` can't be instantiated with \`new\``, t.span);
     if (type.kind === "prim" && type.name in CASTS && !integerName(type)) {
       d.note("in JavaScript this creates a wrapper object, which is always truthy and never `==` a primitive value")
-        .help(`to convert a value, call \`${type.name}(x)\` without \`new\``, [{ span: span(e.span.file, e.span.start, t.span.start), text: "" }]);
+        .help(`to convert a value, call \`${typeToString(widen(type))}(x)\` without \`new\``, [{ span: span(e.span.file, e.span.start, t.span.start), text: "" }]);
     }
     return T.error;
   }
@@ -6874,7 +6875,7 @@ class BodyChecker {
     const opSpan = span(e.span.file, e.span.start, e.span.start + e.op.length);
     switch (e.op) {
       case "!":
-        if (!isPrim(t, "Bool") && !isDynamic(t)) this.opError(opSpan, "`!` needs a `Bool`", e.arg, t);
+        if (!isPrim(t, "Bool") && !isDynamic(t)) this.opError(opSpan, "`!` needs a `bool`", e.arg, t);
         return T.Boolean;
       case "-":
       case "+":
@@ -7147,7 +7148,7 @@ class BodyChecker {
         for (const [t, side] of [[l, left], [r, right]] as const) {
           if (!reported && !isPrim(t, "Bool") && !isDynamic(t)) {
             reported = true;
-            const d = this.diags.error("X0315", `\`${op}\` needs \`Boolean\` operands`, side.span, `this is \`${typeToString(t)}\``);
+            const d = this.diags.error("X0315", `\`${op}\` needs \`bool\` operands`, side.span, `this is \`${typeToString(t)}\``);
             const n = nonNull(t);
             if (op === "||" && side === left && (isPrim(n, "String") || isNumeric(n))) {
               // `s || 'default'`: JavaScript's `||` also replaces `''` (and `0`), which `??` doesn't.
@@ -7404,7 +7405,7 @@ class BodyChecker {
     if (result && !narrows && !assignable(result, targetType)) {
       const d = this.diags.error("X0308", "mismatched types", e.span, `\`${e.op}\` produces \`${typeToString(result)}\`, but the target is \`${typeToString(targetType)}\``);
       if (origin) d.secondary(origin.span, origin.label);
-      if (isPrim(targetType, "Int") && op === "/") d.help("use `x = Int(x / y)` for integer division");
+      if (isPrim(targetType, "Int") && op === "/") d.help("use `x = int(x / y)` for integer division");
     }
     if (before) this.join([before, this.snapshot()], before);
     return optional ? nullableOf(targetType) : targetType;

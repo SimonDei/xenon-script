@@ -8,10 +8,10 @@ public class Main {
     var a:Id = 1
     var b:Id = 'x'
     var c:Id = true                            // neither an `int` nor a `String`
-    var n:int | Boolean | null = null          // `null` makes the union nullable
-    var m:int | Boolean = null                 // not without it
+    var n:int | bool | null = null          // `null` makes the union nullable
+    var m:int | bool = null                 // not without it
     var s:String = a                           // an `int` isn't a `String`
-    var all:int | String | Boolean = a         // a union fits a wider one
+    var all:int | String | bool = a         // a union fits a wider one
 
     var e:Encoding = 'utf8'
     var bad:Encoding = 'latin1'                // only 'utf8' or 'ascii'
@@ -43,7 +43,7 @@ public class Main {
       trace(asc, notUtf)
     }
     if (n != null) {
-      var known:int | Boolean = n
+      var known:int | bool = n
       trace(known)
     }
     a = 'y'                                    // assigning narrows too

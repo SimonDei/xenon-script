@@ -14,8 +14,7 @@ const VISIBILITY = new Set(["public", "private", "protected", "internal"]);
  * constructors. (A method that isn't `async` returns its `Promise<Void>`: `=> promise`.)
  */
 function exprBodyStatement(expr: A.Expr, returnType: A.TypeNode | undefined, accessor: "get" | "set" | undefined, isConstructor: boolean, isAsync: boolean): A.Stmt {
-  const isVoid = (t: A.TypeNode | undefined): boolean =>
-    t?.kind === "VoidType" || (t?.kind === "TypeName" && t.name.length === 1 && t.name[0]!.name === "Void");
+  const isVoid = (t: A.TypeNode | undefined): boolean => t?.kind === "VoidType";
   const promiseOfVoid = isAsync && returnType?.kind === "TypeName" && returnType.name.at(-1)?.name === "Promise" && isVoid(returnType.args[0]);
   if (accessor === "set" || isConstructor || isVoid(returnType) || promiseOfVoid) return { kind: "ExprStmt", expr, span: expr.span };
   return { kind: "Return", value: expr, span: expr.span };
@@ -1377,7 +1376,7 @@ export class Parser {
   private rangeOutsideLoop() {
     if (this.is("..") || this.is("..=")) {
       this.diags.error("X0333", "ranges are only supported in `for (… of …)` loops", this.tok.span)
-        .help("for example `for (var i:Int of 0..10) { … }`");
+        .help("for example `for (var i:int of 0..10) { … }`");
       throw new ParseError("range");
     }
   }

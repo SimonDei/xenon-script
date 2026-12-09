@@ -1,5 +1,5 @@
 package shapes {
   public interface IScalable {
-    function scale(factor:Float):Void
+    function scale(factor:float):void
   }
 }

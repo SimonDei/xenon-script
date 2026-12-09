@@ -1,11 +1,11 @@
 // An immutable success or error value, including null in either variant.
 package xenon {
   public final class Result<T, E> {
-    private final success:Bool
+    private final success:bool
     private final value:T
     private final error:E
 
-    private function Result(success:Bool, value:T, error:E) {
+    private function Result(success:bool, value:T, error:E) {
       this.success = success
       this.value = value
       this.error = error
@@ -14,8 +14,8 @@ package xenon {
     public static function Ok<T>(value:T):Result<T, *> => new Result<T, *>(true, value, null)
     public static function Err<E>(error:E):Result<*, E> => new Result<*, E>(false, null, error)
 
-    public function isOk():Bool => success
-    public function isErr():Bool => !success
+    public function isOk():bool => success
+    public function isErr():bool => !success
 
     /** Returns the success value, or throws when this result is Err. */
     public function unwrap():T {

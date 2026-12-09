@@ -1,23 +1,23 @@
 error[X0425]: cannot find `parseInt` in this scope
  --> globals.xn:3:19
   |
-3 |     var n:Float = parseInt('42')
+3 |     var n:float = parseInt('42')
   |                   ^^^^^^^^ not found in this scope
   |
-help: use `Float.parseInt`
+help: use `float.parseInt`
   |
-3 |     var n:Float = Float.parseInt('42')
+3 |     var n:float = float.parseInt('42')
   |                   ~~~~~~~~~~~~~~
 
 error[X0425]: cannot find `parseFloat` in this scope
  --> globals.xn:4:19
   |
-4 |     var f:Float = parseFloat('3.5')
+4 |     var f:float = parseFloat('3.5')
   |                   ^^^^^^^^^^ not found in this scope
   |
-help: use `Float.parseFloat`
+help: use `float.parseFloat`
   |
-4 |     var f:Float = Float.parseFloat('3.5')
+4 |     var f:float = float.parseFloat('3.5')
   |                   ~~~~~~~~~~~~~~~~
 
 error[X0425]: cannot find `isNaN` in this scope
@@ -26,10 +26,10 @@ error[X0425]: cannot find `isNaN` in this scope
 5 |     trace(isNaN('abc'), isFinite(n), n == NaN, f < Infinity)
   |           ^^^^^ not found in this scope
   |
-  = note: the global `isNaN` converts its argument first (`isNaN('abc')` is true); `Float.isNaN` doesn't
-help: use `Float.isNaN`
+  = note: the global `isNaN` converts its argument first (`isNaN('abc')` is true); `float.isNaN` doesn't
+help: use `float.isNaN`
   |
-5 |     trace(Float.isNaN('abc'), isFinite(n), n == NaN, f < Infinity)
+5 |     trace(float.isNaN('abc'), isFinite(n), n == NaN, f < Infinity)
   |           ~~~~~~~~~~~
 
 error[X0425]: cannot find `isFinite` in this scope
@@ -38,10 +38,10 @@ error[X0425]: cannot find `isFinite` in this scope
 5 |     trace(isNaN('abc'), isFinite(n), n == NaN, f < Infinity)
   |                         ^^^^^^^^ not found in this scope
   |
-  = note: the global `isFinite` converts its argument first; `Float.isFinite` doesn't
-help: use `Float.isFinite`
+  = note: the global `isFinite` converts its argument first; `float.isFinite` doesn't
+help: use `float.isFinite`
   |
-5 |     trace(isNaN('abc'), Float.isFinite(n), n == NaN, f < Infinity)
+5 |     trace(isNaN('abc'), float.isFinite(n), n == NaN, f < Infinity)
   |                         ~~~~~~~~~~~~~~
 
 error[X0425]: cannot find `NaN` in this scope
@@ -50,10 +50,10 @@ error[X0425]: cannot find `NaN` in this scope
 5 |     trace(isNaN('abc'), isFinite(n), n == NaN, f < Infinity)
   |                                           ^^^ not found in this scope
   |
-  = note: test for it with `Float.isNaN(x)`: `x == NaN` is always false
-help: use `Float.NaN`
+  = note: test for it with `float.isNaN(x)`: `x == NaN` is always false
+help: use `float.NaN`
   |
-5 |     trace(isNaN('abc'), isFinite(n), n == Float.NaN, f < Infinity)
+5 |     trace(isNaN('abc'), isFinite(n), n == float.NaN, f < Infinity)
   |                                           ~~~~~~~~~
 
 error[X0425]: cannot find `Infinity` in this scope
@@ -62,7 +62,7 @@ error[X0425]: cannot find `Infinity` in this scope
 5 |     trace(isNaN('abc'), isFinite(n), n == NaN, f < Infinity)
   |                                                    ^^^^^^^^ not found in this scope
   |
-help: use `Float.POSITIVE_INFINITY`
+help: use `float.POSITIVE_INFINITY`
   |
-5 |     trace(isNaN('abc'), isFinite(n), n == NaN, f < Float.POSITIVE_INFINITY)
+5 |     trace(isNaN('abc'), isFinite(n), n == NaN, f < float.POSITIVE_INFINITY)
   |                                                    ~~~~~~~~~~~~~~~~~~~~~~~

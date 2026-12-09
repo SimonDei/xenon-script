@@ -25,8 +25,8 @@ afterAll(() => dom.happyDOM.close());
 
 /** Sample values for running members of primitive classes. */
 const SAMPLES: Record<string, unknown[]> = {
-  Boolean: [true, false],
-  Float: [0, 42, -7, 3.75, 1e21, -0.5e-7, NaN, Infinity],
+  bool: [true, false],
+  float: [0, 42, -7, 3.75, 1e21, -0.5e-7, NaN, Infinity],
   int: [0, 42, -7, 2147483647, -2147483648],
   uint: [0, 7, 4294967295],
   Array: [[3, 1, 2], ["b", "a"], []],
@@ -102,11 +102,11 @@ const HAPPY_DOM_GAPS = new Set([
 function matches(type: A.TypeNode | undefined, value: unknown): boolean {
   if (!type || type.kind !== "TypeName") return true;
   switch (type.name.map((n) => n.name).join(".")) {
-    case "Boolean": case "Bool": return typeof value === "boolean";
+    case "bool": case "bool": return typeof value === "boolean";
     case "String": return typeof value === "string";
-    case "Float": return typeof value === "number";
-    case "int": case "Int": return Number.isInteger(value) && (value as number) === ((value as number) | 0);
-    case "uint": case "UInt": return Number.isInteger(value) && (value as number) >= 0;
+    case "float": return typeof value === "number";
+    case "int": case "int": return Number.isInteger(value) && (value as number) === ((value as number) | 0);
+    case "uint": case "uint": return Number.isInteger(value) && (value as number) >= 0;
     default: return true;
   }
 }

@@ -13,7 +13,7 @@ const code = `
 typedef Attrs = { id:String, ?title:String }
 typedef Obj = { prop:Attrs & { myProp:String } }
 typedef WithId<T> = { id:String } & { value:T }
-typedef Node = { value:Int } & { ?next:Node }
+typedef Node = { value:int } & { ?next:Node }
 typedef Both = { id:String, ?note:String } & { id:String, note:String }
 
 public class Main {
@@ -23,11 +23,11 @@ public class Main {
     var asAttrs:Attrs = o.prop          // the combined shape fits each part
     return o.prop.id + o.prop.myProp + (o.prop.title ?? '-') + asAttrs.id
   }
-  public static function generic():Int {
-    var w:WithId<Int> = { id: 'w', value: 41 }
+  public static function generic():int {
+    var w:WithId<int> = { id: 'w', value: 41 }
     return w.value + 1
   }
-  public static function list():Int {
+  public static function list():int {
     var n:Node? = { value: 1, next: { value: 2, next: { value: 3 } } }
     var sum = 0
     while (var cur:Node = n) {
@@ -40,8 +40,8 @@ public class Main {
     var b:Both = { id: 'b', note: 'required in one part, so required' }
     return b.note
   }
-  public static function param(item:Attrs & { final count:Int }):Int => item.count
-  public static function bitwise(raw:*):Int => (raw as Int?) ?? 0 & 3
+  public static function param(item:Attrs & { final count:int }):int => item.count
+  public static function bitwise(raw:*):int => (raw as int?) ?? 0 & 3
 }
 `;
 
@@ -64,7 +64,7 @@ test("shape intersections combine members, nest in shapes, take type arguments a
 test("an intersection is named as written in messages, and a member in two parts merges", () => {
   const result = compileProject([{ path: "Main.xn", text: code }], { main: "Main" });
   const param = [...result.check!.typeNodeTypes.entries()].find(([n]) => n.kind === "IntersectionType" && n.span.file.text.slice(n.span.start, n.span.end).includes("final count"))!;
-  expect(typeToString(param[1])).toBe("Attrs & { final count:Int }");
+  expect(typeToString(param[1])).toBe("Attrs & { final count:int }");
   const both = [...result.check!.typedefs.values()].find((t) => t.decl.name.name === "Both")!;
   const note = (both.state as { members: Map<string, { optional: boolean }> }).members.get("note")!;
   expect(note.optional).toBe(false);

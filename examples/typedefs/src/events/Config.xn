@@ -1,8 +1,8 @@
 package events {
   public typedef Config = {
     url:String,
-    retries:Int,
-    final timeoutMs:Float,
+    retries:int,
+    final timeoutMs:float,
     ?onDone:Handler,
     headers:{ accept:String }
   }

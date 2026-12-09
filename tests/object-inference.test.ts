@@ -10,7 +10,7 @@ const found = (body: string) => {
 };
 
 test("an object literal's shape is inferred wherever it is used, also with shorthands, spreads, getters and as a result", () => {
-  expect(found(`    var x:Int = 1
+  expect(found(`    var x:int = 1
     var p = { name: 'test', age: 20 }
     var a:String = p.age
     var b:String = { x }.x
@@ -18,14 +18,14 @@ test("an object literal's shape is inferred wherever it is used, also with short
     var d:String = [{ n: 1 }, { n: 2 }][0].n
     var make = () => ({ ok: true, nested: { size: 2.5 } })
     var e:String = make().nested.size
-    var f:String = { get total():Int { return 3 } }.total
-    var g = p.nope`)).toEqual(["Int", "Int", "Bool", "Int", "Float", "Int", "nope on { name:String, age:Int }"]);
+    var f:String = { get total():int { return 3 } }.total
+    var g = p.nope`)).toEqual(["int", "int", "bool", "int", "float", "int", "nope on { name:String, age:int }"]);
 });
 
 test("a spread keeps the later key; `{}` and computed keys stay an open `Object`", () => {
   expect(found(`    var p = { a: 1, b: 'x' }
     var q = { ...p, a: 'now a String' }
-    var s:Int = q.a
+    var s:int = q.a
     var open = {}
     open.anything = 1
     var k = 'key'

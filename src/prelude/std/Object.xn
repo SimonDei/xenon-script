@@ -1,5 +1,5 @@
 // Standard library: JavaScript's `Object`. The `Object` type itself stays built into the compiler
-// (every value but `Void` fits it, `{ … }` literals, `o['key']` indexing); this class supplies the
+// (every value but `void` fits it, `{ … }` literals, `o['key']` indexing); this class supplies the
 // statics (`Object.keys(…)` & co.) and the instance members every object inherits from
 // `Object.prototype`: they are available on all class instances, shapes and `Object` values, and a
 // class redefining one needs `override`. (`new Object()` still makes an empty object.)
@@ -21,13 +21,13 @@ package xenon {
     /** The primitive value of the object (the object itself unless overridden); used by comparisons. */
     function valueOf():* const
     /** Prefer `Object.hasOwn(o, key)`, which also works for objects without a prototype. */
-    function hasOwnProperty(key:String):Bool const
-    function hasOwnProperty(index:Float):Bool const
-    function hasOwnProperty(key:Symbol):Bool const
+    function hasOwnProperty(key:String):bool const
+    function hasOwnProperty(index:float):bool const
+    function hasOwnProperty(key:Symbol):bool const
     /** Is this object somewhere in `object`'s prototype chain? */
-    function isPrototypeOf(object:*):Bool const
-    function propertyIsEnumerable(key:String):Bool const
-    function propertyIsEnumerable(key:Symbol):Bool const
+    function isPrototypeOf(object:*):bool const
+    function propertyIsEnumerable(key:String):bool const
+    function propertyIsEnumerable(key:Symbol):bool const
 
     // ---- reading ----
     /** The own enumerable property names. */
@@ -41,16 +41,16 @@ package xenon {
     /** All own property names, enumerable or not (but no symbols). */
     static function getOwnPropertyNames(object:Object):Array<String>
     /** Does `object` have `key` itself, not through its prototype? Safer than `key in object`. */
-    static function hasOwn(object:Object, key:String):Bool
-    static function hasOwn(object:Object, index:Float):Bool
-    static function hasOwn(object:Object, key:Symbol):Bool
+    static function hasOwn(object:Object, key:String):bool
+    static function hasOwn(object:Object, index:float):bool
+    static function hasOwn(object:Object, key:Symbol):bool
     /** The descriptor (`{ value, writable, enumerable, configurable }` or `{ get, set, … }`), `undefined` when missing. */
     static function getOwnPropertyDescriptor(object:Object, key:String):*
     static function getOwnPropertyDescriptor(object:Object, key:Symbol):*
     /** All own symbol-keyed properties, in insertion order. */
     static function getOwnPropertySymbols(object:Object):Array<Symbol>
     /** `SameValue`: like `==`, but `NaN` equals `NaN` and `0` differs from `-0`. */
-    static function is(a:*, b:*):Bool
+    static function is(a:*, b:*):bool
 
     // ---- building ----
     /**
@@ -70,9 +70,9 @@ package xenon {
      * Groups the items by the key `callback` returns: `{ even: [2, 4], odd: [1, 3] }`. Keys are
      * `String`s (JS would convert numbers: write `String(n % 2)`). The result has no prototype.
      */
-    static function groupBy<T>(items:Array<T>, callback:(item:T, index:Int) -> String):Object
-    static function groupBy<T>(items:Set<T>, callback:(item:T, index:Int) -> String):Object
-    static function groupBy<T>(items:Iterator<T>, callback:(item:T, index:Int) -> String):Object
+    static function groupBy<T>(items:Array<T>, callback:(item:T, index:int) -> String):Object
+    static function groupBy<T>(items:Set<T>, callback:(item:T, index:int) -> String):Object
+    static function groupBy<T>(items:Iterator<T>, callback:(item:T, index:int) -> String):Object
     static function defineProperty<T>(object:T, key:String, descriptor:*):T
 
     // ---- prototypes ----
@@ -83,12 +83,12 @@ package xenon {
     // ---- locking ----
     /** Makes `object` read-only (shallow) and returns it. Later writes throw a `TypeException` (the output modules are strict). */
     static function freeze<T>(object:T):T
-    static function isFrozen(object:Object):Bool
+    static function isFrozen(object:Object):bool
     /** No properties can be added or removed, but the existing ones stay writable. */
     static function seal<T>(object:T):T
-    static function isSealed(object:Object):Bool
+    static function isSealed(object:Object):bool
     /** No properties can be added. */
     static function preventExtensions<T>(object:T):T
-    static function isExtensible(object:Object):Bool
+    static function isExtensible(object:Object):bool
   }
 }

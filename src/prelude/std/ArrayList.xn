@@ -7,35 +7,35 @@ package xenon {
       this.values = Array.from(source)
     }
 
-    public get length():Int => values.length
+    public get length():int => values.length
 
-    public function isEmpty():Bool => values.length == 0
+    public function isEmpty():bool => values.length == 0
 
-    public function contains(value:T):Bool => values.includes(value)
+    public function contains(value:T):bool => values.includes(value)
 
-    public function indexOf(value:T):Int => values.indexOf(value)
+    public function indexOf(value:T):int => values.indexOf(value)
 
-    public function get(index:Int):T => values[index]
+    public function get(index:int):T => values[index]
 
-    public function set(index:Int, value:T):Void {
+    public function set(index:int, value:T):void {
       values[index] = value
     }
 
     /** Appends `value`; an array list accepts duplicate values. */
-    public function add(value:T):Bool {
+    public function add(value:T):bool {
       values.push(value)
       return true
     }
 
     /** Removes the first occurrence of `value`, if present. */
-    public function remove(value:T):Bool {
+    public function remove(value:T):bool {
       var index = values.indexOf(value)
       if (index < 0) return false
       values.splice(index, 1)
       return true
     }
 
-    public function clear():Void {
+    public function clear():void {
       values.splice(0)
     }
 

@@ -2,7 +2,7 @@ error[X0887]: `id` has different types in this intersection
  --> intersections.xn:8:11
   |
 8 |     var a:Named & Counted = { id: 'x', count: 1 }
-  |           ^^^^^^^^^^^^^^^ `String` and `Int`
+  |           ^^^^^^^^^^^^^^^ `String` and `int`
   |
   = note: a member that appears in several parts must have the same type in each
 
@@ -44,7 +44,7 @@ error[X0791]: `other` is not a member of `Attrs & { myProp:String }`
 14 |     var e:Attrs & { myProp:String } = { id: 'x', myProp: 'm', other: 1 }
    |                                                               ^^^^^ unknown member
 
-error[X0793]: `count` is read-only in `Attrs & { final count:Int }`
+error[X0793]: `count` is read-only in `Attrs & { final count:int }`
   --> intersections.xn:17:7
    |
 17 |     f.count = 2

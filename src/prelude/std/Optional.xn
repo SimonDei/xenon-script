@@ -20,9 +20,9 @@ package xenon {
     /** A present optional for a non-null value, otherwise an empty one. */
     public static function ofNullable<T>(value:T?):Optional<T> => new Optional<T>(value)
 
-    public function isPresent():Bool => value != null
+    public function isPresent():bool => value != null
 
-    public function isEmpty():Bool => value == null
+    public function isEmpty():bool => value == null
 
     /** The value, or a `StateException` when this optional is empty. */
     public function get():T {
@@ -37,12 +37,12 @@ package xenon {
     public function orElseGet(supplier:() -> T):T => value ?? supplier()
 
     /** Calls `action` once when a value is present. */
-    public function ifPresent(action:(value:T) -> Void):Void {
+    public function ifPresent(action:(value:T) -> void):void {
       if (var present:T = value) action(present)
     }
 
     /** Keeps the value only when `test` accepts it. */
-    public function filter(test:(value:T) -> Bool):Optional<T> {
+    public function filter(test:(value:T) -> bool):Optional<T> {
       if (var present:T = value) return test(present) ? this : new Optional<T>(null)
       return this
     }

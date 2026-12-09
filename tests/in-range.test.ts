@@ -8,17 +8,17 @@ const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.fil
 const warnings = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "warning").map((d) => `${d.code} ${d.message}`);
 
 const program = `public class Main {
-  public static var calls:Int = 0;
+  public static var calls:int = 0;
   public function Main() {}
 
-  public static function next():Int {
+  public static function next():int {
     calls++;
     return 5
   }
 
-  public static constexpr function inTen(n:Int):Bool => n in 0..10
-  public static constexpr function inTenInc(n:Int):Bool => n in 0..=10
-  public static constexpr function nonNeg(n:Int):Bool => n in 0..
+  public static constexpr function inTen(n:int):bool => n in 0..10
+  public static constexpr function inTenInc(n:int):bool => n in 0..=10
+  public static constexpr function nonNeg(n:int):bool => n in 0..
 
   public static function run():String {
     var n = 5;
@@ -73,7 +73,7 @@ test("n in a..b compiles to zero-allocation comparisons, evaluates left once, fo
 test("reports non-numeric operands (X0315), nullable value (X0398), and empty constant range (X0331)", () => {
   const bad = `public class Main {
   public function Main() {}
-  public static function check(s:String, maybe:Int?):Void {
+  public static function check(s:String, maybe:int?):void {
     trace(s in 0..10);      // X0315
     trace(5 in 'a'..10);    // X0315
     trace(maybe in 0..10);  // X0398

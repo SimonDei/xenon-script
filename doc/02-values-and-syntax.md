@@ -25,9 +25,9 @@ shape members, enum members.
 A local is declared with one of two words:
 
 ```actionscript check
-var count:Int = 0            // can be reassigned
+var count:int = 0            // can be reassigned
 final id:String = 'a-17'     // assigned exactly once
-final retries:Int = 3        // assigned exactly once
+final retries:int = 3        // assigned exactly once
 
 count += 1
 id = 'b-2'                   // error X0501
@@ -66,15 +66,15 @@ A local without a type takes the type of its initializer:
 
 ```actionscript check
 var names = ['Ann', 'Bob']        // Array<String>
-var ratio = 1.5                   // Float
-var n = 3                         // Int
-var point = { x: 1, y: 2 }        // { x:Int, y:Int }
+var ratio = 1.5                   // float
+var n = 3                         // int
+var point = { x: 1, y: 2 }        // { x:int, y:int }
 var greeting = 'hi'               // String, not the literal type 'hi'
 ```
 
-Literal values are widened to their base type (`'hi'` gives `String`, `3` gives `Int`), so the
+Literal values are widened to their base type (`'hi'` gives `String`, `3` gives `int`), so the
 variable can take other values of that type later. Write a type when you want a different one:
-`var total:Float = 0` starts an `Int`-looking value as a `Float`.
+`var total:float = 0` starts an `int`-looking value as a `float`.
 
 A declaration with neither a type nor a value that says one is *untyped* (`*`, see
 [chapter 3](03-types-and-null-safety.md)), and the compiler warns:
@@ -92,11 +92,11 @@ which values fit and how arithmetic behaves.
 
 | Type | Values |
 |---|---|
-| `Int` | 32-bit signed integers (−2,147,483,648 … 2,147,483,647) |
-| `UInt` | 32-bit unsigned integers (0 … 4,294,967,295) |
-| `Short` | 16-bit signed integers (−32,768 … 32,767) |
-| `Byte` | 8-bit signed integers (−128 … 127) |
-| `Float` | 64-bit floating point (JavaScript's `number`) |
+| `int` | 32-bit signed integers (−2,147,483,648 … 2,147,483,647) |
+| `uint` | 32-bit unsigned integers (0 … 4,294,967,295) |
+| `short` | 16-bit signed integers (−32,768 … 32,767) |
+| `byte` | 8-bit signed integers (−128 … 127) |
+| `float` | 64-bit floating point (JavaScript's `number`) |
 
 Number literals:
 
@@ -105,8 +105,8 @@ var decimal = 1_000_000      // underscores group digits
 var hex = 0xFF               // 255
 var binary = 0b1010          // 10
 var octal = 0o17             // 15
-var fraction = 2.5           // a Float
-var exponent = 1e3           // a Float: 1000
+var fraction = 2.5           // a float
+var exponent = 1e3           // a float: 1000
 trace(decimal, hex, binary, octal, fraction, exponent)
 ```
 
@@ -114,8 +114,8 @@ trace(decimal, hex, binary, octal, fraction, exponent)
 1000000 255 10 15 2.5 1000
 ```
 
-A literal without a fraction or exponent is an `Int` when it fits; it also fits any other number
-type its value fits (`var b:Byte = 100` is fine, `var b:Byte = 300` is an error).
+A literal without a fraction or exponent is an `int` when it fits; it also fits any other number
+type its value fits (`var b:byte = 100` is fine, `var b:byte = 300` is an error).
 
 ### Arithmetic
 
@@ -125,9 +125,9 @@ The rules are those of Java and C# rather than JavaScript:
   silently grow into fractions or past 32 bits:
 
   ```actionscript check
-  var max:Int = 2147483647
+  var max:int = 2147483647
   max += 1
-  var b:Byte = 127
+  var b:byte = 127
   b++
   trace(max, b)
   ```
@@ -136,31 +136,31 @@ The rules are those of Java and C# rather than JavaScript:
   -2147483648 -128
   ```
 
-- **`/` always gives a `Float`**: `7 / 2` is `3.5`. Convert explicitly when you want an integer:
-  `Int(7 / 2)` is `3` (the fraction is cut off).
+- **`/` always gives a `float`**: `7 / 2` is `3.5`. Convert explicitly when you want an integer:
+  `int(7 / 2)` is `3` (the fraction is cut off).
 
   ```actionscript check
-  var items:Int = 7
-  var pages:Int = items / 2                 // error X0308
-  var half:Int = Int(items / 2)
-  var exact:Float = items / 2
+  var items:int = 7
+  var pages:int = items / 2                 // error X0308
+  var half:int = int(items / 2)
+  var exact:float = items / 2
   ```
 
-- Arithmetic on `Byte` and `Short` gives an `Int` (as in Java), and so does mixing integer types;
-  `UInt` mixed with `Int` gives a `Float`. Converting back is explicit: `Byte(x)`, `Short(x)`,
-  `UInt(x)` wrap the value into range.
+- Arithmetic on `byte` and `short` gives an `int` (as in Java), and so does mixing integer types;
+  `uint` mixed with `int` gives a `float`. Converting back is explicit: `byte(x)`, `short(x)`,
+  `uint(x)` wrap the value into range.
 - `**` is exponentiation (`2 ** 10` is `1024`); `%` takes the sign of the left operand
   (`-7 % 3` is `-1`), as in JavaScript.
 - Bitwise operators (`& | ^ ~ << >> >>>`) work on 32-bit integers, as in JavaScript.
 
-Integers widen to `Float` automatically; everything else needs a conversion:
+Integers widen to `float` automatically; everything else needs a conversion:
 
 ```actionscript check
-var n:Int = 3
-var f:Float = n               // fine: an Int is a Float
-var back:Int = f              // error X0308: Float to Int needs Int(...)
+var n:int = 3
+var f:float = n               // fine: an int is a float
+var back:int = f              // error X0308: float to int needs int(...)
 var text:String = n           // error X0308: use String(n)
-var parsed:Float = Float('2.5')
+var parsed:float = float('2.5')
 ```
 
 Each error comes with a quick fix that inserts the conversion.
@@ -247,14 +247,14 @@ A regex literal is a `RegExp` (see [chapter 10](10-standard-library.md)).
 
 ## Booleans, `null` and `undefined`
 
-`Bool` has the values `true` and `false`. `null` is the one "no value" value; nullable types are
+`bool` has the values `true` and `false`. `null` is the one "no value" value; nullable types are
 written `T?` (see [chapter 3](03-types-and-null-safety.md)). `undefined` exists for JavaScript
 compatibility, and every use warns (X0840) with a fix to use `null`.
 
-### Conditions are `Bool`
+### Conditions are `bool`
 
 JavaScript treats `0`, `''` and `null` as false in a condition ("truthiness"). XenonScript doesn't:
-`if`, `while`, `!`, `&&` and `||` need `Bool` values, and the compiler suggests the comparison you
+`if`, `while`, `!`, `&&` and `||` need `bool` values, and the compiler suggests the comparison you
 probably meant:
 
 ```actionscript check
@@ -314,22 +314,22 @@ Precedence is JavaScript's. The differences in meaning:
 ## Arrays and objects
 
 ```actionscript check
-var scores:Array<Int> = [3, 5, 8]
+var scores:Array<int> = [3, 5, 8]
 var point = { x: 10, y: 20 }
 ```
 
-A literal has the type of what it builds: `point` is a `{ x:Int, y:Int }`, so `point.z` is an error
-and `point.x` an `Int`. Values are widened (`'a'` gives `String`); shorthands (`{ x }`), spreads of
+A literal has the type of what it builds: `point` is a `{ x:int, y:int }`, so `point.z` is an error
+and `point.x` an `int`. Values are widened (`'a'` gives `String`); shorthands (`{ x }`), spreads of
 shapes (`{ ...point, z: 0 }`, later keys win), getters and nested literals count too, also where a
 literal is returned or passed on. Arrays work the same way: `[{ n: 1 }, { n: 2 }]` is an
-`Array<{ n:Int }>`. An empty `{}` and a literal with a computed key (`{ [key]: 1 }`) stay an open
+`Array<{ n:int }>`. An empty `{}` and a literal with a computed key (`{ [key]: 1 }`) stay an open
 `Object`, whose members are untyped.
 
 ```actionscript check
 var point = { x: 10, y: 20 }
 trace(point.z)                   // error X0426: no member `z`
 var moved = { ...point, x: 20 }
-var all:Array<Int> = [...[1, 2], 3]
+var all:Array<int> = [...[1, 2], 3]
 trace(moved.x, all.length)
 ```
 
@@ -338,7 +338,7 @@ Object literals are checked against structural types (typedefs, see
 is an error at the literal.
 
 ```actionscript check
-typedef Point = { x:Float, y:Float }
+typedef Point = { x:float, y:float }
 
 public class Main {
   public function Main() {
@@ -367,7 +367,7 @@ trace(doubled, pairs, evens)
 Each `for` iterates an iterable and introduces a local binding; later loops, filters and the result
 can use earlier bindings. Ranges support `..`, `..=`, and `step` as in `for … of` (see
 [chapter 4](04-control-flow-and-functions.md#ranges)); an open-ended range never finishes unless
-evaluation throws. Filters must be `Bool`. Bindings may also be destructured or written with `var`,
+evaluation throws. Filters must be `bool`. Bindings may also be destructured or written with `var`,
 `final`, or `const` and an optional type, as in `for … of`. The expression builds a new array in
 iteration order, with an element type inferred from its result. Comprehensions compile to ordinary
 JavaScript loops; they do not depend on browser support for the obsolete syntax. When a
@@ -381,10 +381,10 @@ An object literal can have methods and accessors, written like a class's (`get`/
 ```actionscript check
 var counter = {
   count: 0,
-  get double():Int { return this.count * 2 },
-  set value(n:Int) { this.count = n },
-  get value():Int { return this.count },
-  function bump(by:Int):Int { this.count += by; return this.count },
+  get double():int { return this.count * 2 },
+  set value(n:int) { this.count = n },
+  get value():int { return this.count },
+  function bump(by:int):int { this.count += by; return this.count },
   get label() => $'count {this.count}'
 }
 counter.bump(2)
@@ -398,13 +398,13 @@ trace(counter.double, counter.label)
 
 A body can also be one expression, as for class methods. They compile to JavaScript methods,
 getters, and setters. `this` is the object itself, typed as the literal (or as the typedef it is
-checked against): `this.count` is an `Int`, and the editor completes the members. Members the
+checked against): `this.count` is an `int`, and the editor completes the members. Members the
 literal doesn't have are dynamic rather than errors, since code like Alpine adds its own
 (`this.$store`). An arrow function inside keeps the same `this`; a `function` expression has its
 own, untyped one. A getter needs a return type unless it is written `=> expr` (`label` is a
 `String`), a setter takes one typed parameter, and neither can be `async` (methods can: `async
-function save():Promise<Void> { … }`). A getter and a setter with the same name pair up; any other
-repeated name is an error. Against a typedef, a getter fits a `final` member (`final area:Int`); a
+function save():Promise<void> { … }`). A getter and a setter with the same name pair up; any other
+repeated name is an error. Against a typedef, a getter fits a `final` member (`final area:int`); a
 member that is written also needs a setter. A spread (`{ ...counter }`) copies a getter's current
 value, as in JavaScript.
 
@@ -431,8 +431,8 @@ public class Main {
     [a, b] = [b, a]                                           // swap
     trace(a, b)
 
-    var ages = new Map<String, Int>([['ann', 31], ['bob', 27]])
-    for (var [key, age] of ages) trace(key, age + 1)          // key:String, age:Int
+    var ages = new Map<String, int>([['ann', 31], ['bob', 27]])
+    for (var [key, age] of ages) trace(key, age + 1)          // key:String, age:int
   }
 }
 ```
@@ -465,7 +465,7 @@ the next one with it:
 var first = 1
 var second = 2
 var third = 3
-var total:Int = first
+var total:int = first
   + second
   + third
 trace(total)
@@ -483,7 +483,7 @@ project can require or forbid `;` at line ends with the `"semicolons"` setting (
 
 1. Declare a `final` that is assigned in both branches of a `switch`, then remove one assignment and
    read the error.
-2. Compute the average of an `Array<Int>`, first assigning the result to an `Int`, then fixing the
+2. Compute the average of an `Array<int>`, first assigning the result to an `int`, then fixing the
    type error two different ways.
 3. Destructure a `Map` entry inside `for … of` and print keys in upper case.
 4. Use `??=` to provide a fallback for a nullable local, and `?.` to read its length.

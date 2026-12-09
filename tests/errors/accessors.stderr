@@ -24,15 +24,15 @@ error[X0607]: a method can't be taken as a value through `?.`
    |
 help: call it, or check for null first
 
-error[X0211]: a setter's return type must be `Void`
+error[X0211]: a setter's return type must be `void`
   --> accessors.xn:13:33
    |
 13 |     public set writeOnly(v:int):int { _v = v; return v }
    |                                 ^^^
    |
-help: use `:Void`
+help: use `:void`
    |
-13 |     public set writeOnly(v:int):Void { _v = v; return v }
+13 |     public set writeOnly(v:int):void { _v = v; return v }
    |                                 ~~~~
 
 error[X0312]: `writeOnly` can't return a value

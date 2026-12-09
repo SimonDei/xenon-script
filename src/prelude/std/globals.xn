@@ -3,21 +3,21 @@
 // and called by their JS name: `setTimeout(tick, 100)` compiles to `setTimeout(tick, 100)`.
 //
 // Typing: timer handles are `*` (a `Timeout` object in Bun and Node, a number in browsers);
-// keep one to pass it to `clearTimeout`/`clearInterval`. Delays are milliseconds as `Float`.
+// keep one to pass it to `clearTimeout`/`clearInterval`. Delays are milliseconds as `float`.
 // `fetch` takes a typed `RequestInit` shape and resolves to a `Response` (std/Response.xn).
-// Hidden on purpose: `parseInt`, `parseFloat`, `isNaN`, `isFinite` (use the `Float.…` statics) and
+// Hidden on purpose: `parseInt`, `parseFloat`, `isNaN`, `isFinite` (use the `float.…` statics) and
 // `eval`. Not declared: the extra arguments of `setTimeout(callback, ms, ...args)` (use an arrow).
 package xenon {
   // ---- timers ----
   /** Calls `callback` once after `ms` milliseconds (at the earliest); returns a handle for `clearTimeout`. */
-  native function setTimeout(callback:() -> Void, ms:Float = 0):*
+  native function setTimeout(callback:() -> void, ms:float = 0):*
   /** Cancels a pending `setTimeout`; a finished or `null` handle is ignored. */
-  native function clearTimeout(handle:*):Void
+  native function clearTimeout(handle:*):void
   /** Calls `callback` every `ms` milliseconds until `clearInterval`. */
-  native function setInterval(callback:() -> Void, ms:Float = 0):*
-  native function clearInterval(handle:*):Void
+  native function setInterval(callback:() -> void, ms:float = 0):*
+  native function clearInterval(handle:*):void
   /** Runs `callback` after the current task, before any timer. */
-  native function queueMicrotask(callback:() -> Void):Void
+  native function queueMicrotask(callback:() -> void):void
 
   // ---- values ----
   /** A deep copy (objects, arrays, maps, sets, dates, …); throws for functions and class instances lose their class. */
@@ -47,7 +47,7 @@ package xenon {
   public typedef RequestInit = {
     ?method:String, ?headers:*, ?body:*, ?signal:*,
     ?redirect:String, ?credentials:String, ?mode:String, ?cache:String,
-    ?referrer:String, ?referrerPolicy:String, ?integrity:String, ?keepalive:Bool, ?priority:String
+    ?referrer:String, ?referrerPolicy:String, ?integrity:String, ?keepalive:bool, ?priority:String
   }
 
   // ---- text encoding ----

@@ -14,13 +14,13 @@ afterAll(() => Promise.all([
 const code = `public class Main {
   public function Main() {}
   public static function run():Array<String> {
-    var good:Result<Int, String> = Ok(7)
-    var bad:Result<Int, String> = Err('oops')
+    var good:Result<int, String> = Ok(7)
+    var bad:Result<int, String> = Err('oops')
     var nullOk = Ok(null)
     var nullErr = Err(null)
     var falseOk = Ok(false)
     var emptyErr = Err('')
-    var calls:Int = 0
+    var calls:int = 0
     var mapped = good.map((value) => value * 2)
     var unchanged = bad.map((value) => { calls++; return value * 2 })
     var error = bad.mapErr((message) => message + '!')
@@ -40,12 +40,12 @@ const code = `public class Main {
       $'{good} {bad} {nullOk} {nullErr}'
     ]
   }
-  public static function badUnwrap():Int {
-    var value:Result<Int, String> = Err('oops')
+  public static function badUnwrap():int {
+    var value:Result<int, String> = Err('oops')
     return value.unwrap()
   }
   public static function badUnwrapErr():String {
-    var value:Result<Int, String> = Ok(1)
+    var value:Result<int, String> = Ok(1)
     return value.unwrapErr()
   }
 }`;
@@ -70,9 +70,9 @@ test("results preserve both variants and apply only the appropriate callbacks", 
 test("result constructors respect shadowing and reject incompatible payloads", () => {
   const shadow = `public class Main {
     public function Main() {}
-    public static function run():Int {
-      var Ok = (value:Int):Int => value + 1
-      var Err:Int = 3
+    public static function run():int {
+      var Ok = (value:int):int => value + 1
+      var Err:int = 3
       return Ok(Err)
     }
   }`;
@@ -82,10 +82,10 @@ test("result constructors respect shadowing and reject incompatible payloads", (
   const invalid = `public class Main {
     public function Main() {
       var wrongOk:Result<String, String> = Ok(42)
-      var wrongErr:Result<Int, String> = Err(42)
+      var wrongErr:Result<int, String> = Err(42)
       var nonNullableOk:Result<String, String> = Ok(null)
-      var nonNullableErr:Result<Int, String> = Err(null)
-      var value:Result<Int, String> = Err('bad')
+      var nonNullableErr:Result<int, String> = Err(null)
+      var value:Result<int, String> = Err('bad')
       var wrongFlatMap = value.flatMap((n) => Err(42))
       var transformed = value.mapErr((message) => message.length)
       var wrongMappedError:String = transformed.unwrapErr()

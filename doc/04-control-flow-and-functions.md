@@ -1,7 +1,7 @@
 # Chapter 4: Control flow and functions
 
 The statements of XenonScript are JavaScript's, with a few additions (binding conditions, ranges,
-`defer`) and stricter checks: conditions must be `Bool`, every path of a function must return a
+`defer`) and stricter checks: conditions must be `bool`, every path of a function must return a
 value, and an enum `switch` that misses a case is reported.
 
 ## Conditions
@@ -24,7 +24,7 @@ positive
 high
 ```
 
-A condition must be a `Bool`: `if (count)` is an error that suggests `count != 0` (see
+A condition must be a `bool`: `if (count)` is an error that suggests `count != 0` (see
 [chapter 2](02-values-and-syntax.md#conditions-are-bool)). On one line, `else` needs a `;` or braces
 before it: `if (ok) a = 1; else a = 2`.
 
@@ -72,7 +72,7 @@ do {
   i--
 } while (i > 0)
 
-for (var n:Int = 0; n < 3; n++) {
+for (var n:int = 0; n < 3; n++) {
   trace(n)
 }
 
@@ -124,7 +124,7 @@ for (var n of 0..10 step 4) trace(n)     // 0, 4, 8
 
 - `a..b` excludes `b`, `a..=b` includes it. If `b` is less than or equal to `a`, the loop doesn't
   run (ranges never count down; iterate `0..n` and use `n - 1 - i` for that).
-- `step` must be a positive constant. With a `Float` step or bounds, the loop variable is a `Float`:
+- `step` must be a positive constant. With a `float` step or bounds, the loop variable is a `float`:
   `for (var x of 0..=1 step 0.25)`.
 - The bounds are evaluated once, before the first iteration.
 - `a..` has no end: leave it with `break` or `return`.
@@ -189,17 +189,17 @@ public class Main {
     trace(Main.sum(), Main.sum(1, 2, 3))
   }
 
-  public static function add(a:Int, b:Int):Int {
+  public static function add(a:int, b:int):int {
     return a + b
   }
 
-  public static function twice(n:Int):Int => add(n, n)
+  public static function twice(n:int):int => add(n, n)
 
   // A default value makes a parameter optional.
   public static function greet(name:String, mark:String = '.'):String => 'Hi ' + name + mark
 
   // A rest parameter collects the remaining arguments into an array.
-  public static function sum(...values:Array<Int>):Int => values.reduce((a, b) => a + b, 0)
+  public static function sum(...values:Array<int>):int => values.reduce((a, b) => a + b, 0)
 }
 ```
 
@@ -210,10 +210,10 @@ Hi Ann. Hi Bob!
 ```
 
 - Parameters and the return type are written after `:`. A method that returns nothing has the
-  return type `Void`.
+  return type `void`.
 - Defaults can be any expression and are evaluated at each call. Parameters with defaults come
   after those without (X0210); a rest parameter comes last.
-- Calls are checked: the number of arguments, each argument's type, and that a non-`Void` result is
+- Calls are checked: the number of arguments, each argument's type, and that a non-`void` result is
   returned on every path (X0314).
 - Overloads (several signatures for one name) exist only for native declarations of JavaScript APIs
   (see [chapter 9](09-packages-and-javascript.md#native-declarations)). In XenonScript code, use
@@ -228,7 +228,7 @@ generic:
 ```actionscript check
 trace(square(4), first(['x', 'y']))
 
-function square(n:Int):Int {
+function square(n:int):int {
   return n * n
 }
 
@@ -249,7 +249,7 @@ Functions are values. An *arrow* creates one inline; its parameter types can be 
 context says them:
 
 ```actionscript check
-var double:(Int) -> Int = (n) => n * 2
+var double:(int) -> int = (n) => n * 2
 var shout = (s:String):String => s.toUpperCase() + '!'
 var log = () => {
   trace('several')
@@ -268,7 +268,7 @@ statements
 [ 1, 3 ]
 ```
 
-Arrows keep the `this` of the code around them. A `function` expression (`function(x:Int):Int
+Arrows keep the `this` of the code around them. A `function` expression (`function(x:int):int
 { … }`) has a dynamic `this`, decided by how it's called, as in JavaScript; it is mainly useful for
 JavaScript APIs that pass `this` to their callbacks. Inside one, members of the enclosing class are
 still reachable by their plain names.
@@ -284,13 +284,13 @@ Two independent words protect a parameter:
   still be reassigned.
 
 ```actionscript check
-class Cart { public var total:Int = 0 }
+class Cart { public var total:int = 0 }
 class Rule {}
 
 public class Main {
   public function Main() {}
 
-  public static function apply(final cart:Cart, rules:const Array<Rule>):Void {
+  public static function apply(final cart:Cart, rules:const Array<Rule>):void {
     cart = new Cart()       // error X0501: `cart` is final
     cart.total = 0          // ok: the Cart itself may change
     rules.push(new Rule())  // error X0905: `rules` is a read-only view
@@ -299,7 +299,7 @@ public class Main {
 ```
 
 Both together (`final cart:const Cart`) make the parameter fully read-only. Callers are not
-affected: a plain `Cart` can be passed to a `const Cart` parameter. On `Int`, `String` and other
+affected: a plain `Cart` can be passed to a `const Cart` parameter. On `int`, `String` and other
 values that can't change, only `final` has an effect.
 
 ## Closures and method values
@@ -326,8 +326,8 @@ JavaScript, where `obj.method` loses `this`:
 
 ```actionscript check
 class Counter {
-  public var count:Int = 0
-  public function bump():Void { count++ }
+  public var count:int = 0
+  public function bump():void { count++ }
 }
 
 public class Main {
@@ -357,7 +357,7 @@ same object is always the same function, as the last line shows. That makes
 class User {
   public var name:String
   public function User(name:String) { this.name = name }
-  public function rename(to:String):Bool {
+  public function rename(to:String):bool {
     name = to
     return true
   }
@@ -367,7 +367,7 @@ public class Main {
   public function Main() {
     var users = [new User('Bob'), new User('Ann')]
     var readName:PropertyReference<User, String> = User::name
-    var rename:(User, String) -> Bool = User::rename
+    var rename:(User, String) -> bool = User::rename
 
     trace(users.map(User::name))
     rename(users[0], 'Rob')
@@ -390,7 +390,7 @@ A reference carries its owner type, which an arrow's untyped parameter doesn't. 
 generic functions whose type parameters only a callback's parameter could decide:
 
 ```actionscript
-public static function by<T, K>(key:PropertyReference<T, K>):(a:T, b:T) -> Int { … }
+public static function by<T, K>(key:PropertyReference<T, K>):(a:T, b:T) -> int { … }
 
 dogs.sort(by(Dog::name))        // T = Dog, K = String
 dogs.sort(by(Animal::name))     // also fine: `PropertyReference<in Owner, out Value>`
@@ -415,7 +415,7 @@ public class Main {
     Main.process(false)
   }
 
-  public static function process(ready:Bool):Void {
+  public static function process(ready:bool):void {
     defer trace('finished')
     defer trace('released')
     if (!ready) {
@@ -450,7 +450,7 @@ destructors and `using` in [chapter 7](07-async-errors-and-resources.md).
 ## Exercises
 
 1. Print the first 10 square numbers with a range, then only the odd ones with `continue`.
-2. Write `function clamp(n:Float, low:Float = 0, high:Float = 1):Float` and call it with one, two
+2. Write `function clamp(n:float, low:float = 0, high:float = 1):float` and call it with one, two
    and three arguments.
 3. Read lines from an array with `while (var line = lines.shift())` and stop at an empty line.
 4. Collect `[for (u of users) u.name]` and `users.map(User::name)`; check that both are

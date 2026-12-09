@@ -32,44 +32,44 @@ public class Main {
   public static function extract<T, K>(item:T, key:(x:T) -> K):K => key(item)
 
   public static function run():String {
-    var n = id<Int>(42);
+    var n = id<int>(42);
     var s = id<String>('hi');
     var list = empty<String>();
     list.push(s);
-    var p = pair<String, Int>('age', n);
+    var p = pair<String, int>('age', n);
 
     // Nested generics (>> and >>>), nullable, union, shape, function type, const, wildcard.
-    var nested = id<Array<Array<Int>>>([[1, 2]]);
-    var deep = id<Map<String, Array<Int>>>(new Map([['a', [3]]]));
-    var maybe = id<Int?>(null);
-    var either = id<Int | String>('ok');
-    var shape = id<{ x:Int }>({ x: 7 });
-    var fn = id<(Int) -> String>((k) => $'v={k}');
-    var ro = id<const Array<Int>>([9]);
+    var nested = id<Array<Array<int>>>([[1, 2]]);
+    var deep = id<Map<String, Array<int>>>(new Map([['a', [3]]]));
+    var maybe = id<int?>(null);
+    var either = id<int | String>('ok');
+    var shape = id<{ x:int }>({ x: 7 });
+    var fn = id<(int) -> String>((k) => $'v={k}');
+    var ro = id<const Array<int>>([9]);
     var anyVal = id<*>(123);
 
     // Contextual typing of arrows & literals from explicit type arguments.
     var dog = new Dog('Rex');
     var dogName = extract<Dog, String>(dog, d => d.name);
-    var boxed = new Box<Int>(5).map<String>(x => $'#{x}');
-    var optBox:Box<Int>? = new Box<Int>(8);
+    var boxed = new Box<int>(5).map<String>(x => $'#{x}');
+    var optBox:Box<int>? = new Box<int>(8);
     var optMapped = optBox?.map<String>(x => $'!{x}');
 
     // Local generic function.
     function wrap<T>(v:T):Array<T> { return [v] }
-    var wrapped = wrap<Int>(n);
+    var wrapped = wrap<int>(n);
 
     // Standard library: calls that couldn't be inferred without a target type.
-    var rejected = Promise.reject<Int>('boom');
+    var rejected = Promise.reject<int>('boom');
     void rejected.catch(_ => 0);
-    var resolved = Promise.resolve<Int>(10);
+    var resolved = Promise.resolve<int>(10);
     var chained = resolved.then<String>(v => $'{v}');
     var flattened = resolved.then<String>(v => Promise.resolve($'{v}'));
-    var tried = Promise.try<Int>(() => 99);
+    var tried = Promise.try<int>(() => 99);
     void chained; void flattened; void tried;
-    var r = Promise.withResolvers<Int>();
+    var r = Promise.withResolvers<int>();
     r.resolve(1);
-    var rv = Promise.withResolvers<Void>();
+    var rv = Promise.withResolvers<void>();
     rv.resolve();
 
     return $'{n},{p[0]}={p[1]},{nested[0][1]},{deep.get('a')?.[0]},{maybe ?? 0},{either},{shape.x},{fn(4)},{ro[0]},{anyVal},{nameOf<Dog>(dog)},{dogName},{boxed.value},{optMapped?.value},{wrapped[0]}'
@@ -83,7 +83,7 @@ test("explicit type arguments compile, erase from JS, and run", () => {
   expect(warnings(result)).toEqual([]);
 
   const js = result.outputs.find((o) => o.path === "Main.js")!.text;
-  expect(js).not.toContain("<Int>");
+  expect(js).not.toContain("<int>");
   expect(js).not.toContain("<String>");
   expect(js).toContain("Main.id(42)");
   expect(js).toContain("Promise.reject('boom')");
@@ -93,8 +93,8 @@ test("explicit type arguments compile, erase from JS, and run", () => {
 test("comparisons with `<`, `>`, `>>`, `>=` are never misparsed as call type arguments", () => {
   const code = `public class Main {
   public function Main() {}
-  public static function f(a:Bool, b:Bool):Bool => a && b
-  public static function test(a:Int, b:Int, c:Int, d:Int):Bool {
+  public static function f(a:bool, b:bool):bool => a && b
+  public static function test(a:int, b:int, c:int, d:int):bool {
     var r1 = a < b;
     var r2 = a < b && c > d;
     var r3 = a < (b);
@@ -121,17 +121,17 @@ public class Main {
   public static function id<T>(x:T):T => x
   public static function pair<A, B>(a:A, b:B):Tuple<A, B> => [a, b]
   public static function keep<T extends Animal>(x:T):T => x
-  public static function plain(x:Int):Int => x
+  public static function plain(x:int):int => x
 
-  public static function checks():Void {
-    var a = pair<Int>(1, 2);              // X0422: too few
-    var b = id<Int, String>(1);           // X0422: too many
-    var c = plain<Int>(1);                // X0423: not generic
+  public static function checks():void {
+    var a = pair<int>(1, 2);              // X0422: too few
+    var b = id<int, String>(1);           // X0422: too many
+    var c = plain<int>(1);                // X0423: not generic
     var d = keep<String>('x');            // X0880: misses bound
-    var e = id<Int>('wrong');             // X0308: arg doesn't match explicit T
-    var f = id<Void>(1);                  // X0421: Void not allowed
-    var g = Promise.resolve<Int, String>(1); // X0422: overloaded generic wrong count
-    trace<Int>(a, b, c, d, e, f, g);      // X0423: builtin
+    var e = id<int>('wrong');             // X0308: arg doesn't match explicit T
+    var f = id<void>(1);                  // X0421: void not allowed
+    var g = Promise.resolve<int, String>(1); // X0422: overloaded generic wrong count
+    trace<int>(a, b, c, d, e, f, g);      // X0423: builtin
   }
 }
 `;
@@ -162,13 +162,13 @@ test("TypeScript output preserves explicit type arguments and type-checks", () =
 });
 
 test("LSP hover, definition and signature help work with explicit call type arguments", () => {
-  const src = `class Item { public final id:Int = 1 }
+  const src = `class Item { public final id:int = 1 }
 public class Main {
   public function Main() {}
   public static function id<T>(x:T):T => x
-  public static function run():Void {
+  public static function run():void {
     var a = id<Item>(new Item());
-    var b = id<(Int) -> String>((n) => $'{n}');
+    var b = id<(int) -> String>((n) => $'{n}');
     trace(a, b);
   }
 }

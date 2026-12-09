@@ -1,16 +1,16 @@
-error[X0415]: `Bool` can't be instantiated with `new`
+error[X0415]: `bool` can't be instantiated with `new`
  --> std-boolean.xn:5:27
   |
-5 |       var wrapped:* = new Boolean(ready)
-  |                           ^^^^^^^
+5 |       var wrapped:* = new bool(ready)
+  |                           ^^^^
   |
   = note: in JavaScript this creates a wrapper object, which is always truthy and never `==` a primitive value
-help: to convert a value, call `Bool(x)` without `new`
+help: to convert a value, call `bool(x)` without `new`
   |
-5 -       var wrapped:* = new Boolean(ready)
-5 +       var wrapped:* = Boolean(ready)
+5 -       var wrapped:* = new bool(ready)
+5 +       var wrapped:* = bool(ready)
 
-error[X0426]: no member `toStrng` on `Bool`
+error[X0426]: no member `toStrng` on `bool`
  --> std-boolean.xn:6:28
   |
 6 |       trace(wrapped, ready.toStrng(), ready.length, (ready as *).length)
@@ -21,7 +21,7 @@ help: a member with a similar name exists: `toString`
 6 |       trace(wrapped, ready.toString(), ready.length, (ready as *).length)
   |                            ~~~~~~~~
 
-error[X0426]: no member `length` on `Bool`
+error[X0426]: no member `length` on `bool`
  --> std-boolean.xn:6:45
   |
 6 |       trace(wrapped, ready.toStrng(), ready.length, (ready as *).length)
@@ -29,19 +29,19 @@ error[X0426]: no member `length` on `Bool`
   |
 help: if this JavaScript API exists, use it dynamically: `(ready as *).length`
 
-error[X0426]: no static member `parse` on `Bool`
- --> std-boolean.xn:7:21
+error[X0426]: no static member `parse` on `bool`
+ --> std-boolean.xn:7:18
   |
-7 |       trace(Boolean.parse('true'))
-  |                     ^^^^^ unknown member
+7 |       trace(bool.parse('true'))
+  |                  ^^^^^ unknown member
   |
-help: if this JavaScript API exists, use it dynamically: `(Boolean as *).parse`
+help: if this JavaScript API exists, use it dynamically: `(bool as *).parse`
 
 error[X0308]: mismatched types
  --> std-boolean.xn:8:22
   |
 8 |       var s:String = ready.valueOf()
-  |             ------   ^^^^^^^^^^^^^^^ expected `String`, found `Bool`
+  |             ------   ^^^^^^^^^^^^^^^ expected `String`, found `bool`
   |             |
   |             expected because of this type
   |
@@ -50,10 +50,10 @@ help: convert the value with `String()`
 8 |       var s:String = String(ready.valueOf())
   |                      +++++++               +
 
-error[X0028]: `Boolean` is the name of a built-in type
+error[X0028]: `bool` is the name of a built-in class
   --> std-boolean.xn:14:14
    |
-14 | native class Boolean {
-   |              ^^^^^^^
+14 | native class bool {
+   |              ^^^^
    |
-   = note: the prelude declares `Boolean` for every file; pick another name
+   = note: the standard library declares `bool` for every file; pick another name

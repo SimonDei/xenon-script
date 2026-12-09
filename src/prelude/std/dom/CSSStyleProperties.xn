@@ -228,7 +228,7 @@ package xenon {
     var justifyItems:String
     var justifySelf:String
     var left:String
-    final length:Int
+    final length:int
     var letterSpacing:String
     var lightingColor:String
     var lineBreak:String
@@ -517,8 +517,8 @@ package xenon {
 
     function getPropertyPriority(property:String):String
     function getPropertyValue(property:String):String
-    function item(index:Int):String
+    function item(index:int):String
     function removeProperty(property:String):String
-    function setProperty(property:String, value:String?, priority:String = ''):Void
+    function setProperty(property:String, value:String?, priority:String = ''):void
   }
 }

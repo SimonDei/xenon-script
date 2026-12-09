@@ -1,0 +1,19 @@
+// Standard library: `byte`, 8-bit signed two's complement integers (-128 to 127), as Java's `byte`
+// and C#'s `sbyte`. At runtime they're JavaScript numbers, so the members are `float`'s. See also `short.xn`.
+//
+// Arithmetic on `byte`s computes as `int` (`b + 1` is an `int`, as in Java and C#); `byte(x)` wraps
+// any number into the range (`byte(200)` is -56). Compound assignment and `++`/`--` keep the type,
+// wrapping: a `byte` holding 127 is -128 after `b++`. A `byte` widens to `short`, `int` and `float`.
+package xenon {
+  public native('Number') class byte extends float {
+    private function byte()
+
+    /** The value itself, still a `byte`. */
+    override function valueOf():byte
+
+    /** 127 (2^7 − 1), the largest `byte`. */
+    public static constexpr final MAX_VALUE:byte = 127
+    /** -128 (−2^7), the smallest `byte`. */
+    public static constexpr final MIN_VALUE:byte = -128
+  }
+}

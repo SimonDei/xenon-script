@@ -14,7 +14,7 @@ package {
 
     public get mixed():int { return _v }
     private set mixed(v:int):void { _v = v }
-    public set aliased(v:int):Void { _v = v }        // fine: `Void` is `void`
+    public set aliased(v:int):void { _v = v }        // fine: `void` is `void`
 
     public function helper():void {}
   }

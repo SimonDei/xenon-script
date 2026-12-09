@@ -1,10 +1,10 @@
 // An explicitly observed value. Changes are batched until the next microtask.
 package xenon {
   public final class Signal<T> {
-    private static var observer:((signal:Signal<*>) -> Void)? = null
+    private static var observer:((signal:Signal<*>) -> void)? = null
     private var current:T
-    private final listeners:Array<(value:T) -> Void> = []
-    private var pending:Bool = false
+    private final listeners:Array<(value:T) -> void> = []
+    private var pending:bool = false
 
     public function Signal(value:T) {
       current = value
@@ -16,7 +16,7 @@ package xenon {
     }
 
     /** Evaluates `read`, reporting signals read during that evaluation. */
-    public static function track<U>(read:() -> U, observe:(signal:Signal<*>) -> Void):U {
+    public static function track<U>(read:() -> U, observe:(signal:Signal<*>) -> void):U {
       var previous = Signal.observer
       Signal.observer = observe
       try {
@@ -27,28 +27,28 @@ package xenon {
     }
 
     /** Tracks a computation and manages its subscriptions. Call `start` to receive changes. */
-    public static function observe<U>(read:() -> U, changed:() -> Void):{
-      value:U, hasSignals:Bool, refresh:() -> U, start:() -> Void, stop:() -> Void
+    public static function observe<U>(read:() -> U, changed:() -> void):{
+      value:U, hasSignals:bool, refresh:() -> U, start:() -> void, stop:() -> void
     } {
       var dependencies:Array<Signal<*>> = []
-      var stops:Array<() -> Void> = []
-      var active:Bool = false
-      var stop = ():Void => {
+      var stops:Array<() -> void> = []
+      var active:bool = false
+      var stop = ():void => {
         active = false
         for (var cancel of stops) cancel()
         stops = []
       }
-      var start = ():Void => {
+      var start = ():void => {
         if (active) return
         active = true
         for (var signal of dependencies) stops.push(signal.subscribe((value:*) => changed()))
       }
       var refresh = ():U => {
         var next:Array<Signal<*>> = []
-        var value:U = Signal.track(read, (signal:Signal<*>):Void => {
+        var value:U = Signal.track(read, (signal:Signal<*>):void => {
           if (next.indexOf(signal) < 0) next.push(signal)
         })
-        var wasActive:Bool = active
+        var wasActive:bool = active
         stop()
         dependencies = next
         if (wasActive) start()
@@ -58,7 +58,7 @@ package xenon {
       return { value: value, hasSignals: dependencies.length > 0, refresh: refresh, start: start, stop: stop }
     }
 
-    public set value(value:T):Void {
+    public set value(value:T):void {
       if (Object.is(current, value)) return
       current = value
       if (!pending) {
@@ -68,13 +68,13 @@ package xenon {
     }
 
     /** Subscribes to notifications; the returned function removes this subscription. */
-    public function subscribe(listener:(value:T) -> Void):() -> Void {
+    public function subscribe(listener:(value:T) -> void):() -> void {
       var active = true
-      var wrapped = (value:T):Void => {
+      var wrapped = (value:T):void => {
         if (active) listener(value)
       }
       listeners.push(wrapped)
-      return ():Void => {
+      return ():void => {
         if (active) {
           active = false
           var index = listeners.indexOf(wrapped)
@@ -83,7 +83,7 @@ package xenon {
       }
     }
 
-    private function flush():Void {
+    private function flush():void {
       pending = false
       var value = current
       for (var listener of listeners.slice()) listener(value)

@@ -11,21 +11,21 @@ member with a fitting signature:
 
 ```actionscript check
 interface Shape {
-  function area():Float
+  function area():float
   get name():String
 }
 
 class Circle implements Shape {
-  private final r:Float
-  public function Circle(r:Float) { this.r = r }
-  public function area():Float => Math.PI * r * r
+  private final r:float
+  public function Circle(r:float) { this.r = r }
+  public function area():float => Math.PI * r * r
   public get name():String => 'circle'
 }
 
 class Square implements Shape {
-  private final side:Float
-  public function Square(side:Float) { this.side = side }
-  public function area():Float => side * side
+  private final side:float
+  public function Square(side:float) { this.side = side }
+  public function area():float => side * side
   public get name():String => 'square'
 }
 
@@ -64,12 +64,12 @@ true true
 
   ```actionscript
   public interface Collection<T> extends Iterable<T> {
-    get length():Int
-    function isEmpty():Bool
-    function contains(value:T):Bool
-    function add(value:T):Bool
-    function remove(value:T):Bool
-    function clear():Void
+    get length():int
+    function isEmpty():bool
+    function contains(value:T):bool
+    function add(value:T):bool
+    function remove(value:T):bool
+    function clear():void
   }
   ```
 
@@ -84,10 +84,10 @@ comparison that generic code can rely on:
 
 ```actionscript check
 class Money implements Equatable<Money> {
-  public final cents:Int
+  public final cents:int
   public final currency:String
-  public function Money(cents:Int, currency:String) { this.cents = cents; this.currency = currency }
-  public function equals(other:Money):Bool => cents == other.cents && currency == other.currency
+  public function Money(cents:int, currency:String) { this.cents = cents; this.currency = currency }
+  public function equals(other:Money):bool => cents == other.cents && currency == other.currency
 }
 
 public class Main {
@@ -97,7 +97,7 @@ public class Main {
     trace(a == b, a.equals(b), Main.indexOf([new Money(5, 'EUR'), b], a))
   }
 
-  public static function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):Int {
+  public static function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):int {
     for (var i of 0..items.length) if (items[i].equals(x)) return i
     return -1
   }
@@ -119,10 +119,10 @@ value comes first, `0` when the two are equal in the order, and a positive numbe
 
 ```actionscript check
 class Version implements Comparable<Version> {
-  public final major:Int
-  public final minor:Int
-  public function Version(major:Int, minor:Int) { this.major = major; this.minor = minor }
-  public function compareTo(other:Version):Int => major != other.major ? major - other.major : minor - other.minor
+  public final major:int
+  public final minor:int
+  public function Version(major:int, minor:int) { this.major = major; this.minor = minor }
+  public function compareTo(other:Version):int => major != other.major ? major - other.major : minor - other.minor
   override public function toString():String => $'{major}.{minor}'
 }
 
@@ -154,9 +154,9 @@ whether that copy is shallow or deep; the implementing class defines that behavi
 
 ```actionscript check
 class Point implements Clonable<Point> {
-  public final x:Float
-  public final y:Float
-  public function Point(x:Float, y:Float) { this.x = x; this.y = y }
+  public final x:float
+  public final y:float
+  public function Point(x:float, y:float) { this.x = x; this.y = y }
   public function clone():Point => new Point(x, y)
 }
 
@@ -212,24 +212,24 @@ class Box<T> {
 public class Main {
   public function Main() {
     var text = new Box('hello')                 // Box<String>: T inferred from the argument
-    var length = text.map((s) => s.length)      // Box<Int>: U inferred from the callback's result
-    var explicit = new Box<Float>(1)            // T written out: 1 is used as a Float
+    var length = text.map((s) => s.length)      // Box<int>: U inferred from the callback's result
+    var explicit = new Box<float>(1)            // T written out: 1 is used as a float
     trace(length.value, explicit.value)
-    var wrong:Box<Int> = text                   // error X0308: a Box<String> isn't a Box<Int>
+    var wrong:Box<int> = text                   // error X0308: a Box<String> isn't a Box<int>
   }
 }
 ```
 
 - **Inference and explicit arguments**: a generic method's or constructor's type arguments are
   inferred from the arguments, from callbacks' results, and from the expected type
-  (`var b:Box<Float> = new Box(1)`). You can also write them explicitly on a call when nothing
-  determines them or to guide inference (`Promise.reject<Int>('boom')`,
-  `Promise.withResolvers<Int>()`, `text.map<Int>((s) => s.length)`).
+  (`var b:Box<float> = new Box(1)`). You can also write them explicitly on a call when nothing
+  determines them or to guide inference (`Promise.reject<int>('boom')`,
+  `Promise.withResolvers<int>()`, `text.map<int>((s) => s.length)`).
 - **Invariance**: a `Box<Dog>` is not a `Box<Animal>`, even though a `Dog` is an `Animal`.
   Otherwise code holding the `Box<Animal>` could store a `Cat` in it. Variance annotations relax
   this where it is safe (see [generic variance](#generic-variance)).
 - **Wildcard**: `Box<*>` accepts a box of anything; what you read from it is `*`.
-- **Erasure**: type arguments don't exist at runtime. `x is Box` tests the class; `x is Box<Int>`
+- **Erasure**: type arguments don't exist at runtime. `x is Box` tests the class; `x is Box<int>`
   can't be tested.
 
 ## Generic constraints
@@ -271,11 +271,11 @@ every one of them, and inside the declaration `T` has the members of all of them
 
 ```actionscript check
 interface INamed { get name():String }
-interface ISized { get size():Int }
+interface ISized { get size():int }
 
 class Doc implements INamed, ISized {
   public get name():String => 'notes'
-  public get size():Int => 3
+  public get size():int => 3
 }
 
 public class Main {
@@ -338,11 +338,11 @@ class Reader<out T> {
 }
 
 interface Sink<in T> {
-  function accept(value:T):Void
+  function accept(value:T):void
 }
 
 class Logger implements Sink<Animal> {
-  public function accept(value:Animal):Void {}
+  public function accept(value:Animal):void {}
 }
 
 public class Main {
@@ -381,8 +381,8 @@ typedef Result<T> = {
 
 public class Main {
   public function Main() {
-    var ok:Result<Int> = { value: 42, error: null }
-    var failed:Result<Int> = { value: null, error: 'timeout' }
+    var ok:Result<int> = { value: 42, error: null }
+    var failed:Result<int> = { value: null, error: 'timeout' }
     trace(ok.value ?? 0, failed.error ?? '')
   }
 }
@@ -457,7 +457,7 @@ public class Main {
     trace(Main.count(list), Main.count('abc'), Main.count(new Set([1, 2])))
   }
 
-  public static function count<T>(items:Iterable<T>):Int {
+  public static function count<T>(items:Iterable<T>):int {
     var n = 0
     for (var item of items) n++
     return n
@@ -497,7 +497,7 @@ public class Main {
     var make = new kind()                        // error X0831: `new` isn't available
   }
 
-  public static function count(list:Array<Animal>, kind:Class<Animal>):Int {
+  public static function count(list:Array<Animal>, kind:Class<Animal>):int {
     var n = 0
     for (var a of list) if (a is kind) n++
     return n
@@ -578,7 +578,7 @@ Implement `ClassAttribute<T>` to run code when a class is loaded:
 public class Main {}
 
 class Register implements ClassAttribute<*> {
-  public function applyToClass(type:Class<*>):Void {
+  public function applyToClass(type:Class<*>):void {
     trace('registered', type)
   }
 }
@@ -623,7 +623,7 @@ when a call's result is ignored. Both are compile time only.
 1. Write an interface `Storage` with `get(key:String):String?` and `set(key:String, value:String)`,
    and two implementations (an in-memory `Map`, and one that logs).
 2. Write `class Stack<T>` with `push`, `pop():T?` and a `const` getter `size`. Make it `Iterable<T>`.
-3. Write `function maxBy<T>(items:Array<T>, key:(T) -> Float):T?` and call it without writing any
+3. Write `function maxBy<T>(items:Array<T>, key:(T) -> float):T?` and call it without writing any
    type argument.
 4. Make a `Reader<out T>` and check that a `Reader<Dog>` can be used as a `Reader<Animal>`; then add a
    `set(value:T)` method and read the error.

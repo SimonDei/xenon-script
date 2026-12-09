@@ -15,8 +15,8 @@ package xenon {
     // ---- declarative shadow root ----
     /** `'open'` or `'closed'` attaches the template as a shadow root of its parent; `''` (the default) doesn't. */
     var shadowRootMode:String
-    var shadowRootClonable:Bool
-    var shadowRootDelegatesFocus:Bool
-    var shadowRootSerializable:Bool
+    var shadowRootClonable:bool
+    var shadowRootDelegatesFocus:bool
+    var shadowRootSerializable:bool
   }
 }

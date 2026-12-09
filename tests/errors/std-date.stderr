@@ -1,28 +1,28 @@
-error[X0604]: no overload of `new Date` accepts (Bool)
+error[X0604]: no overload of `new Date` accepts (bool)
  --> std-date.xn:4:22
   |
 4 |     var a:Date = new Date(true)
   |                      ^^^^ no matching overload
   |
   = note: `new Date()`
-  = note: `new Date(time:Float)`
+  = note: `new Date(time:float)`
   = note: `new Date(text:String)`
   = note: `new Date(date:Date)`
-  = note: `new Date(year:Int, month:Int, day:Int = 1, hours:Int = 0, minutes:Int = 0, seconds:Int = 0, milliseconds:Int = 0)`
+  = note: `new Date(year:int, month:int, day:int = 1, hours:int = 0, minutes:int = 0, seconds:int = 0, milliseconds:int = 0)`
 
 error[X0315]: cannot apply `>` to `Date` and `Date`
- --> std-date.xn:6:36
+ --> std-date.xn:6:33
   |
-6 |     var later:Boolean = new Date() > d        // dates don't convert to numbers implicitly
-  |                         ---------- ^ - `Date`
-  |                         |
-  |                         `Date`
+6 |     var later:bool = new Date() > d        // dates don't convert to numbers implicitly
+  |                      ---------- ^ - `Date`
+  |                      |
+  |                      `Date`
 
 error[X0308]: mismatched types
  --> std-date.xn:7:23
   |
 7 |     var year:String = d.getFullYear()
-  |              ------   ^^^^^^^^^^^^^^^ expected `String`, found `Int`
+  |              ------   ^^^^^^^^^^^^^^^ expected `String`, found `int`
   |              |
   |              expected because of this type
   |
@@ -34,7 +34,7 @@ help: convert the value with `String()`
 error[X0426]: no member `getYear` on `Date`
  --> std-date.xn:8:24
   |
-8 |     var when:Float = d.getYear()              // deprecated, not declared
+8 |     var when:float = d.getYear()              // deprecated, not declared
   |                        ^^^^^^^ unknown member
   |
 help: if this JavaScript API exists, use it dynamically: `(d as *).getYear`
@@ -45,10 +45,10 @@ error[X0604]: no overload of `setHours` accepts (String)
 9 |     d.setHours('5')
   |     ^^^^^^^^^^ no matching overload
   |
-  = note: `setHours(hours:Int):Float`
-  = note: `setHours(hours:Int, minutes:Int):Float`
-  = note: `setHours(hours:Int, minutes:Int, seconds:Int):Float`
-  = note: `setHours(hours:Int, minutes:Int, seconds:Int, milliseconds:Int):Float`
+  = note: `setHours(hours:int):float`
+  = note: `setHours(hours:int, minutes:int):float`
+  = note: `setHours(hours:int, minutes:int, seconds:int):float`
+  = note: `setHours(hours:int, minutes:int, seconds:int, milliseconds:int):float`
 
 error[X0604]: no overload of `setMinutes` accepts ()
   --> std-date.xn:10:5
@@ -56,19 +56,19 @@ error[X0604]: no overload of `setMinutes` accepts ()
 10 |     d.setMinutes()
    |     ^^^^^^^^^^^^ no matching overload
    |
-   = note: `setMinutes(minutes:Int):Float`
-   = note: `setMinutes(minutes:Int, seconds:Int):Float`
-   = note: `setMinutes(minutes:Int, seconds:Int, milliseconds:Int):Float`
+   = note: `setMinutes(minutes:int):float`
+   = note: `setMinutes(minutes:int, seconds:int):float`
+   = note: `setMinutes(minutes:int, seconds:int, milliseconds:int):float`
 
 error[X0308]: mismatched types
   --> std-date.xn:11:47
    |
 11 |     trace(a, b, later, year, when, Date.parse(0), d.toISOStrng(), Date.now = 1)
-   |                                               ^ expected `String`, found `Int`
+   |                                               ^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/Date.xn:25:32
    |
-25 |     static function parse(text:String):Float
+25 |     static function parse(text:String):float
    |                                ------ parameter declared here
    |
 help: convert the value with `String()`
@@ -97,9 +97,9 @@ error[X0308]: mismatched types
   --> std-date.xn:11:78
    |
 11 |     trace(a, b, later, year, when, Date.parse(0), d.toISOStrng(), Date.now = 1)
-   |                                                                              ^ expected `() -> Float`, found `Int`
+   |                                                                              ^ expected `() -> float`, found `int`
    |
   ::: <xenon prelude>/xenon/Date.xn:23:27
    |
-23 |     static function now():Float
-   |                           ----- `now` declared as `() -> Float` here
+23 |     static function now():float
+   |                           ----- `now` declared as `() -> float` here

@@ -2,60 +2,60 @@ error[X0308]: mismatched types
  --> type-mismatch.xn:6:13
   |
 3 |     private var age:int = 0
-  |                     --- `age` declared as `Int` here
+  |                     --- `age` declared as `int` here
 ...
 6 |       age = 'three'
-  |             ^^^^^^^ expected `Int`, found `String`
+  |             ^^^^^^^ expected `int`, found `String`
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-6 |       age = Int('three')
+6 |       age = int('three')
   |             ++++       +
 
 error[X0308]: mismatched types
  --> type-mismatch.xn:7:22
   |
 7 |       var half:int = age / 2
-  |                ---   ^^^^^^^ expected `Int`, found `Float`
+  |                ---   ^^^^^^^ expected `int`, found `float`
   |                |
   |                expected because of this type
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-7 |       var half:int = Int(age / 2)
+7 |       var half:int = int(age / 2)
   |                      ++++       +
 
 error[X0308]: mismatched types
  --> type-mismatch.xn:9:23
   |
 9 |       var count:int = ratio
-  |                 ---   ^^^^^ expected `Int`, found `Float`
+  |                 ---   ^^^^^ expected `int`, found `float`
   |                 |
   |                 expected because of this type
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-9 |       var count:int = Int(ratio)
+9 |       var count:int = int(ratio)
   |                       ++++     +
 
 error[X0308]: mismatched types
   --> type-mismatch.xn:11:22
    |
 11 |       var neg:uint = -1
-   |               ----   ^^ expected `UInt`, found `Int`
+   |               ----   ^^ expected `uint`, found `int`
    |               |
    |               expected because of this type
    |
-help: convert the value with `UInt()`
+help: convert the value with `uint()`
    |
-11 |       var neg:uint = UInt(-1)
+11 |       var neg:uint = uint(-1)
    |                      +++++  +
 
 error[X0308]: mismatched types
   --> type-mismatch.xn:12:25
    |
 12 |       var name:String = 42
-   |                ------   ^^ expected `String`, found `Int`
+   |                ------   ^^ expected `String`, found `int`
    |                |
    |                expected because of this type
    |
@@ -65,11 +65,11 @@ help: convert the value with `String()`
    |                         +++++++  +
 
 error[X0308]: mismatched types
-  --> type-mismatch.xn:13:26
+  --> type-mismatch.xn:13:23
    |
-13 |       var flag:Boolean = null
-   |                -------   ^^^^ expected `Bool`, found `null`
+13 |       var flag:bool = null
+   |                ----   ^^^^ expected `bool`, found `null`
    |                |
    |                expected because of this type
    |
-   = note: `Bool` can never be null; `Bool?` can
+   = note: `bool` can never be null; `bool?` can

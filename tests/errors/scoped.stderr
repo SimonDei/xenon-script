@@ -245,12 +245,12 @@ error[X0787]: `Escape` doesn't implement `dispose`
    |
   ::: <xenon prelude>/xenon/Prelude.xn:19:14
    |
-19 |     function dispose():Void
+19 |     function dispose():void
    |              ------- required by `Disposable`
    |
 help: add the missing members (the stubs throw `NotImplementedException`)
    |
- + |   public function dispose():Void { throw new NotImplementedException() }
+ + |   public function dispose():void { throw new NotImplementedException() }
 69 | }
 
 error[X0828]: `Escape` can't implement `Disposable`: its parent `Res` is scoped

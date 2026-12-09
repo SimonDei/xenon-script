@@ -9,19 +9,19 @@ const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.fil
 const warnings = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "warning").map((d) => d.code);
 
 const cart = `public class Cart {
-  private final items:Array<Float> = [1.5, 2.5]
+  private final items:Array<float> = [1.5, 2.5]
   private var _owner:String = 'ada'
 
   public get total() => items.reduce((sum, i) => sum + i, 0.0)
   public get label() => $'{count} items: {total}'
   public get count() => items.length
-  public get first():Float? => items.at(0)
+  public get first():float? => items.at(0)
   public static get none() => new Cart().count == 0
 
   public get owner() => _owner
   public set owner(name:String) { _owner = name.trim() }
 
-  public function function_get():Int => 1
+  public function function_get():int => 1
 }
 `;
 const main = `public class Main {
@@ -35,8 +35,8 @@ const main = `public class Main {
       get title():String => 'rows',
       set title(v:String) {},
     }
-    var n:Int = c.count + o.size
-    var t:Float = c.total
+    var n:int = c.count + o.size
+    var t:float = c.total
     return [c.label, n, t, c.owner, Cart.none, c.first, o.title]
   }
 }
@@ -58,8 +58,8 @@ test("an inferred type is checked like a declared one", () => {
   public get size() => { n: 1 }.n
   public function Main() {
     var s:String = total
-    var i:Int = size
-    var b:Bool = { get flag() => 'no' }.flag
+    var i:int = size
+    var b:bool = { get flag() => 'no' }.flag
   }
 }
 `;
@@ -87,21 +87,21 @@ test("an inferred getter of another class, declared further down, is known by it
   const b = "public class B {\n  public static final items:Array<String> = ['x']\n}\n";
   const use = "public class Main {\n  public function Main() {\n    var s:String = A.size\n  }\n}\n";
   const result = compileProject([{ path: "Main.xn", text: use }, { path: "A.xn", text: a }, { path: "B.xn", text: b }], { main: "Main" });
-  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.labels.find((l) => l.primary)?.message)).toEqual(["expected `String`, found `Int`"]);
+  expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.labels.find((l) => l.primary)?.message)).toEqual(["expected `String`, found `int`"]);
 });
 
 test("`get function` in an object literal is reported with a fix", () => {
-  const text = "public class Main {\n  public function Main() {\n    trace({ get function n():Int => 1 })\n  }\n}\n";
+  const text = "public class Main {\n  public function Main() {\n    trace({ get function n():int => 1 })\n  }\n}\n";
   expect(errors(compileProject([{ path: "Main.xn", text }], { main: "Main" }))).toEqual(["X0100 `get` and `function` together"]);
 });
 
 test("old `function get` and `function set` syntax is rejected with a fix, while methods named `get`/`set` still work", () => {
   for (const [source, expected] of [
-    [`public class Main { public function get x():Int => 1 }`, "X0100 `get` accessors don't use `function`"],
-    [`public class Main { public function set x(v:Int):Void {} }`, "X0100 `set` accessors don't use `function`"],
-    [`interface I { function get x():Int } public class Main {}`, "X0100 `get` accessors don't use `function`"],
-    [`public class Main { public function Main() { trace({ function get x():Int => 1 }) } }`, "X0100 `get` accessors don't use `function`"],
-    [`public class Main { public function Main() { trace({ function set x(v:Int):Void {} }) } }`, "X0100 `set` accessors don't use `function`"],
+    [`public class Main { public function get x():int => 1 }`, "X0100 `get` accessors don't use `function`"],
+    [`public class Main { public function set x(v:int):void {} }`, "X0100 `set` accessors don't use `function`"],
+    [`interface I { function get x():int } public class Main {}`, "X0100 `get` accessors don't use `function`"],
+    [`public class Main { public function Main() { trace({ function get x():int => 1 }) } }`, "X0100 `get` accessors don't use `function`"],
+    [`public class Main { public function Main() { trace({ function set x(v:int):void {} }) } }`, "X0100 `set` accessors don't use `function`"],
   ] as const) {
     const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main" });
     expect(errors(result)).toEqual([expected]);
@@ -111,14 +111,14 @@ test("old `function get` and `function set` syntax is rejected with a fix, while
   const ok = compileProject([{
     path: "Main.xn",
     text: `public class Main {
-  private var _v:Int = 0
+  private var _v:int = 0
   public function Main() {
-    var o = { function get():Int => 1, function set(v:Int):Void {} }
+    var o = { function get():int => 1, function set(v:int):void {} }
     set(get() + o.get())
     o.set(2)
   }
-  public function get():Int => _v
-  public function set(v:Int):Void { _v = v }
+  public function get():int => _v
+  public function set(v:int):void { _v = v }
 }`,
   }], { main: "Main" });
   expect(errors(ok)).toEqual([]);

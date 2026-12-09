@@ -14,7 +14,7 @@ package xenon {
 
     /** The fragment's text, the text of all its descendants. */
     public override get textContent():String
-    public override set textContent(value:String?):Void
+    public override set textContent(value:String?):void
 
     // ---- finding elements ----
     /** The element with this `id`, or `null`. */
@@ -27,11 +27,11 @@ package xenon {
     final children:HTMLCollection
     final firstElementChild:Element?
     final lastElementChild:Element?
-    final childElementCount:Int
+    final childElementCount:int
 
     // ---- changing the tree (nodes or strings, which become text) ----
-    function append(...nodes:Array<*>):Void
-    function prepend(...nodes:Array<*>):Void
-    function replaceChildren(...nodes:Array<*>):Void
+    function append(...nodes:Array<*>):void
+    function prepend(...nodes:Array<*>):void
+    function replaceChildren(...nodes:Array<*>):void
   }
 }

@@ -6,9 +6,9 @@ public class Main {
     change(view)
     var list:Array<const Cart> = [view]
     var plain:Array<Cart> = list        // type arguments are invariant
-    var arr:const Array<Int> = [1, 2]
-    var arr2:Array<Int> = arr
-    var n:const Int = 1                 // no effect
+    var arr:const Array<int> = [1, 2]
+    var arr2:Array<int> = arr
+    var n:const int = 1                 // no effect
     var same = Util.id(view)            // T = const Cart
     var again:Cart = same
     var a:const Animal = new Dog()
@@ -22,13 +22,13 @@ public class Main {
     view.total += 1
     view.add(1)
   }
-  private function change(c:Cart):Void {}
+  private function change(c:Cart):void {}
 }
 
 class Cart {
-  public var total:Int = 0
-  public function count():Int const => total
-  public function add(n:Int):Void { total += n }
+  public var total:int = 0
+  public function count():int const => total
+  public function add(n:int):void { total += n }
 }
 class Animal {}
 class Dog extends Animal {}

@@ -10,14 +10,14 @@ import { typeCheck } from "./tsemit.ts";
 test("C-style declarations keep Xenon typing and runtime behavior", async () => {
   const source = `
 public class Main {
-  private final Int base;
+  private final int base;
   public Main() {
     base = 2;
-    final Int value = add(3, 4);
+    final int value = add(3, 4);
     trace(value);
   }
-  private Int add(Int x, Int y) {
-    Int sum = base + x + y;
+  private int add(int x, int y) {
+    int sum = base + x + y;
     return sum;
   }
 }`;
@@ -31,13 +31,13 @@ public class Main {
 });
 
 test("C-style syntax is opt-in and still checks mismatched types", () => {
-  const source = "public class Main { public Int add(Int x) { return x; } public Main() { Int a = 'wrong'; trace(a); } }";
+  const source = "public class Main { public int add(int x) { return x; } public Main() { int a = 'wrong'; trace(a); } }";
   const compile = (typeSyntax?: "c") => compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax });
   expect(compile().diagnostics.items.some((d) => d.severity === "error")).toBe(true);
   expect(compile("c").diagnostics.items.some((d) => d.code === "X0308")).toBe(true);
 });
 
-test("lowercase float and bool behave like Float and Bool", async () => {
+test("lowercase float and bool behave like float and bool", async () => {
   const source = `
 public class Main {
   public float number;
@@ -50,13 +50,13 @@ public class Main {
   }
   public static consteval bool defaultNumberIsNaN() {
     float value;
-    return Float.isNaN(value);
+    return float.isNaN(value);
   }
   public Main() {
     float n = VALUE;
     bool b = ENABLED;
-    Float upper = n;
-    Bool upperBool = b;
+    float upper = n;
+    bool upperBool = b;
     String input = '3.5';
     trace(number, flag, float(input), bool(input), upper, upperBool, float.MAX_VALUE > 0, defaultFlag(), defaultNumberIsNaN());
   }
@@ -101,8 +101,8 @@ public class Main {
   }
   public Main() {
     int number = 200;
-    Byte a = byte(number);
-    Short b = short(number);
+    byte a = byte(number);
+    short b = short(number);
     string text = string(number);
     String upper = text;
     trace(small, medium, a, b, upper, B, S, TEXT, defaults(), byte.MAX_VALUE, short.MAX_VALUE, string.fromCharCode(65));
@@ -143,7 +143,7 @@ public class Main {
     Array<String> names = ['a', 'b'];
     Array<Array<String>> groups = [names];
     'a' | 'b' choice = 'a';
-    for (Int i = 0; i < names.length; i++) trace(names[i]);
+    for (int i = 0; i < names.length; i++) trace(names[i]);
     for (String item of names) trace(item);
     for (var item of names) trace(item);
     for (final item of names) trace(item);
@@ -159,15 +159,15 @@ test("C mode preserves existing syntax and supports typed local functions and sh
   const source = `
 public class Main {
   public Main() {
-    { count:Int } record = { count: 2 };
-    Int twice(Int n) { return n * 2; }
-    var old:Int = 1;
-    var numbers:Array<Int> = [1, 2];
-    var mapped = numbers.map((Int n) => twice(n));
+    { count:int } record = { count: 2 };
+    int twice(int n) { return n * 2; }
+    var old:int = 1;
+    var numbers:Array<int> = [1, 2];
+    var mapped = numbers.map((int n) => twice(n));
     if (old < record.count) trace(mapped, old);
   }
-  public final Int identity(Int n) => n;
-  public get total():Int => 2;
+  public final int identity(int n) => n;
+  public get total():int => 2;
 }`;
   const result = compileProject([{ path: "Main.xn", text: source }], { main: "Main", typeSyntax: "c" });
   expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
@@ -177,13 +177,13 @@ test("C mode distinguishes discarded expressions from void local functions", asy
   const source = `
 public class Main {
   public Main() {
-    void log(Int value) { trace(value); }
+    void log(int value) { trace(value); }
     void logGeneric<T>(T value) { trace('generic'); }
-    Int number() { trace(3); return 3; }
+    int number() { trace(3); return 3; }
     log(2);
     logGeneric<String>('value');
     void number();
-    Int value = 4;
+    int value = 4;
     void value;
     void fetch($'/items?count={2}')
       .then(resp => resp.text())
@@ -216,7 +216,7 @@ test("project and CLI settings are used by the compiler and editor, including de
     await Bun.write(join(app, "xenon.json"), JSON.stringify({ dependencies: ["../lib"] }));
     await Bun.write(join(lib, "xenon.json"), JSON.stringify({ library: true, typeSyntax: "c" }));
     await Bun.write(join(app, "src", "Main.xn"), "public class Main { public function Main() { trace(new Value().number()); } }");
-    await Bun.write(join(lib, "src", "Value.xn"), "public class Value { public Int number() => 5; }");
+    await Bun.write(join(lib, "src", "Value.xn"), "public class Value { public int number() => 5; }");
     const cli = join(import.meta.dir, "../src/cli.ts");
     const run = async (...args: string[]) => {
       const proc = Bun.spawn(["bun", cli, "check", "--project", app, ...args], { stdout: "pipe", stderr: "pipe" });
@@ -228,7 +228,7 @@ test("project and CLI settings are used by the compiler and editor, including de
     await project.load();
     expect([...project.diagnostics().values()].flat().filter((d) => d.severity === "error")).toEqual([]);
 
-    await Bun.write(join(app, "src", "Main.xn"), "public class Main { public Main() { Int n = 1; trace(n); } }");
+    await Bun.write(join(app, "src", "Main.xn"), "public class Main { public Main() { int n = 1; trace(n); } }");
     expect((await run()).status).toBe(1);
     expect((await run("--type-syntax", "c")).status).toBe(0);
     await Bun.write(join(app, "xenon.json"), JSON.stringify({ dependencies: ["../lib"], typeSyntax: "c" }));

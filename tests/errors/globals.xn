@@ -1,8 +1,8 @@
 public class Main {
   public function Main() {
-    var n:Float = parseInt('42')
-    var f:Float = parseFloat('3.5')
+    var n:float = parseInt('42')
+    var f:float = parseFloat('3.5')
     trace(isNaN('abc'), isFinite(n), n == NaN, f < Infinity)
-    trace(Float.parseInt('42'), Float.isNaN(f), Float.NaN, Float.POSITIVE_INFINITY)
+    trace(float.parseInt('42'), float.isNaN(f), float.NaN, float.POSITIVE_INFINITY)
   }
 }

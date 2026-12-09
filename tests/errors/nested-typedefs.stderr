@@ -6,13 +6,13 @@ error[X0442]: typedef `Animal.Legs` is protected in `Animal`
   |
  ::: nested-typedefs/zoo/Animal.xn:4:23
   |
-4 |     protected typedef Legs = Int
+4 |     protected typedef Legs = int
   |                       ---- declared `protected` here
 
 error[X0443]: private typedef `Main.Secret` is used in public typedef `Main.Leaky`
  --> nested-typedefs/Main.xn:6:30
   |
-5 |   private typedef Secret = { code:Int }
+5 |   private typedef Secret = { code:int }
   |                   ------ declared here
 6 |   public typedef Leaky = { s:Secret }
   |                              ^^^^^^ `Main.Secret` is private
@@ -23,7 +23,7 @@ help: make the typedef `public`, or the declaration `private`
 error[X0444]: a typedef can't be `static`
  --> nested-typedefs/Main.xn:7:3
   |
-7 |   static typedef Bad = Int
+7 |   static typedef Bad = int
   |   ^^^^^^ not allowed on a typedef
   |
   = note: a typedef only takes a visibility: `public`, `protected`, `internal` or `private`
@@ -31,7 +31,7 @@ error[X0444]: a typedef can't be `static`
 error[X0443]: private typedef `Main.Secret` is used in public field `field`
  --> nested-typedefs/Main.xn:8:20
   |
-5 |   private typedef Secret = { code:Int }
+5 |   private typedef Secret = { code:int }
   |                   ------ declared here
 ...
 8 |   public var field:Secret? = null
@@ -48,7 +48,7 @@ error[X0442]: typedef `Animal.Hidden` is private to `Animal`
    |
   ::: nested-typedefs/zoo/Animal.xn:6:21
    |
- 6 |     private typedef Hidden = Bool
+ 6 |     private typedef Hidden = bool
    |                     ------ declared `private` here
 
 error[X0442]: typedef `Animal.Internal` is internal to package `zoo`
@@ -70,7 +70,7 @@ error[X0442]: typedef `Animal.Legs` is protected in `Animal`
    |
   ::: nested-typedefs/zoo/Animal.xn:4:23
    |
- 4 |     protected typedef Legs = Int
+ 4 |     protected typedef Legs = int
    |                       ---- declared `protected` here
 
 error[X0420]: cannot find type `Animal.Nope`
@@ -82,10 +82,10 @@ error[X0420]: cannot find type `Animal.Nope`
 error[X0443]: private typedef `Main.Secret` is used in the signature of public method `take`
   --> nested-typedefs/Main.xn:19:26
    |
- 5 |   private typedef Secret = { code:Int }
+ 5 |   private typedef Secret = { code:int }
    |                   ------ declared here
 ...
-19 |   public function take(s:Secret):Void {}
+19 |   public function take(s:Secret):void {}
    |                          ^^^^^^ `Main.Secret` is private
    |
    = note: code that can use the public declaration couldn't name this type
@@ -103,7 +103,7 @@ help: give the typedef its own type parameter: `typedef Item<T> = …`
 error[X0444]: an interface can't declare a typedef
   --> nested-typedefs/Main.xn:27:11
    |
-27 |   typedef Corner = Int
+27 |   typedef Corner = int
    |           ^^^^^^ inside an interface
    |
 help: declare it in its own file `Corner.xn`, or in a class
@@ -111,7 +111,7 @@ help: declare it in its own file `Corner.xn`, or in a class
 error[X0443]: protected typedef `Animal.Legs` is used in the signature of public method `count`
   --> nested-typedefs/zoo/Animal.xn:10:29
    |
- 4 |     protected typedef Legs = Int
+ 4 |     protected typedef Legs = int
    |                       ---- declared here
 ...
 10 |     public function count():Legs { return 4 }
@@ -128,5 +128,5 @@ error[X0442]: typedef `Animal.Hidden` is private to `Animal`
   |
  ::: nested-typedefs/zoo/Animal.xn:6:21
   |
-6 |     private typedef Hidden = Bool
+6 |     private typedef Hidden = bool
   |                     ------ declared `private` here

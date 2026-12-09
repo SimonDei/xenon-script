@@ -4,7 +4,7 @@ package xenon {
   public class CustomElement implements ClassAttribute<HTMLElement> {
     public final name:String
     public function CustomElement(name:String) { this.name = name }
-    public function applyToClass(type:Class<HTMLElement>):Void {
+    public function applyToClass(type:Class<HTMLElement>):void {
       customElements.define(name, type)
     }
   }

@@ -1,6 +1,6 @@
 package {
   public class Main {
-    private var clicks:Int = 0
+    private var clicks:int = 0
     private var prefix:String = '#'
 
     public function Main() {
@@ -24,11 +24,11 @@ package {
       trace(t.fahrenheit)
     }
 
-    private function onClick(e:*):Void {
+    private function onClick(e:*):void {
       clicks++
     }
 
-    private function format(n:Int):String {
+    private function format(n:int):String {
       return prefix + n
     }
   }
@@ -45,8 +45,8 @@ class Loud extends Base {
 }
 
 class Temperature {
-  private var _c:Float = 0
+  private var _c:float = 0
 
-  public set celsius(v:Float):Void { _c = v }
-  public get fahrenheit():Float { return _c * 9 / 5 + 32 }
+  public set celsius(v:float):void { _c = v }
+  public get fahrenheit():float { return _c * 9 / 5 + 32 }
 }

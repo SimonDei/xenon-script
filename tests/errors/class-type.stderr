@@ -14,7 +14,7 @@ error[X0308]: mismatched types
   |           |
   |           expected because of this type
 
-error[X0830]: `Int` isn't a class
+error[X0830]: `int` isn't a class
  --> class-type.xn:6:17
   |
 6 |     var d:Class<int> = Dog                    // X0830

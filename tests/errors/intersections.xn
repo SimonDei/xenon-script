@@ -1,5 +1,5 @@
 typedef Named = { id:String }
-typedef Counted = { id:Int, count:Int }
+typedef Counted = { id:int, count:int }
 typedef Attrs = { id:String, ?title:String }
 
 public class Main {
@@ -13,15 +13,15 @@ public class Main {
     var d:Attrs & { myProp:String } = { id: 'x' }
     var e:Attrs & { myProp:String } = { id: 'x', myProp: 'm', other: 1 }
     // a `final` member stays read-only
-    var f:Attrs & { final count:Int } = { id: 'x', count: 1 }
+    var f:Attrs & { final count:int } = { id: 'x', count: 1 }
     f.count = 2
     trace(a, b, c, d, e, f)
   }
 }
 
 interface INamed { get name():String }
-interface ISized { get size():Int }
+interface ISized { get size():int }
 class Doc implements INamed, ISized {
   public get name():String => 'doc'
-  public get size():Int => 3
+  public get size():int => 3
 }

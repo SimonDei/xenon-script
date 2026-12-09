@@ -9,14 +9,14 @@ const out = join(import.meta.dir, ".comparable-out");
 afterAll(() => Promise.all([rm(out, { recursive: true, force: true }), rm(join(import.meta.dir, ".comparable-ts"), { recursive: true, force: true })]));
 
 const code = `class Version implements Comparable<Version>, Equatable<Version> {
-  public final major:Int
-  public final minor:Int
-  public function Version(major:Int, minor:Int) {
+  public final major:int
+  public final minor:int
+  public function Version(major:int, minor:int) {
     this.major = major
     this.minor = minor
   }
-  public function compareTo(other:Version):Int => major != other.major ? major - other.major : minor - other.minor
-  public function equals(other:Version):Bool => compareTo(other) == 0
+  public function compareTo(other:Version):int => major != other.major ? major - other.major : minor - other.minor
+  public function equals(other:Version):bool => compareTo(other) == 0
   public override function toString():String => $'{major}.{minor}'
 }
 

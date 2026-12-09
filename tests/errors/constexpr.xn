@@ -22,7 +22,7 @@ public class Main {
   }
   public static consteval LIMIT:int = 10                                     // `consteval` is for functions; constants are `constexpr`
   public static constexpr function useField(n:int):int => n + counter        // not a constant
-  public static constexpr function now():Float => Date.now()                 // not a compile-time function
+  public static constexpr function now():float => Date.now()                 // not a compile-time function
   public static constexpr function list(items:Array<int>):int => 1           // not a constant type
   public static constexpr function forever(n:int):int => forever(n + 1)      // fine to declare…
 

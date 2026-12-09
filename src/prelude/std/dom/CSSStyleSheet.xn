@@ -6,12 +6,12 @@ package xenon {
     function CSSStyleSheet()
 
     /** Replaces the rules with `text` (`@import` rules are ignored). */
-    function replaceSync(text:String):Void
+    function replaceSync(text:String):void
     /** Replaces the rules with `text`, resolving once `@import`s have loaded. */
     function replace(text:String):Promise<CSSStyleSheet>
     /** Adds a rule at `index` (default 0); returns its index. */
-    function insertRule(rule:String):Int
-    function insertRule(rule:String, index:Int):Int
-    function deleteRule(index:Int):Void
+    function insertRule(rule:String):int
+    function insertRule(rule:String, index:int):int
+    function deleteRule(index:int):void
   }
 }

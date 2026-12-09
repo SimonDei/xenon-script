@@ -1,0 +1,17 @@
+// Standard library: `int`, 32-bit signed integers. At runtime they're JavaScript
+// numbers, so the members are `float`'s (`toFixed`, `toString(radix)`, …) with whole-number
+// results where JavaScript guarantees one. The range constants are `inline`: compile-time
+// literals, since JavaScript has no object holding them. See also `uint.xn`.
+package xenon {
+  public native('Number') class int extends float {
+    private function int()
+
+    /** The value itself, still an `int`. */
+    override function valueOf():int
+
+    /** 2147483647 (2^31 − 1), the largest `int`. */
+    public static constexpr final MAX_VALUE:int = 2147483647
+    /** −2147483648 (−2^31), the smallest `int`. */
+    public static constexpr final MIN_VALUE:int = -2147483648
+  }
+}

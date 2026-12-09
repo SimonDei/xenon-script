@@ -10,18 +10,18 @@ error[X0308]: mismatched types
   --> operator-overload.xn:6:23
    |
  6 |       var x:Vec = v + 5
-   |                       ^ expected `Vec`, found `Int`
+   |                       ^ expected `Vec`, found `int`
 ...
 19 |   public function operator+(other:Vec):Vec const { return other }
    |                                   --- `operator+` parameter declared here
 
-error[X0315]: cannot apply `+` to `Int` and `Vec`
+error[X0315]: cannot apply `+` to `int` and `Vec`
  --> operator-overload.xn:7:21
   |
 7 |       var y:Vec = 5 + v
   |                   - ^ - `Vec`
   |                   |
-  |                   `Int`
+  |                   `int`
 
 error[X0370]: `+` is not defined for `Dog`
  --> operator-overload.xn:9:15
@@ -105,26 +105,26 @@ error[X0201]: `operator+` is declared more than once in `Vec`
 21 |   public static function operator+(a:Vec):Vec { return a }
    |                          ^^^^^^^^^ duplicate declaration
 
-error[X0372]: `operator==` must return a `Bool`
+error[X0372]: `operator==` must return a `bool`
   --> operator-overload.xn:27:42
    |
-27 |   public function operator==(other:Pair):int { return 1 }        // must return a Boolean
+27 |   public function operator==(other:Pair):int { return 1 }        // must return a bool
    |                                          ^^^
 
-error[X0372]: `operator!=` must return a `Bool`
+error[X0372]: `operator!=` must return a `bool`
   --> operator-overload.xn:28:42
    |
-28 |   public function operator!=(other:Pair):int { return 0 }        // must return a Boolean
+28 |   public function operator!=(other:Pair):int { return 0 }        // must return a bool
    |                                          ^^^
 
 error[X0308]: mismatched types
-  --> operator-overload.xn:29:55
+  --> operator-overload.xn:29:52
    |
-27 |   public function operator==(other:Pair):int { return 1 }        // must return a Boolean
+27 |   public function operator==(other:Pair):int { return 1 }        // must return a bool
    |                                    ---- `operator==` parameter declared here
 ...
-29 |   public function check(p:Pair):Boolean { return p == 'pair' }    // the right operand must fit
-   |                                                       ^^^^^^ expected `Pair`, found `String`
+29 |   public function check(p:Pair):bool { return p == 'pair' }    // the right operand must fit
+   |                                                    ^^^^^^ expected `Pair`, found `String`
 
 error[X0372]: `operator+` takes exactly one (required) parameter: the right operand
   --> operator-overload.xn:37:19

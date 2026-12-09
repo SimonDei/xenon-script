@@ -13,42 +13,42 @@ error[X0308]: mismatched types
   --> std-globals.xn:4:16
    |
  4 |     setTimeout(10, () => trace('x'))                 // arguments swapped (JS habit from other APIs)
-   |                ^^ expected `() -> Void`, found `Int`
+   |                ^^ expected `() -> void`, found `int`
    |
   ::: <xenon prelude>/xenon/globals.xn:13:39
    |
-13 |   native function setTimeout(callback:() -> Void, ms:Float = 0):*
+13 |   native function setTimeout(callback:() -> void, ms:float = 0):*
    |                                       ---------- parameter declared here
 
 error[X0308]: mismatched types
   --> std-globals.xn:4:20
    |
  4 |     setTimeout(10, () => trace('x'))                 // arguments swapped (JS habit from other APIs)
-   |                    ^^^^^^^^^^^^^^^^ expected `Float`, found `() -> Void`
+   |                    ^^^^^^^^^^^^^^^^ expected `float`, found `() -> void`
    |
   ::: <xenon prelude>/xenon/globals.xn:13:54
    |
-13 |   native function setTimeout(callback:() -> Void, ms:Float = 0):*
+13 |   native function setTimeout(callback:() -> void, ms:float = 0):*
    |                                                      ----- parameter declared here
 
 error[X0308]: mismatched types
  --> std-globals.xn:7:23
   |
 7 |     var encoded:int = encodeURIComponent('a b')
-  |                 ---   ^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Int`, found `String`
+  |                 ---   ^^^^^^^^^^^^^^^^^^^^^^^^^ expected `int`, found `String`
   |                 |
   |                 expected because of this type
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-7 |     var encoded:int = Int(encodeURIComponent('a b'))
+7 |     var encoded:int = int(encodeURIComponent('a b'))
   |                       ++++                         +
 
 error[X0308]: mismatched types
   --> std-globals.xn:8:28
    |
  8 |     var text:String = btoa(42)
-   |                            ^^ expected `String`, found `Int`
+   |                            ^^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/globals.xn:62:29
    |
@@ -84,13 +84,13 @@ error[X0308]: mismatched types
   --> std-globals.xn:10:52
    |
 10 |     void fetch('/api', { methd: 'POST', keepalive: 1 })   // RequestInit is checked like any shape
-   |                                                    ^ expected `Bool?`, found `Int`
+   |                                                    ^ expected `bool?`, found `int`
 
 error[X0308]: mismatched types
   --> std-globals.xn:11:47
    |
 11 |     var copy:Array<String> = structuredClone([1, 2])
-   |                                               ^ expected `String`, found `Int`
+   |                                               ^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/globals.xn:24:44
    |
@@ -106,7 +106,7 @@ error[X0308]: mismatched types
   --> std-globals.xn:11:50
    |
 11 |     var copy:Array<String> = structuredClone([1, 2])
-   |                                                  ^ expected `String`, found `Int`
+   |                                                  ^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/globals.xn:24:44
    |
@@ -122,7 +122,7 @@ error[X0763]: an `async` function must return a `Promise<T>`
   --> std-globals.xn:13:23
    |
 13 |     var f:() -> int = async () => { return 1 }        // but an async arrow can't produce an `int`
-   |                       ^ found `Int`
+   |                       ^ found `int`
 
 error[X0425]: cannot find `twice` in this scope
   --> std-globals.xn:14:35

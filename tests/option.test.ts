@@ -20,7 +20,7 @@ const code = `public class Main {
     var presentNull:Option<String?> = Some(nullValue)
     var literalNull = Some(null)
     var stillNull = literalNull.map((s) => s)
-    var calls:Int = 0
+    var calls:int = 0
     var mapped = value.map((s) => s.length)
     var missing = empty.map((s) => { calls++; return s.length })
     var mappedNull = presentNull.map((s) => s == null ? 'null' : s)
@@ -59,9 +59,9 @@ test("Some and None preserve null and support option operations", async () => {
 test("option constructors respect shadowing and reject incompatible payloads", () => {
   const shadow = `public class Main {
     public function Main() {}
-    public static function run():Int {
-      var Some = (n:Int):Int => n + 1
-      var None:Int = 3
+    public static function run():int {
+      var Some = (n:int):int => n + 1
+      var None:int = 3
       return Some(None)
     }
   }`;

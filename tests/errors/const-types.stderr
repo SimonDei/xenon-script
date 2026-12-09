@@ -15,7 +15,7 @@ error[X0308]: mismatched types
  6 |     change(view)
    |            ^^^^ expected `Cart`, found `const Cart`
 ...
-25 |   private function change(c:Cart):Void {}
+25 |   private function change(c:Cart):void {}
    |                             ---- parameter declared here
    |
    = note: a `const Cart` is a read-only view; it can't be used where a changeable `Cart` is expected
@@ -32,25 +32,25 @@ error[X0308]: mismatched types
 error[X0308]: mismatched types
   --> const-types.xn:10:27
    |
-10 |     var arr2:Array<Int> = arr
-   |              ----------   ^^^ expected `Array<Int>`, found `const Array<Int>`
+10 |     var arr2:Array<int> = arr
+   |              ----------   ^^^ expected `Array<int>`, found `const Array<int>`
    |              |
    |              expected because of this type
    |
-   = note: a `const Array<Int>` is a read-only view; it can't be used where a changeable `Array<Int>` is expected
-help: if the code it goes to doesn't change it, declare that as `const Array<Int>`
+   = note: a `const Array<int>` is a read-only view; it can't be used where a changeable `Array<int>` is expected
+help: if the code it goes to doesn't change it, declare that as `const Array<int>`
 
-warning[X0889]: `const` has no effect on `Int`
+warning[X0889]: `const` has no effect on `int`
   --> const-types.xn:11:11
    |
-11 |     var n:const Int = 1                 // no effect
+11 |     var n:const int = 1                 // no effect
    |           ^^^^^^^^^ can't be changed anyway
    |
    = note: `const` makes a read-only view of an object, array or shape; this type's values can't be changed
 help: remove `const`
    |
-11 -     var n:const Int = 1                 // no effect
-11 +     var n:Int = 1                 // no effect
+11 -     var n:const int = 1                 // no effect
+11 +     var n:int = 1                 // no effect
 
 error[X0308]: mismatched types
   --> const-types.xn:13:22
@@ -88,11 +88,11 @@ error[X0905]: cannot use non-const method `add` through a `const Cart`
 23 |     view.add(1)
    |          ^^^ might change the object
 ...
-31 |   public function add(n:Int):Void { total += n }
+31 |   public function add(n:int):void { total += n }
    |                   --- `add` is not `const`
    |
    = note: a `const Cart` can only use `const` methods and getters; mark `add` `const` if it doesn't change the object
 help: if `add` doesn't change the object, make it `const`
    |
-31 |   public function add(n:Int):Void const { total += n }
+31 |   public function add(n:int):void const { total += n }
    |                                  ++++++

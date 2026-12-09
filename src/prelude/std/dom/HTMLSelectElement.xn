@@ -16,48 +16,48 @@ package xenon {
     /** The first selected option's value; setting it selects the option with that value (none if there is none). */
     var value:String
     /** The first selected option's position, `-1` when none is selected; setting it selects that option. */
-    var selectedIndex:Int
+    var selectedIndex:int
     /** The options (live). */
     final options:HTMLCollection
     /** The selected options (live): several with `multiple`. */
     final selectedOptions:HTMLCollection
     /** The number of options; setting it adds empty options or removes the last ones. */
-    var length:Int
+    var length:int
     /** `'select-one'`, or `'select-multiple'` with `multiple`. */
     final type:String
 
     // ---- attributes ----
     var name:String
-    var multiple:Bool
-    var disabled:Bool
-    var required:Bool
+    var multiple:bool
+    var disabled:bool
+    var required:bool
     /** How many rows show at once (`0`: the browser's default, a drop-down for a single select). */
-    var size:Int
+    var size:int
     var autocomplete:String
 
     // ---- options ----
     /** The option at `index`, or `null` past the end. */
-    function item(index:Int):HTMLOptionElement?
+    function item(index:int):HTMLOptionElement?
     /** The option with this `id` or `name`, or `null`. */
     function namedItem(name:String):HTMLOptionElement?
     /** Appends an option, or inserts it before `before` (an option or a position). */
-    function add(element:HTMLOptionElement):Void
-    function add(element:HTMLOptionElement, before:HTMLElement?):Void
-    function add(element:HTMLOptionElement, before:Int):Void
+    function add(element:HTMLOptionElement):void
+    function add(element:HTMLOptionElement, before:HTMLElement?):void
+    function add(element:HTMLOptionElement, before:int):void
     /** Removes the option at `index` (without an argument: the element itself, as `Element.remove()`). */
-    public override function remove():Void
-    public function remove(index:Int):Void
+    public override function remove():void
+    public function remove(index:int):void
 
     // ---- validation and forms ----
     final validationMessage:String
     final validity:*
-    final willValidate:Bool
+    final willValidate:bool
     final form:HTMLElement?
     final labels:NodeList<HTMLElement>
-    function checkValidity():Bool
-    function reportValidity():Bool
-    function setCustomValidity(error:String):Void
+    function checkValidity():bool
+    function reportValidity():bool
+    function setCustomValidity(error:String):void
     /** Opens the browser's option list; needs a user action. */
-    function showPicker():Void
+    function showPicker():void
   }
 }

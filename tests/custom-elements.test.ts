@@ -11,11 +11,11 @@ const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.fil
 
 const main = `public class Main {
   public function Main() {}
-  public static function define():Void {
+  public static function define():void {
     customElements.define('x-greeting', Greeting)
   }
   /** A \`Class<T>\` may be abstract; TypeScript's \`define\` wants a concrete constructor. */
-  public static function defineAs(tag:String, cls:Class<HTMLElement>):Void {
+  public static function defineAs(tag:String, cls:Class<HTMLElement>):void {
     customElements.define(tag, cls)
   }
 }
@@ -34,14 +34,14 @@ class Greeting extends HTMLElement {
 
   public static get observedAttributes():Array<String> => ['name']
 
-  public function attributeChangedCallback(attr:String, old:String?, value:String?):Void {
+  public function attributeChangedCallback(attr:String, old:String?, value:String?):void {
     name = value ?? 'world'
     render()
   }
 
-  public function connectedCallback():Void => render()
+  public function connectedCallback():void => render()
 
-  private function render():Void {
+  private function render():void {
     root.textContent = $'Hello, {name}!'
   }
 }
@@ -93,7 +93,7 @@ test("CustomElement registers a class from an otherwise unused module, including
     { path: "Greeting.xn", text: `
       [CustomElement('x-auto-greeting')]
       public class Greeting extends HTMLElement {
-        public function connectedCallback():Void { textContent = 'ready' }
+        public function connectedCallback():void { textContent = 'ready' }
       }
     ` },
   ];
@@ -125,8 +125,8 @@ test("CustomElement retains reactive classes in application bundles and register
     { path: "Counter.xn", text: `
       [CustomElement('x-auto-counter')]
       public class Counter extends HTMLElement {
-        public final count:Signal<Int> = new Signal<Int>(0)
-        public function connectedCallback():Void { replaceChildren(<span>{count.value}</span>) }
+        public final count:Signal<int> = new Signal<int>(0)
+        public function connectedCallback():void { replaceChildren(<span>{count.value}</span>) }
       }
     ` },
   ];
@@ -193,13 +193,13 @@ test("class attributes run in order after the module's classes are defined, incl
       class BaseMark implements ClassAttribute<Base> {
         protected final value:String
         public function BaseMark(value:String) { this.value = value }
-        public function applyToClass(type:Class<Base>):Void {}
+        public function applyToClass(type:Class<Base>):void {}
       }
       [Usage(AttributeTarget.Class, multiple = true)]
       class Mark extends BaseMark {
         public var suffix:String = ''
         public function Mark(value:String) { super(value) }
-        public override function applyToClass(type:Class<Base>):Void {
+        public override function applyToClass(type:Class<Base>):void {
           trace(value + suffix)
         }
       }
@@ -221,7 +221,7 @@ test("class attributes enforce their inherited target type and only apply to con
   const attr = `
 class Base {}
 class Marker implements ClassAttribute<Base> {
-  public function applyToClass(type:Class<Base>):Void {}
+  public function applyToClass(type:Class<Base>):void {}
 }
 `;
   for (const target of [
@@ -239,10 +239,10 @@ class Marker implements ClassAttribute<Base> {
 test("class attribute target checking preserves generic type arguments", () => {
   const marker = `
 class Marker implements ClassAttribute<Box<String>> {
-  public function applyToClass(type:Class<Box<String>>):Void {}
+  public function applyToClass(type:Class<Box<String>>):void {}
 }
 `;
-  for (const [argument, valid] of [["String", true], ["Int", false]] as const) {
+  for (const [argument, valid] of [["String", true], ["int", false]] as const) {
     const result = compileProject([
       { path: "Box.xn", text: "public class Box<T> {}" },
       { path: "Main.xn", text: `[Marker] public class Main extends Box<${argument}> {} ${marker}` },
@@ -264,7 +264,7 @@ public class Main {
 class Marker implements ClassAttribute<*> {
   public var value:String = 'metadata'
   public function Marker() { trace('create') }
-  public function applyToClass(type:Class<*>):Void {
+  public function applyToClass(type:Class<*>):void {
     value = 'hook'
     trace(value)
   }

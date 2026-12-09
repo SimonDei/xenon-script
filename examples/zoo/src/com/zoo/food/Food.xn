@@ -3,10 +3,10 @@ package com.zoo.food {
 
   public class Food {
     public final kind:String
-    public final calories:Int
+    public final calories:int
     public var eatenBy:Animal? = null
 
-    public function Food(kind:String, calories:Int) {
+    public function Food(kind:String, calories:int) {
       this.kind = kind
       this.calories = calories
     }

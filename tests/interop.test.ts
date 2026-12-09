@@ -44,7 +44,7 @@ console.log(p.speak(), p.calories, p instanceof Animal, Animal.population);
 test("fields as JavaScript sees them: private ones are #private, final and readonly ones read-only", async () => {
   const sources = [
     { path: "Account.xn", text: `public class Account {
-  public var balance:Float = 0
+  public var balance:float = 0
   private var pin:int = 1234
   public final id:int
   public final CURRENCY:String = 'EUR'
@@ -57,7 +57,7 @@ test("fields as JavaScript sees them: private ones are #private, final and reado
     Account.opened++
     pin += id
   }
-  public function check(other:Account):Boolean { return other.pin == pin }
+  public function check(other:Account):bool { return other.pin == pin }
   public static function count():int { return Account.opened }
 }
 ` },
@@ -101,8 +101,8 @@ test("private methods and fully private properties are #private: JavaScript can'
     { path: "Counter.xn", text: `public class Counter {
   private var n:int = 0
   public function bump():int { step(); return n }
-  public function twice():int { var f:() -> Void = step; f(); f(); return n }
-  public function sameAs(other:Counter):Boolean { return other.value == value }
+  public function twice():int { var f:() -> void = step; f(); f(); return n }
+  public function sameAs(other:Counter):bool { return other.value == value }
   public function later():int {
     var g:() -> int = function():int { step(); return value }
     return g()

@@ -17,20 +17,20 @@ package xenon {
     function Map(other:Map<K, V>)
 
     /** Groups `items` by the key `callback` returns: `Map.groupBy(words, (w, i) => w.length)`. */
-    static function groupBy<T, K>(items:Array<T>, callback:(item:T, index:Int) -> K):Map<K, Array<T>>
+    static function groupBy<T, K>(items:Array<T>, callback:(item:T, index:int) -> K):Map<K, Array<T>>
 
     /** How many keys the map holds. */
-    final size:Int
+    final size:int
     /** The value for `key`, or `null` if there is none. */
     function get(key:K):V? const
     /** Sets the value for `key` (replacing an old one); returns the map, so calls chain. */
     function set(key:K, value:V):Map<K, V>
-    function has(key:K):Bool const
+    function has(key:K):bool const
     /** Removes `key`; returns whether it was there. */
-    function delete(key:K):Bool
-    function clear():Void
+    function delete(key:K):bool
+    function clear():void
     /** Calls `callback(value, key, map)` for each pair in insertion order. */
-    function forEach(callback:(value:V, key:K, map:const Map<K, V>) -> Void):Void const
+    function forEach(callback:(value:V, key:K, map:const Map<K, V>) -> void):void const
 
     function keys():Iterator<K> const
     function values():Iterator<V> const

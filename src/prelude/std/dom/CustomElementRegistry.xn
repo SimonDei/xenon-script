@@ -8,9 +8,9 @@ package xenon {
     private function CustomElementRegistry()
 
     /** Registers `constructor` for the tag `name` (lower case with a `-`); throws if either is taken. */
-    function define(name:String, constructor:Class<HTMLElement>):Void
+    function define(name:String, constructor:Class<HTMLElement>):void
     /** `extends` makes a customized built-in (`<button is="x-fancy">`). */
-    function define(name:String, constructor:Class<HTMLElement>, options:{ ?extends:String }):Void
+    function define(name:String, constructor:Class<HTMLElement>, options:{ ?extends:String }):void
     /** The class registered for `name`, or `null`. */
     function get(name:String):Class<HTMLElement>?
     /** The tag a class is registered for, or `null`. */
@@ -18,6 +18,6 @@ package xenon {
     /** Resolves once `name` is defined. */
     function whenDefined(name:String):Promise<Class<HTMLElement>>
     /** Upgrades the custom elements in `root` that were created before their definition. */
-    function upgrade(root:Node):Void
+    function upgrade(root:Node):void
   }
 }

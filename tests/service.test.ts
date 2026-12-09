@@ -82,18 +82,18 @@ test("lowercase primitive aliases are offered in type and expression completion"
 test("comprehension bindings are completed only after their source", () => {
   const text = `public class Main {
   public function Main() {}
-  public static function f(xs:Array<Int>):Void {
+  public static function f(xs:Array<int>):void {
     var values = [for (outer of xs) for (inner of [outer]) inner + outer]
     trace(values)
   }
 }`;
   const p = project({ "Main.xn": text });
   const inSource = p.completions("Main.xn", text.indexOf("[outer]") + 2);
-  expect(inSource.some((item) => item.label === "outer" && item.detail === "outer:Int")).toBe(true);
+  expect(inSource.some((item) => item.label === "outer" && item.detail === "outer:int")).toBe(true);
   expect(inSource.some((item) => item.label === "inner")).toBe(false);
   const inValue = p.completions("Main.xn", text.indexOf("inner + outer") + 2);
-  expect(inValue.some((item) => item.label === "outer" && item.detail === "outer:Int")).toBe(true);
-  expect(inValue.some((item) => item.label === "inner" && item.detail === "inner:Int")).toBe(true);
+  expect(inValue.some((item) => item.label === "outer" && item.detail === "outer:int")).toBe(true);
+  expect(inValue.some((item) => item.label === "inner" && item.detail === "inner:int")).toBe(true);
   const after = p.completions("Main.xn", text.indexOf("trace(values)") + 1);
   expect(after.some((item) => item.label === "outer" || item.label === "inner")).toBe(false);
 });
@@ -101,7 +101,7 @@ test("comprehension bindings are completed only after their source", () => {
 test("range comprehension bindings are in scope after the range", () => {
   const text = `public class Main {
     public function Main() {}
-    public static function f(end:Int):Void {
+    public static function f(end:int):void {
       var values = [for (index of 0..end step 2) index]
       trace(values)
     }
@@ -110,7 +110,7 @@ test("range comprehension bindings are in scope after the range", () => {
   const inside = p.completions("Main.xn", text.indexOf("step 2") + 2);
   expect(inside.some((item) => item.label === "index")).toBe(false);
   const value = p.completions("Main.xn", text.lastIndexOf("index") + 2);
-  expect(value.some((item) => item.label === "index" && item.detail === "index:Int")).toBe(true);
+  expect(value.some((item) => item.label === "index" && item.detail === "index:int")).toBe(true);
 });
 
 const offset = (text: string, needle: string, delta = 0) => {
@@ -132,7 +132,7 @@ test("diagnostics: Xenon's (JavaScript imports typed from their `.d.ts`), plus T
   expect(p.diagnostics().get("Main.xn")!.filter((d) => d.source === "typescript").map((d) => d.code)).toEqual(["TS2769"]);
 
   // Typed from the `.d.ts`, Xenon itself sees that the result is a `String`; TypeScript stays quiet on that line.
-  p.set("Main.xn", MAIN.replace("var n:String = readFileSync(true, 'utf8')", "var n:Int = readFileSync('Main.xn', 'utf8')"));
+  p.set("Main.xn", MAIN.replace("var n:String = readFileSync(true, 'utf8')", "var n:int = readFileSync('Main.xn', 'utf8')"));
   expect(p.diagnostics().get("Main.xn")!.map((d) => [d.source, d.code, d.range.start.character])).toEqual([["xenon", "X0308", 16]]);
 
   // A Xenon error: reported once, with its notes and help, and TypeScript stays quiet about the same spot.
@@ -145,9 +145,9 @@ test("diagnostics: Xenon's (JavaScript imports typed from their `.d.ts`), plus T
 test("hover shows Xenon types and documentation, also for JavaScript imports (from their `.d.ts`)", () => {
   const p = project({ "zoo/Animal.xn": ANIMAL, "Main.xn": MAIN });
   const hover = (needle: string, delta = 0) => p.hover("Main.xn", offset(MAIN, needle, delta))?.contents;
-  expect(hover("a.speak", 3)).toBe("```xenon\nfunction Animal.speak(times?:Int):String\n```\n\nMakes a sound, `times` times.");
+  expect(hover("a.speak", 3)).toBe("```xenon\nfunction Animal.speak(times?:int):String\n```\n\nMakes a sound, `times` times.");
   expect(hover("a.speak", 0)).toBe("```xenon\na:Animal\n```");
-  expect(hover("scores.get", 7)).toBe("```xenon\nfunction Map.get(key:String):Int?\n```\n\nThe value for `key`, or `null` if there is none.");
+  expect(hover("scores.get", 7)).toBe("```xenon\nfunction Map.get(key:String):int?\n```\n\nThe value for `key`, or `null` if there is none.");
   expect(hover("new Animal", 5)).toBe("```xenon\nclass zoo.Animal\n```\n\nSomething that lives in the zoo.");
   expect(hover("var a:Animal", 7)).toBe("```xenon\nclass zoo.Animal\n```\n\nSomething that lives in the zoo.");
   expect(hover("path.basename", 6)).toStartWith("```xenon\nfunction path.basename(path:String, suffix?:String):String\n```\n\nReturn the last portion of a path.");
@@ -231,7 +231,7 @@ test("completion: members after a dot, scope names elsewhere", () => {
   // An instance: public members only (and Object's), with Xenon signatures.
   const animal = insert("a.");
   expect(labels(animal)).toEqual(["name", "speak", "toString", "toLocaleString", "valueOf", "hasOwnProperty", "isPrototypeOf", "propertyIsEnumerable"]);
-  expect(animal.find((i) => i.label === "speak")!.detail).toBe("function Animal.speak(times?:Int):String");
+  expect(animal.find((i) => i.label === "speak")!.detail).toBe("function Animal.speak(times?:int):String");
   expect(labels(insert("Animal."))).toEqual(["count", "create"]);
   expect(labels(insert("Animal::"))).toEqual(expect.arrayContaining(["name", "speak"]));
   expect(labels(insert("Animal::"))).not.toContain("create");
@@ -368,8 +368,8 @@ test("method hover shows static final and abstract modifiers", () => {
 }
 `;
   const p = project({ "Main.xn": main });
-  expect(p.hover("Main.xn", offset(main, "version", 1))!.contents).toContain("static final function Base.version():Int");
-  expect(p.hover("Main.xn", offset(main, "load", 1))!.contents).toContain("abstract function Base.load():Void");
+  expect(p.hover("Main.xn", offset(main, "version", 1))!.contents).toContain("static final function Base.version():int");
+  expect(p.hover("Main.xn", offset(main, "load", 1))!.contents).toContain("abstract function Base.load():void");
 });
 
 test("a static class cannot be used as a field type", () => {
@@ -475,19 +475,19 @@ test("signature help: parameters, the active argument, overloads", () => {
   };
   const speak = help(ZOO, offset(ZOO, "pet.speak(", 10));
   expect(speak).toEqual({
-    signatures: [{ label: "speak(times?:Int):String", documentation: "Makes a sound, `times` times.", parameters: [{ label: [6, 16] }] }],
+    signatures: [{ label: "speak(times?:int):String", documentation: "Makes a sound, `times` times.", parameters: [{ label: [6, 16] }] }],
     activeSignature: 0,
     activeParameter: 0,
   });
   // The second argument of `Math.max(1, 2)` (a rest parameter).
   const max = help(ZOO, offset(ZOO, "Math.max(1, ", 12))!;
-  expect(max.signatures[0]!.label).toBe("max(...values:Array<Float>):Float");
+  expect(max.signatures[0]!.label).toBe("max(...values:Array<float>):float");
   expect(max.activeParameter).toBe(0);
   // `new Dog(` and, right after a comma with nothing typed yet, still the call.
-  expect(help(ZOO, offset(ZOO, "new Dog()", 8))!.signatures[0]!.label).toBe("new Dog():Void");
-  const typing = ZOO.replace("Math.max(1, 2)", "scores(1, )").replace("public function Main() {", "public function Main() {\n    var scores:(a:Int, b:String) -> Void = (a:Int, b:String):Void => {}");
+  expect(help(ZOO, offset(ZOO, "new Dog()", 8))!.signatures[0]!.label).toBe("new Dog():void");
+  const typing = ZOO.replace("Math.max(1, 2)", "scores(1, )").replace("public function Main() {", "public function Main() {\n    var scores:(a:int, b:String) -> void = (a:int, b:String):void => {}");
   const second = help(typing, offset(typing, "scores(1, ", 10))!;
-  expect([second.signatures[0]!.label, second.activeParameter]).toEqual(["scores(a:Int, b:String):Void", 1]);
+  expect([second.signatures[0]!.label, second.activeParameter]).toEqual(["scores(a:int, b:String):void", 1]);
 });
 
 test("document symbols: classes with their members", () => {
@@ -495,8 +495,8 @@ test("document symbols: classes with their members", () => {
   const outline = p.documentSymbols("zoo/Animal.xn");
   expect(outline.map((s) => [s.name, s.kind])).toEqual([["Animal", "class"]]);
   expect(outline[0]!.children.map((c) => `${c.kind} ${c.name}${c.detail ? " " + c.detail : ""}`)).toEqual([
-    "field name String", "field secret Int", "field age Int", "field count Int",
-    "constructor constructor", "method speak (times?:Int):String", "method create ():Animal",
+    "field name String", "field secret int", "field age int", "field count int",
+    "constructor constructor", "method speak (times?:int):String", "method create ():Animal",
   ]);
   expect(outline[0]!.selectionRange.start).toEqual({ line: 2, character: 15 });
 });
@@ -531,7 +531,7 @@ public class Main {
   expect(items.map((i) => [i.label, i.detail, i.documentation])).toEqual([
     ["to", "to:String", "Who receives it."],
     ["subject", "?subject:String", undefined],
-    ["id", "final id:Int", undefined],
+    ["id", "final id:int", undefined],
   ]);
   p.set("Main.xn", text);
   expect(p.completions("Main.xn", offset(text, "maybe?.") + "maybe?.".length).map((i) => i.label)).toEqual(["to", "subject", "id"]);
@@ -553,13 +553,13 @@ test("hover and definition on a call of an overloaded method: the overload it ch
   const p = project({ "Main.xn": text });
   // The cursor on the method name: 7 characters into `form.append…`, 2 into `.then`.
   const hover = (needle: string) => (p.hover("Main.xn", offset(text, needle, needle.startsWith(".") ? 2 : 7))?.contents as string).split("\n");
-  expect(hover("form.append('a")[1]).toBe("function FormData.append(name:String, value:String):Void");
+  expect(hover("form.append('a")[1]).toBe("function FormData.append(name:String, value:String):void");
   // The 3-parameter overload, documented by the comment above the overload group it belongs to.
   const file = hover("form.append('b");
-  expect(file[1]).toBe("function FormData.append(name:String, value:Blob, fileName:String):Void");
+  expect(file[1]).toBe("function FormData.append(name:String, value:Blob, fileName:String):void");
   expect(file.at(-1)).toStartWith("Adds a file under `name`");
   // Generic overloads as called.
-  expect(hover(".then")[1]).toBe("function Promise.then(onFulfilled:(value:Int) -> String):Promise<String>");
+  expect(hover(".then")[1]).toBe("function Promise.then(onFulfilled:(value:int) -> String):Promise<String>");
   const [a] = p.definition("Main.xn", offset(text, "form.append('a", 7));
   const [b] = p.definition("Main.xn", offset(text, "form.append('b", 7));
   expect(a!.range.start.line).toBeLessThan(b!.range.start.line);
@@ -626,7 +626,7 @@ public class Main {
   // A nested literal has its member's shape; a value position (a call's argument) is ordinary code.
   expect(sorted(at("pos: {  }", 7))).toEqual(["x", "y"]);
   expect(at("f(1,  )", 5).map((i) => i.label)).toContain("rows");
-  expect(at("{ excelRow: 2", 2)[0]!.detail).toBe("excelRow:Int");
+  expect(at("{ excelRow: 2", 2)[0]!.detail).toBe("excelRow:int");
 });
 
 test("in a type annotation, completion lists types only: typedefs too, type parameters and namespace imports", () => {
@@ -658,15 +658,15 @@ public class Main {
 
 test("type positions: annotations, parameters, return types; not object literal values or `? :`", () => {
   const at = (code: string) => isTypePosition(code, code.length);
-  expect([at("var c:"), at("final N:"), at("function f(a:Int, b:"), at("function f(...rest:"), at("function f():"), at("x as "), at("x is "), at("new "), at("Array<"), at("(a:Int) -> "), at("class A extends ")])
+  expect([at("var c:"), at("final N:"), at("function f(a:int, b:"), at("function f(...rest:"), at("function f():"), at("x as "), at("x is "), at("new "), at("Array<"), at("(a:int) -> "), at("class A extends ")])
     .toEqual([true, true, true, true, true, true, true, true, true, true, true]);
   // Shapes: in a typedef (members on their own lines, optional, final, nested) and in an annotation.
-  expect([at("typedef Sheet = {\n  columns:"), at("typedef P<T> = { ?x:"), at("typedef A = { final id:Int, b:"), at("typedef A = { b:{ c:"), at("var p:{ x:"), at("f(a:Array<{ x:")])
+  expect([at("typedef Sheet = {\n  columns:"), at("typedef P<T> = { ?x:"), at("typedef A = { final id:int, b:"), at("typedef A = { b:{ c:"), at("var p:{ x:"), at("f(a:Array<{ x:")])
     .toEqual([true, true, true, true, true, true]);
-  expect([at("var o = { a: 1, b: "), at("f({ key: "), at("var x = ok ? a : "), at("f(a, b"), at("var o:P = { a: "), at("typedef A = { b:Int }\nvar o = { c: ")])
+  expect([at("var o = { a: 1, b: "), at("f({ key: "), at("var x = ok ? a : "), at("f(a, b"), at("var o:P = { a: "), at("typedef A = { b:int }\nvar o = { c: ")])
     .toEqual([false, false, false, false, false, false]);
   // Further type arguments: `Tuple<String, |`, also nested and in a pattern's annotation; not a comparison.
-  expect([at("for (var [a, c]:Tuple<String, "), at("var m:Map<String, Array<Int>, "), at("var m:Map<Tuple<Int, Int>, ")]).toEqual([true, true, true]);
+  expect([at("for (var [a, c]:Tuple<String, "), at("var m:Map<String, Array<int>, "), at("var m:Map<Tuple<int, int>, ")]).toEqual([true, true, true]);
   expect([at("f(a < b, "), at("if (x < 3, ")]).toEqual([false, false]);
 });
 
@@ -675,9 +675,9 @@ test("hover shows the standard library's constexpr members and inline constants 
   const p = project({ "Main.xn": text });
   const first = (needle: string) => (p.hover("Main.xn", offset(text, needle, 1))!.contents as string).split("\n")[1];
   expect(first("trim")).toBe("constexpr function String.trim():String");
-  expect(first("floor")).toBe("static constexpr function Math.floor(x:Float):Float");
-  expect(first("length")).toBe("constexpr get String.length():Int");
-  expect(first("PI")).toBe("static constexpr final Math.PI:Float");
+  expect(first("floor")).toBe("static constexpr function Math.floor(x:float):float");
+  expect(first("length")).toBe("constexpr get String.length():int");
+  expect(first("PI")).toBe("static constexpr final Math.PI:float");
   expect(first("split")).toBe("function String.split(separator:String):Array<String>");
   expect(first("replace")).toBe("constexpr function String.replace(pattern:String, replacement:String):String");
 });
@@ -702,11 +702,11 @@ public class Main {
   const p = project({ "Main.xn": text });
   const hover = (needle: string, from = 0) => p.hover("Main.xn", text.indexOf(needle, from) + 1)?.contents;
   const push = offset(text, "rows.push");
-  expect(hover("excelRow", push)).toBe("```xenon\nRow.excelRow:Int\n```\n\nThe row in the sheet, from 1.");
+  expect(hover("excelRow", push)).toBe("```xenon\nRow.excelRow:int\n```\n\nThe row in the sheet, from 1.");
   expect(hover("data }", push)).toBe("```xenon\nRow.data:*\n```");
   expect(p.definition("Main.xn", text.indexOf("excelRow", push) + 1)[0]!.range.start.line).toBe(2);
   // A literal without a shape to check against: the member of the shape inferred from it.
-  expect(hover("excelRow: 1")).toBe("```xenon\nexcelRow:Int\n```");
+  expect(hover("excelRow: 1")).toBe("```xenon\nexcelRow:int\n```");
 });
 
 test("hover on destructured names shows their types (tuple positions); completion offers Tuple", () => {
@@ -722,7 +722,7 @@ test("hover on destructured names shows their types (tuple positions); completio
 `;
   const p = project({ "Main.xn": text });
   const hover = (needle: string) => (p.hover("Main.xn", offset(text, needle, 1))!.contents as string).split("\n")[1];
-  expect([hover("key,"), hover("value]"), hover("name,"), hover("age]")]).toEqual(["key:String", "value:Int", "name:String", "age:Int"]);
+  expect([hover("key,"), hover("value]"), hover("name,"), hover("age]")]).toEqual(["key:String", "value:int", "name:String", "age:int"]);
   expect(p.completions("Main.xn", offset(text, "var t:Tu", 8)).map((i) => i.label)).toContain("Tuple");
 });
 
@@ -740,15 +740,15 @@ test("completion offers destructured loop bindings while typing inside the loop"
   const items = p.completions("Main.xn", offset(text, "      box", 10));
   expect(items.filter((i) => ["page", "boxes"].includes(i.label)).map((i) => [i.label, i.detail])).toEqual([
     ["page", "page:String"],
-    ["boxes", "boxes:Array<Int>"],
+    ["boxes", "boxes:Array<int>"],
   ]);
 });
 
-test("go to definition on built-in types opens the standard library's declaration (Tuple, Int, Array)", () => {
-  const text = "public class Main {\n  public function Main() {\n    var a:Array<Int> = []\n    var n:String = ''\n    var t:Tuple<String, Int> = ['a', 1]\n    trace(a, n, t)\n  }\n}\n";
+test("go to definition on built-in types opens the standard library's declaration (Tuple, int, Array)", () => {
+  const text = "public class Main {\n  public function Main() {\n    var a:Array<int> = []\n    var n:String = ''\n    var t:Tuple<String, int> = ['a', 1]\n    trace(a, n, t)\n  }\n}\n";
   const p = project({ "Main.xn": text });
   const target = (needle: string) => p.definition("Main.xn", offset(text, needle, 1)).map((l) => l.path.split("/").at(-1));
-  expect([target("Array<Int>"), target("Int>"), target("String = ''"), target("Tuple<")]).toEqual([["Array.xn"], ["Int.xn"], ["String.xn"], ["Tuple.xn"]]);
+  expect([target("Array<int>"), target("int>"), target("String = ''"), target("Tuple<")]).toEqual([["Array.xn"], ["int.xn"], ["String.xn"], ["Tuple.xn"]]);
   expect(p.hover("Main.xn", offset(text, "Tuple<", 1))!.contents).toContain("An array with one type per position");
 });
 
@@ -767,12 +767,12 @@ test("null safety by default: hover shows T?, and the editor reports null errors
 test("hover on a generic member keeps a nullable return under null safety (Array<Row>.at is Row?)", () => {
   const text = "typedef Row = { name:String }\n\npublic class Main {\n  public function Main() {\n    var rows:Array<Row> = []\n    var r = rows.at(0)\n    trace(r)\n  }\n}\n";
   const p = project({ "Main.xn": text });
-  expect((p.hover("Main.xn", offset(text, "at(0)"))!.contents as string)).toContain("function Array.at(index:Int):Row?\n");
+  expect((p.hover("Main.xn", offset(text, "at(0)"))!.contents as string)).toContain("function Array.at(index:int):Row?\n");
   expect((p.hover("Main.xn", offset(text, "r = rows"))!.contents as string).split("\n")[1]).toBe("r:Row?");
 });
 
 test("hover on an unannotated callback parameter shows the type it takes from context", () => {
-  const text = "public class Main {\n  public function Main() {\n    var words:Array<String> = ['a', 'bb']\n    var n:Array<Int> = words.map(s => s.length)\n    trace(n)\n  }\n}\n";
+  const text = "public class Main {\n  public function Main() {\n    var words:Array<String> = ['a', 'bb']\n    var n:Array<int> = words.map(s => s.length)\n    trace(n)\n  }\n}\n";
   const p = project({ "Main.xn": text });
   expect((p.hover("Main.xn", offset(text, "s =>"))!.contents as string).split("\n")[1]).toBe("s:String");
 });
@@ -801,14 +801,14 @@ public class Main {
       name: 'x',
 
     };
-    var c = { function init():Void { }, get total():int { return 1; } };
+    var c = { function init():void { }, get total():int { return 1; } };
     trace(b, c.total)
   }
 }
 `;
   const p = project({ "Main.xn": text });
   // Hovering a getter's name shows the shape member it implements.
-  expect(p.hover("Main.xn", offset(text, "get area", 6))?.contents).toContain("Box.final area:Int");
+  expect(p.hover("Main.xn", offset(text, "get area", 6))?.contents).toContain("Box.final area:int");
   // Completion of keys leaves out what a method or accessor already gave.
   const keys = p.completions("Main.xn", offset(text, "name: 'x',\n", 12)).map((i) => i.label);
   expect(keys).toContain("note");
@@ -853,8 +853,8 @@ test("semantic tokens paint plain keys as properties, not methods and accessors 
     var o = {
       rows: 1,
       get total():int { return 1 },
-      function init():Void { },
-      handler: function():Void { }
+      function init():void { },
+      handler: function():void { }
     }
     trace(o)
   }
@@ -871,8 +871,8 @@ test("nested typedefs: hover, go to definition, references, rename, completion a
   public class Animal {
     /** What a keeper writes down. */
     public typedef Info = { name:String }
-    private typedef Secret = Int
-    protected typedef Legs = Int
+    private typedef Secret = int
+    protected typedef Legs = int
 
     public function info():Info => { name: 'rex' }
   }
@@ -926,12 +926,12 @@ test("type parameters: completion and hover on a value come from its bounds (`T 
   public static function both<T extends INamed & ISized>(x:T):String => x.name + x.size
 }
 interface INamed { get name():String }
-interface ISized { get size():Int }
+interface ISized { get size():int }
 `;
   const p = project({ "Main.xn": text });
   const labels = p.completions("Main.xn", offset(text, "x.name", 2)).map((i) => i.label);
   expect(labels).toEqual(expect.arrayContaining(["name", "size"]));
-  expect(p.hover("Main.xn", offset(text, "x.size", 3))!.contents).toContain("get ISized.size():Int");
+  expect(p.hover("Main.xn", offset(text, "x.size", 3))!.contents).toContain("get ISized.size():int");
   expect(p.hover("Main.xn", offset(text, "both", 1))!.contents).toContain("both<T extends INamed & ISized>(x:T):String");
 });
 
@@ -958,15 +958,15 @@ test("`const` values: completion hides what can't be used; X0905 offers to make 
   const text = `public class Main {
   public function Main() {
     var view:const Cart = new Cart()
-    var list:const Array<Int> = [1]
+    var list:const Array<int> = [1]
     trace(view.total, list.length)
     view.add(1)
   }
 }
 class Cart {
-  public var total:Int = 0
-  public function count():Int const => total
-  public function add(n:Int):Void { total += n }
+  public var total:int = 0
+  public function count():int const => total
+  public function add(n:int):void { total += n }
 }
 `;
   const p = project({ "Main.xn": text });

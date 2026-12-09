@@ -6,7 +6,7 @@ public class Main {
     list[0] += 10
     list[1]++
     trace(list.join(','))
-    var pair:Tuple<String, Int> = ['a', 1]
+    var pair:Tuple<String, int> = ['a', 1]
     trace(pair[1])
     var maybe = list.at(10)
     trace(maybe ?? -1)

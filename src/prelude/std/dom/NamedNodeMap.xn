@@ -3,10 +3,10 @@ package xenon {
   public native class NamedNodeMap implements Iterable<Attr> {
     private function NamedNodeMap()
 
-    final length:Int
-    function item(index:Int):Attr?
+    final length:int
+    function item(index:int):Attr?
     /** `list[index]`: like `item(index)`, the attribute at `index`, or `null` past the end. */
-    function operator[](index:Int):Attr?
+    function operator[](index:int):Attr?
     function getNamedItem(qualifiedName:String):Attr?
     function getNamedItemNS(ns:String?, localName:String):Attr?
   }

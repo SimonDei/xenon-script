@@ -5,7 +5,7 @@
 // `Record<string, V>`.
 package xenon {
   /**
-   * An object whose keys are strings and whose values are all a `V`: `var ages:Record<String, Int> = { ann: 31 }`.
+   * An object whose keys are strings and whose values are all a `V`: `var ages:Record<String, int> = { ann: 31 }`.
    *
    * - `ages['ann']` and `ages.ann` read a `V?` (a key may be missing: `null`); writing takes a `V`.
    * - An object literal against a record may have any keys; each value is checked against `V`.

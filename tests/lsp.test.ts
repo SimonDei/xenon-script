@@ -180,7 +180,7 @@ test("the relocated compiler resolves standard-library types in JavaScript decla
   await Bun.write(join(dir, "app", "Main.xn"), `import { names } from './values.js'
 public class Main {
   public function Main() {
-    var n:Int = names()[0]
+    var n:int = names()[0]
     trace(n)
   }
 }

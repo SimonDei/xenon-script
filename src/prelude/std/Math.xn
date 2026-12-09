@@ -1,6 +1,6 @@
 // Standard library: JavaScript's `Math` object. A namespace (hidden constructor, static members).
 //
-// Typing: every result is `Float` (it can be NaN or leave the `int` range), including `floor`,
+// Typing: every result is `float` (it can be NaN or leave the `int` range), including `floor`,
 // `round`, `ceil` and `trunc`: wrap them in `int(…)` when you know the value fits. Only results
 // that are always whole 32-bit numbers (`clz32`, `imul`) are `int`.
 // `constexpr`: every function but `random` runs at compile time on constant arguments, and the
@@ -10,70 +10,70 @@ package xenon {
   public native class Math {
     private function Math()
 
-    static constexpr final E:Float = 2.718281828459045
-    static constexpr final LN2:Float = 0.6931471805599453
-    static constexpr final LN10:Float = 2.302585092994046
-    static constexpr final LOG2E:Float = 1.4426950408889634
-    static constexpr final LOG10E:Float = 0.4342944819032518
-    static constexpr final PI:Float = 3.141592653589793
-    static constexpr final SQRT2:Float = 1.4142135623730951
+    static constexpr final E:float = 2.718281828459045
+    static constexpr final LN2:float = 0.6931471805599453
+    static constexpr final LN10:float = 2.302585092994046
+    static constexpr final LOG2E:float = 1.4426950408889634
+    static constexpr final LOG10E:float = 0.4342944819032518
+    static constexpr final PI:float = 3.141592653589793
+    static constexpr final SQRT2:float = 1.4142135623730951
     /** √½ */
-    static constexpr final SQRT1_2:Float = 0.7071067811865476
+    static constexpr final SQRT1_2:float = 0.7071067811865476
 
-    static constexpr function abs(x:Float):Float
+    static constexpr function abs(x:float):float
     /** −1, 0 or 1 for the sign of `x` (NaN stays NaN). */
-    static constexpr function sign(x:Float):Float
+    static constexpr function sign(x:float):float
     /** Rounds down: `floor(-1.5)` is -2. */
-    static constexpr function floor(x:Float):Float
+    static constexpr function floor(x:float):float
     /** Rounds up: `ceil(-1.5)` is -1. */
-    static constexpr function ceil(x:Float):Float
+    static constexpr function ceil(x:float):float
     /** Rounds to the nearest integer, halves toward +∞: `round(-1.5)` is -1, `round(2.5)` is 3. */
-    static constexpr function round(x:Float):Float
+    static constexpr function round(x:float):float
     /** Drops the fraction: `trunc(-1.5)` is -1. */
-    static constexpr function trunc(x:Float):Float
+    static constexpr function trunc(x:float):float
     /** Nearest 32-bit float. */
-    static constexpr function fround(x:Float):Float
+    static constexpr function fround(x:float):float
 
     /** Largest argument; `-Infinity` without arguments, NaN if any argument is NaN. */
-    static constexpr function max(...values:Array<Float>):Float
+    static constexpr function max(...values:Array<float>):float
     /** Smallest argument; `Infinity` without arguments, NaN if any argument is NaN. */
-    static constexpr function min(...values:Array<Float>):Float
+    static constexpr function min(...values:Array<float>):float
     /** √(a² + b² + …) */
-    static constexpr function hypot(...values:Array<Float>):Float
-    static constexpr function pow(base:Float, exponent:Float):Float
-    static constexpr function sqrt(x:Float):Float
-    static constexpr function cbrt(x:Float):Float
+    static constexpr function hypot(...values:Array<float>):float
+    static constexpr function pow(base:float, exponent:float):float
+    static constexpr function sqrt(x:float):float
+    static constexpr function cbrt(x:float):float
     /** eˣ */
-    static constexpr function exp(x:Float):Float
+    static constexpr function exp(x:float):float
     /** eˣ − 1, accurate near 0. */
-    static constexpr function expm1(x:Float):Float
+    static constexpr function expm1(x:float):float
     /** Natural logarithm. */
-    static constexpr function log(x:Float):Float
-    static constexpr function log2(x:Float):Float
-    static constexpr function log10(x:Float):Float
+    static constexpr function log(x:float):float
+    static constexpr function log2(x:float):float
+    static constexpr function log10(x:float):float
     /** ln(1 + x), accurate near 0. */
-    static constexpr function log1p(x:Float):Float
+    static constexpr function log1p(x:float):float
 
-    static constexpr function sin(x:Float):Float
-    static constexpr function cos(x:Float):Float
-    static constexpr function tan(x:Float):Float
-    static constexpr function asin(x:Float):Float
-    static constexpr function acos(x:Float):Float
-    static constexpr function atan(x:Float):Float
+    static constexpr function sin(x:float):float
+    static constexpr function cos(x:float):float
+    static constexpr function tan(x:float):float
+    static constexpr function asin(x:float):float
+    static constexpr function acos(x:float):float
+    static constexpr function atan(x:float):float
     /** Angle of the point (x, y): note the parameter order, `y` first. */
-    static constexpr function atan2(y:Float, x:Float):Float
-    static constexpr function sinh(x:Float):Float
-    static constexpr function cosh(x:Float):Float
-    static constexpr function tanh(x:Float):Float
-    static constexpr function asinh(x:Float):Float
-    static constexpr function acosh(x:Float):Float
-    static constexpr function atanh(x:Float):Float
+    static constexpr function atan2(y:float, x:float):float
+    static constexpr function sinh(x:float):float
+    static constexpr function cosh(x:float):float
+    static constexpr function tanh(x:float):float
+    static constexpr function asinh(x:float):float
+    static constexpr function acosh(x:float):float
+    static constexpr function atanh(x:float):float
 
     /** A random number from 0 (included) up to 1 (excluded). */
-    static function random():Float
+    static function random():float
     /** Leading zero bits of `x` as a 32-bit unsigned number (0–32). */
-    static constexpr function clz32(x:Float):Int
+    static constexpr function clz32(x:float):int
     /** 32-bit integer multiplication, wrapping around on overflow. */
-    static constexpr function imul(a:Int, b:Int):Int
+    static constexpr function imul(a:int, b:int):int
   }
 }

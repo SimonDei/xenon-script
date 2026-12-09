@@ -8,7 +8,7 @@ error[X0604]: no overload of `new RegExp` accepts ()
   = note: `new RegExp(source:RegExp)`
   = note: `new RegExp(source:RegExp, flags:String)`
 
-error[X0604]: no overload of `new RegExp` accepts (Int)
+error[X0604]: no overload of `new RegExp` accepts (int)
  --> std-regexp.xn:5:27
   |
 5 |     var also:RegExp = new RegExp(5)
@@ -27,10 +27,10 @@ error[X0308]: mismatched types
   |              expected because of this type
 
 error[X0308]: mismatched types
- --> std-regexp.xn:7:25
+ --> std-regexp.xn:7:22
   |
-7 |     var found:Boolean = digits.exec('a1')
-  |               -------   ^^^^^^^^^^^^^^^^^ expected `Bool`, found `Array<String>?`
+7 |     var found:bool = digits.exec('a1')
+  |               ----   ^^^^^^^^^^^^^^^^^ expected `bool`, found `Array<String>?`
   |               |
   |               expected because of this type
 
@@ -38,16 +38,16 @@ error[X0308]: mismatched types
   --> std-regexp.xn:9:24
    |
  9 |     digits.lastIndex = 'zero'
-   |                        ^^^^^^ expected `Int`, found `String`
+   |                        ^^^^^^ expected `int`, found `String`
    |
   ::: <xenon prelude>/xenon/RegExp.xn:43:19
    |
-43 |     var lastIndex:Int
-   |                   --- `lastIndex` declared as `Int` here
+43 |     var lastIndex:int
+   |                   --- `lastIndex` declared as `int` here
    |
-help: convert the value with `Int()`
+help: convert the value with `int()`
    |
- 9 |     digits.lastIndex = Int('zero')
+ 9 |     digits.lastIndex = int('zero')
    |                        ++++      +
 
 error[X0504]: `global` is read-only
@@ -58,7 +58,7 @@ error[X0504]: `global` is read-only
    |
   ::: <xenon prelude>/xenon/RegExp.xn:31:11
    |
-31 |     final global:Bool
+31 |     final global:bool
    |           ------ declared `final` here
 
 error[X0426]: no member `tset` on `RegExp`
@@ -76,11 +76,11 @@ error[X0308]: mismatched types
   --> std-regexp.xn:11:41
    |
 11 |     trace(digits.tset('x'), digits.test(5), digits.matches, bad, also, text, found, n)
-   |                                         ^ expected `String`, found `Int`
+   |                                         ^ expected `String`, found `int`
    |
   ::: <xenon prelude>/xenon/RegExp.xn:21:24
    |
-21 |     function test(text:String):Bool
+21 |     function test(text:String):bool
    |                        ------ parameter declared here
    |
 help: convert the value with `String()`

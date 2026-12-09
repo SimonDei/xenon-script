@@ -4,7 +4,7 @@ package xenon {
     private function TreeWalker()
 
     final root:Node
-    final whatToShow:UInt
+    final whatToShow:uint
     final filter:*
     var currentNode:Node
 

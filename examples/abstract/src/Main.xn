@@ -3,7 +3,7 @@ package {
     public function Main() {
       var items:Array<Product> = [new Book('Xenon in Action'), new Film('The Compiler')]
       for (var p:Product of items) trace(p.label(), p is Media, p is Film)
-      var total:Float = 0
+      var total:float = 0
       for (var p:IPriced of items) total += p.price
       trace('total', total)
 

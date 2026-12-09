@@ -103,8 +103,8 @@ const spanOf = (d: { labels: { primary: boolean; span: { file: { text: string };
 
 test("the standard library's constexpr members run as JavaScript built-ins: Math, getters, rest parameters, ordinary code", () => {
   const js = compile(`public class Main {
-  public static constexpr final TAU:Float = Math.PI * 2
-  public static constexpr final BIG:Float = Math.max(3, 9, 4)
+  public static constexpr final TAU:float = Math.PI * 2
+  public static constexpr final BIG:float = Math.max(3, 9, 4)
   public static constexpr final LEN:int = 'abc'.length
 
   public function Main() {
@@ -124,8 +124,8 @@ test("a standard-library call too big for compile time is reported, not run", ()
 
 test("short-form constexpr fields and locals fold and paste; `inline` is free as an identifier", () => {
   const js = compile(`public class Main {
-  public static constexpr LIMIT:Int = 64
-  private static constexpr SECRET:Int = LIMIT * 2
+  public static constexpr LIMIT:int = 64
+  private static constexpr SECRET:int = LIMIT * 2
   public function Main() {
     constexpr STEP = 4
     var inline = SECRET + STEP

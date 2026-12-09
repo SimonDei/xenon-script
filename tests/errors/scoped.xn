@@ -53,7 +53,7 @@ class Res {
   public function Res(name:String) { this.name = name }
   public function ~Res() {}
   public function touch():void {}
-  public function ok():Boolean { return true }
+  public function ok():bool { return true }
   public function self():Res { return this }           // X0825: `this`
   public function later():void {
     var f:() -> void = () => touch()                    // X0823: `this` in a closure

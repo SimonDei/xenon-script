@@ -19,7 +19,7 @@ public class Main {
   public static function events():Array<String> {
     var bus:EventTarget = new EventTarget()
     var seen:Array<String> = []
-    bus.addEventListener('preview', (e:CustomEvent<Mail>):Void => { seen.push(e.detail.to + '/' + e.detail.subject) })
+    bus.addEventListener('preview', (e:CustomEvent<Mail>):void => { seen.push(e.detail.to + '/' + e.detail.subject) })
     bus.dispatchEvent(new CustomEvent('preview', { detail: { to: 'ann@x.de', subject: 'Hi' } }))
     var plain:CustomEvent = new CustomEvent('ping')
     seen.push(String(plain.detail))
@@ -41,14 +41,14 @@ public class Main {
   public static function classes(el:Element):String {
     el.classList.add('a', 'b')
     el.classList.toggle('a')
-    var replaced:Boolean = el.classList.replace('b', 'c')
+    var replaced:bool = el.classList.replace('b', 'c')
     var all:Array<String> = []
     for (var c:String of el.classList) all.push(c)
     el.classList = 'x y'
     return $'{all.join(' ')}:{replaced}:{el.classList.length}:{el.classList.contains('y')}'
   }
 
-  public static function read(file:Blob, done:(text:String) -> Void):Void {
+  public static function read(file:Blob, done:(text:String) -> void):void {
     var reader:FileReader = new FileReader()
     reader.onload = (e) => {
       var r:String | ArrayBuffer | null = reader.result
@@ -87,11 +87,11 @@ test("misuse of the new web APIs is reported", () => {
   const bad = `typedef Mail = { to:String }
 public class Main {
   public function Main() {}
-  public static function f(el:Element):Void {
+  public static function f(el:Element):void {
     new CustomEvent<Mail>('x', { detail: { to: 1 } })
     var u:URL = new URL('a', 'b')
     u.origin = 'x'
-    var n:Int = new URLSearchParams().get('a')
+    var n:int = new URLSearchParams().get('a')
     el.classList.add(1)
   }
 }

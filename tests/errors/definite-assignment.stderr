@@ -16,13 +16,13 @@ error[X0501]: cannot assign twice to final field `VERSION`
    |       ^^^^^^^
 
 error[X0510]: final field `id` is used before it is assigned
-  --> definite-assignment.xn:15:26
+  --> definite-assignment.xn:15:23
    |
  3 |     private final id:String
    |                   -- declared here without a value
 ...
-15 |       var flag:Boolean = id == ''
-   |                          ^^
+15 |       var flag:bool = id == ''
+   |                       ^^
 
 error[X0510]: final field `id` is used before it is assigned
   --> definite-assignment.xn:16:18

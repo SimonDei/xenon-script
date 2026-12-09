@@ -6,11 +6,11 @@ package xenon {
   public native class HTMLCollection implements Iterable<Element> {
     private function HTMLCollection()
 
-    final length:Int
+    final length:int
     /** The element at `index`, or `null` past the end. */
-    function item(index:Int):Element?
+    function item(index:int):Element?
     /** `list[index]`: like `item(index)`, the element at `index`, or `null` past the end. */
-    function operator[](index:Int):Element?
+    function operator[](index:int):Element?
     /** The element with this `id` or `name`, or `null`. */
     function namedItem(name:String):Element?
   }

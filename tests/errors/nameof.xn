@@ -20,7 +20,7 @@ class User {
   public final email:String
   public function User(email:String) { this.email = email }
   public static function create():User { return new User('') }
-  public function save():Void {}
+  public function save():void {}
 }
 
 enum Color { Red, Green }

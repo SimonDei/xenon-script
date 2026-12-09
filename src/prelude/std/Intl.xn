@@ -4,7 +4,7 @@ package xenon {
   public typedef DateTimeFormatOptions = {
     ?localeMatcher:'lookup' | 'best fit',
     ?calendar:String, ?numberingSystem:String, ?timeZone:String,
-    ?hour12:Bool, ?hourCycle:'h11' | 'h12' | 'h23' | 'h24',
+    ?hour12:bool, ?hourCycle:'h11' | 'h12' | 'h23' | 'h24',
     ?formatMatcher:'basic' | 'best fit',
     ?dateStyle:'full' | 'long' | 'medium' | 'short',
     ?timeStyle:'full' | 'long' | 'medium' | 'short',
@@ -27,7 +27,7 @@ package xenon {
   }
   public typedef ResolvedDateTimeFormatOptions = {
     locale:String, calendar:String, numberingSystem:String, timeZone:String,
-    ?hourCycle:'h11' | 'h12' | 'h23' | 'h24', ?hour12:Bool,
+    ?hourCycle:'h11' | 'h12' | 'h23' | 'h24', ?hour12:bool,
     ?weekday:'long' | 'short' | 'narrow', ?era:'long' | 'short' | 'narrow',
     ?year:'numeric' | '2-digit', ?month:'numeric' | '2-digit' | 'long' | 'short' | 'narrow',
     ?day:'numeric' | '2-digit', ?dayPeriod:'long' | 'short' | 'narrow',
@@ -74,11 +74,11 @@ package xenon {
 
     /** Formats the current time, a `Date`, or milliseconds since the Unix epoch. */
     function format():String
-    function format(date:Date | Float):String
+    function format(date:Date | float):String
     function formatToParts():Array<DateTimeFormatPart>
-    function formatToParts(date:Date | Float):Array<DateTimeFormatPart>
-    function formatRange(start:Date | Float, end:Date | Float):String
-    function formatRangeToParts(start:Date | Float, end:Date | Float):Array<DateTimeRangeFormatPart>
+    function formatToParts(date:Date | float):Array<DateTimeFormatPart>
+    function formatRange(start:Date | float, end:Date | float):String
+    function formatRangeToParts(start:Date | float, end:Date | float):Array<DateTimeRangeFormatPart>
     /** The locale, time zone and other options selected by the runtime. */
     function resolvedOptions():ResolvedDateTimeFormatOptions
   }

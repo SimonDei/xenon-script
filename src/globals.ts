@@ -33,10 +33,10 @@ export const IMPLICIT_STATIC_MEMBERS = new Map([
 
 /** Hidden JS globals and what to use instead (reported as a hint on "cannot find"). */
 export const GLOBAL_HINTS: Record<string, { use: string; note?: string }> = {
-  parseInt: { use: "Float.parseInt" },
-  parseFloat: { use: "Float.parseFloat" },
-  isNaN: { use: "Float.isNaN", note: "the global `isNaN` converts its argument first (`isNaN('abc')` is true); `Float.isNaN` doesn't" },
-  isFinite: { use: "Float.isFinite", note: "the global `isFinite` converts its argument first; `Float.isFinite` doesn't" },
-  NaN: { use: "Float.NaN", note: "test for it with `Float.isNaN(x)`: `x == NaN` is always false" },
-  Infinity: { use: "Float.POSITIVE_INFINITY" },
+  parseInt: { use: "float.parseInt" },
+  parseFloat: { use: "float.parseFloat" },
+  isNaN: { use: "float.isNaN", note: "the global `isNaN` converts its argument first (`isNaN('abc')` is true); `float.isNaN` doesn't" },
+  isFinite: { use: "float.isFinite", note: "the global `isFinite` converts its argument first; `float.isFinite` doesn't" },
+  NaN: { use: "float.NaN", note: "test for it with `float.isNaN(x)`: `x == NaN` is always false" },
+  Infinity: { use: "float.POSITIVE_INFINITY" },
 };

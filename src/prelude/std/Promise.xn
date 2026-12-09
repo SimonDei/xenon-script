@@ -20,8 +20,8 @@ package xenon {
   /** `Promise.withResolvers()`: a promise and the functions that settle it, to call from anywhere. */
   public typedef PromiseWithResolvers<T> = {
     promise:Promise<T>,
-    resolve:(value:T) -> Void,
-    reject:(reason:*) -> Void
+    resolve:(value:T) -> void,
+    reject:(reason:*) -> void
   }
 
   public native class Promise<T> {
@@ -30,11 +30,11 @@ package xenon {
      * `new Promise((resolve, reject) => setTimeout(() => resolve(), 100))`.
      * `executor` runs at once; an exception it throws rejects the promise.
      */
-    function Promise(executor:(resolve:(value:T) -> Void, reject:(reason:*) -> Void) -> Void)
+    function Promise(executor:(resolve:(value:T) -> void, reject:(reason:*) -> void) -> void)
 
     // ---- creating settled promises ----
     /** An already fulfilled `Promise<void>`. */
-    static function resolve():Promise<Void>
+    static function resolve():Promise<void>
     /** The promise itself (`Promise.resolve(p)` is `p`). */
     static function resolve<T>(value:Promise<T>):Promise<T>
     /** An already fulfilled promise of `value`. */
@@ -71,11 +71,11 @@ package xenon {
     function catch(onRejected:(reason:*) -> T):Promise<T> const
     function catch(onRejected:(reason:*) -> Promise<T>):Promise<T> const
     /** Handles a rejection without a replacement (`p.catch(e => trace(e))`): the value is `null` then. */
-    function catch(onRejected:(reason:*) -> Void):Promise<T?> const
+    function catch(onRejected:(reason:*) -> void):Promise<T?> const
     /**
      * Runs `onFinally` once the promise settles either way; the result settles like this promise
      * (or rejects, if `onFinally` throws or returns a rejected promise).
      */
-    function finally(onFinally:() -> Void):Promise<T> const
+    function finally(onFinally:() -> void):Promise<T> const
   }
 }

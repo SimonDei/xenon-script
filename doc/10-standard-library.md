@@ -11,7 +11,7 @@ doc comments: in the editor, "go to definition" on `push` or `fetch` opens them.
 
 A few rules hold throughout:
 
-- **Counts and positions are `Int`**: `length`, `indexOf`, `charCodeAt`, `getMonth`.
+- **Counts and positions are `int`**: `length`, `indexOf`, `charCodeAt`, `getMonth`.
 - **"Maybe nothing" is nullable**: `Map.get` gives `V?`, `Array.find` and `pop` give `T?`,
   `String.match` gives `Array<String>?`. The null checks of
   [chapter 3](03-types-and-null-safety.md#getting-a-non-null-value) apply.
@@ -72,7 +72,7 @@ trace(nested.flat().length, [3, 1, 2].toSorted((a, b) => a - b), names.slice(1, 
   numbers.
 - `Array.from(iterable)`, `Array.from(iterable, mapper)` and `Array.of(…)` create arrays;
   `Array.isArray(x)` tests.
-- `keys()`, `values()` and `entries()` give iterators; `entries()` gives `Tuple<Int, T>`s.
+- `keys()`, `values()` and `entries()` give iterators; `entries()` gives `Tuple<int, T>`s.
 
 A `const Array<T>` allows only the copying and searching members (see
 [read-only views](05-classes-and-objects.md#arrays-and-the-standard-library)).
@@ -147,8 +147,8 @@ type; without a contextual type, `None` has type `Option<*>`.
 variants can contain null if their value type is nullable.
 
 ```actionscript check
-var result:Result<Int, String> = Ok(7)
-var failure:Result<Int, String> = Err('not found')
+var result:Result<int, String> = Ok(7)
+var failure:Result<int, String> = Err('not found')
 trace(result.map((value) => value * 2).unwrap())
 trace(failure.isErr(), failure.unwrapErr(), failure.unwrapOr(0))
 ```
@@ -168,7 +168,7 @@ retain both types: without context, `Ok(value)` has type `Result<T, *>` and `Err
 ## `Map` and `Set`
 
 ```actionscript check
-var scores = new Map<String, Int>()
+var scores = new Map<String, int>()
 scores.set('ann', 8).set('bob', 5)
 trace(scores.size, scores.get('ann') ?? 0, scores.get('zed') ?? 0, scores.has('bob'))
 for (var [name, score] of scores) trace(name, score)
@@ -188,7 +188,7 @@ bob 5
 2 true [ "xenon", "typed", "fast" ] [ "typed" ]
 ```
 
-`Map.get` gives `V?`: for a `Map<String, Int>`, a missing key is `null`, not `0`. A map's keys are
+`Map.get` gives `V?`: for a `Map<String, int>`, a missing key is `null`, not `0`. A map's keys are
 compared by identity (objects) or value (strings, numbers), as in JavaScript; they don't use
 `equals` or `operator==`. `Set` has the ES2025 algebra: `union`, `intersection`, `difference`,
 `symmetricDifference`, `isSubsetOf`, `isSupersetOf`, `isDisjointFrom`.
@@ -218,7 +218,7 @@ trace(squares)
 ```actionscript check
 var price = 1234.5678
 trace(price.toFixed(2), Math.round(price), Math.floor(-1.5), Math.max(3, 9, 4), Math.sqrt(16))
-trace(Float.parseFloat('3.5kg'), Float.isNaN(0 / 0), (255).toString(16), Int.MAX_VALUE, Float.isInteger(4.0))
+trace(float.parseFloat('3.5kg'), float.isNaN(0 / 0), (255).toString(16), int.MAX_VALUE, float.isInteger(4.0))
 ```
 
 ```text output
@@ -226,9 +226,9 @@ trace(Float.parseFloat('3.5kg'), Float.isNaN(0 / 0), (255).toString(16), Int.MAX
 3.5 true ff 2147483647 true
 ```
 
-Every `Math` function gives a `Float`, including `floor`, `round` and `ceil`; convert with `Int(…)`
-when an integer is needed. `Int.MAX_VALUE`/`MIN_VALUE` (and those of `UInt`, `Short`, `Byte`) are
-compile-time constants. The `Number` global is called `Float` in XenonScript.
+Every `Math` function gives a `float`, including `floor`, `round` and `ceil`; convert with `int(…)`
+when an integer is needed. `int.MAX_VALUE`/`MIN_VALUE` (and those of `uint`, `short`, `byte`) are
+compile-time constants. The `Number` global is called `float` in XenonScript.
 
 ## Dates
 
@@ -244,7 +244,7 @@ trace(later.toISOString().slice(0, 10), later.getTime() - d.getTime())
 2024-03-01 86400000
 ```
 
-The getters give `Int`s, time values (`getTime`, `Date.now`, `Date.UTC`) `Float`s. Dates are
+The getters give `int`s, time values (`getTime`, `Date.now`, `Date.UTC`) `float`s. Dates are
 compared through `getTime()`. Without `UTC` in the name, getters and setters use the local time
 zone. An invalid date (`new Date('nonsense')`) makes the getters return `NaN`, as in JavaScript.
 
@@ -267,7 +267,7 @@ cast `Intl` to `*` for APIs not yet declared.
 ## JSON
 
 ```actionscript check
-typedef Settings = { theme:String, ?size:Int }
+typedef Settings = { theme:String, ?size:int }
 
 public class Main {
   public function Main() {
@@ -292,7 +292,7 @@ is checked at runtime), or check its fields one by one when the data comes from 
 ## `Object`
 
 ```actionscript check
-var ages:Record<String, Int> = { ann: 31, bob: 27 }
+var ages:Record<String, int> = { ann: 31, bob: 27 }
 trace(Object.keys(ages), Object.values(ages), Object.entries(ages).length)
 var frozen = Object.freeze({ x: 1 })
 trace(Object.isFrozen(frozen), Object.hasOwn(ages, 'ann'))
@@ -315,12 +315,12 @@ public class Main {
     void Main.run()
   }
 
-  public static function delay(ms:Int):Promise<Void> {
+  public static function delay(ms:int):Promise<void> {
     return new Promise((resolve, reject) => { setTimeout(() => resolve(), ms) })
   }
 
-  public static async function run():Promise<Void> {
-    var failing:Promise<Int> = Promise.reject(new Exception('no'))
+  public static async function run():Promise<void> {
+    var failing:Promise<int> = Promise.reject(new Exception('no'))
     var results = await Promise.allSettled([Promise.resolve(1), failing])
     trace(results.map((r) => r.status))
     var fastest = await Promise.race([Main.delay(20).then((v) => 'slow'), Main.delay(1).then((v) => 'fast')])
@@ -341,7 +341,7 @@ microtask
 
 `Promise<T>` has the constructor, `then` (with and without a rejection handler), `catch`,
 `finally`, and the statics `resolve`, `reject`, `all`, `allSettled`, `race`, `any` and
-`withResolvers`. Timers (`setTimeout`, `setInterval`, their `clear…` functions) take `Float`
+`withResolvers`. Timers (`setTimeout`, `setInterval`, their `clear…` functions) take `float`
 delays. See [chapter 7](07-async-errors-and-resources.md#async-functions) for `async`/`await`.
 
 ## Fetch, files and binary data
@@ -389,10 +389,10 @@ false
 `removeEventListener` and `dispatchEvent`:
 
 ```actionscript check
-typedef Saved = { id:Int, title:String }
+typedef Saved = { id:int, title:String }
 
 class Store extends EventTarget {
-  public function save(id:Int):Void {
+  public function save(id:int):void {
     dispatchEvent(new CustomEvent<Saved>('saved', { detail: { id: id, title: 'Draft' } }))
   }
 }
@@ -460,7 +460,7 @@ Some details:
   ```actionscript
   [CustomElement('x-counter')]
   public class Counter extends HTMLElement {
-    public function connectedCallback():Void { textContent = 'Ready' }
+    public function connectedCallback():void { textContent = 'Ready' }
   }
   ```
 
@@ -494,10 +494,10 @@ automatically tracks the signals it reads, including reads inside functions it c
 
 ```actionscript
 class Counter extends HTMLElement {
-  private final count:Signal<Int> = new Signal<Int>(0)
-  private var initialized:Bool = false
+  private final count:Signal<int> = new Signal<int>(0)
+  private var initialized:bool = false
 
-  public function connectedCallback():Void {
+  public function connectedCallback():void {
     if (initialized) return
     initialized = true
     replaceChildren(<div>
@@ -506,7 +506,7 @@ class Counter extends HTMLElement {
     </div>)
   }
 
-  private function increment():Void { count.value++ }
+  private function increment():void { count.value++ }
 }
 ```
 
@@ -575,9 +575,9 @@ JavaScript globals without declarations remain untyped (`*`) until the standard 
 
 ## Exercises
 
-1. Count the words of a text with a `Map<String, Int>` and print the three most frequent.
+1. Count the words of a text with a `Map<String, int>` and print the three most frequent.
 2. Parse a JSON array of `{ name, age }` objects into a typed array and sort it by age.
-3. Write `async function timeout<T>(p:Promise<T>, ms:Int):Promise<T>` with `Promise.race`.
+3. Write `async function timeout<T>(p:Promise<T>, ms:int):Promise<T>` with `Promise.race`.
 4. Build a URL with three query parameters from a `Record<String, String>`.
 
 See [`examples/std`](../examples/std) and

@@ -5,14 +5,14 @@
 // Typing: positions and counts are `int`; a result that may be missing (`pop()` on an empty array,
 // `find` without a hit, `at` out of range) is `T?`: `nums.pop() ?? 0`, `if (var n:int = nums.pop())`.
 // (Indexing `a[i]` is typed `T` and not checked.)
-// `sort` comparators return a `Float` (an `int` fits). `new Array<T>()` is unchecked.
+// `sort` comparators return a `float` (an `int` fits). `new Array<T>()` is unchecked.
 // Not declared: `copyWithin`, `flat` with a depth (`flat()` returns `Array<*>`), `toLocaleString`
 // with arguments, `Array.fromAsync`; use `(array as *)`.
 package xenon {
   public native class Array<T> implements Iterable<T> {
     // ---- statics ----
     /** Is `value` an array? (A runtime test; `x is Array` is the same.) */
-    static function isArray(value:*):Bool
+    static function isArray(value:*):bool
     static function of<T>(...items:Array<T>):Array<T>
     /** A new array from an array, a set or an iterator. */
     static function from<T>(source:Array<T>):Array<T>
@@ -23,99 +23,99 @@ package xenon {
     /** The characters of a string. */
     static function from(source:String):Array<String>
     /** Maps while copying: `Array.from(names, (n, i) => …)`. */
-    static function from<T, U>(source:Array<T>, mapper:(item:T, index:Int) -> U):Array<U>
-    static function from<T, U>(source:Set<T>, mapper:(item:T, index:Int) -> U):Array<U>
-    static function from<T, U>(source:Iterator<T>, mapper:(item:T, index:Int) -> U):Array<U>
-    static function from<T, U>(source:Iterable<T>, mapper:(item:T, index:Int) -> U):Array<U>
+    static function from<T, U>(source:Array<T>, mapper:(item:T, index:int) -> U):Array<U>
+    static function from<T, U>(source:Set<T>, mapper:(item:T, index:int) -> U):Array<U>
+    static function from<T, U>(source:Iterator<T>, mapper:(item:T, index:int) -> U):Array<U>
+    static function from<T, U>(source:Iterable<T>, mapper:(item:T, index:int) -> U):Array<U>
     /** An array-like object: `Array.from({ length: 3 }, (_, i) => i * 2)`. */
-    static function from<U>(source:{ length:Int }, mapper:(item:*, index:Int) -> U):Array<U>
+    static function from<U>(source:{ length:int }, mapper:(item:*, index:int) -> U):Array<U>
 
     // ---- size ----
     /** Number of elements. Assigning a smaller value cuts the array; a larger one adds empty slots. */
-    var length:Int
+    var length:int
 
     // ---- adding and removing (these change the array) ----
     /** Appends items; returns the new length. */
-    function push(...items:Array<T>):Int
+    function push(...items:Array<T>):int
     /** Removes and returns the last element; `null` if the array is empty. */
     function pop():T?
     /** Removes and returns the first element; `null` if the array is empty. */
     function shift():T?
     /** Inserts items at the start; returns the new length. */
-    function unshift(...items:Array<T>):Int
+    function unshift(...items:Array<T>):int
     /** Removes everything from `start` on; returns the removed elements. */
-    function splice(start:Int):Array<T>
-    function splice(start:Int, deleteCount:Int):Array<T>
+    function splice(start:int):Array<T>
+    function splice(start:int, deleteCount:int):Array<T>
     /** Removes `deleteCount` elements at `start` and inserts `items` there; returns the removed ones. */
-    function splice(start:Int, deleteCount:Int, ...items:Array<T>):Array<T>
+    function splice(start:int, deleteCount:int, ...items:Array<T>):Array<T>
     /** Reverses in place; returns the array itself. */
     function reverse():Array<T>
     /** Sorts in place (by the strings' order, `10 < 9`!); give a comparator for numbers. */
     function sort():Array<T>
     /** Sorts in place; `compare(a, b)` is negative, 0 or positive. Returns the array itself. */
-    function sort(compare:(a:T, b:T) -> Float):Array<T>
+    function sort(compare:(a:T, b:T) -> float):Array<T>
     function fill(value:T):Array<T>
-    function fill(value:T, start:Int):Array<T>
-    function fill(value:T, start:Int, end:Int):Array<T>
+    function fill(value:T, start:int):Array<T>
+    function fill(value:T, start:int, end:int):Array<T>
 
     // ---- copies (the array stays unchanged) ----
     [NoDiscard('returns a new array; this one is unchanged')]
     function slice():Array<T> const
-    function slice(start:Int):Array<T> const
-    function slice(start:Int, end:Int):Array<T> const
+    function slice(start:int):Array<T> const
+    function slice(start:int, end:int):Array<T> const
     [NoDiscard('returns a new array; this one is unchanged')]
     function concat(...others:Array<Array<T>>):Array<T> const
     [NoDiscard('returns a new array; this one is unchanged')]
     function toReversed():Array<T> const
     [NoDiscard('returns a new array; this one is unchanged')]
     function toSorted():Array<T> const
-    function toSorted(compare:(a:T, b:T) -> Float):Array<T> const
+    function toSorted(compare:(a:T, b:T) -> float):Array<T> const
     [NoDiscard('returns a new array; this one is unchanged')]
-    function toSpliced(start:Int, deleteCount:Int, ...items:Array<T>):Array<T> const
+    function toSpliced(start:int, deleteCount:int, ...items:Array<T>):Array<T> const
     /** A copy with the element at `index` replaced (throws a `RangeError` out of range). */
     [NoDiscard('returns a new array; this one is unchanged')]
-    function with(index:Int, value:T):Array<T> const
+    function with(index:int, value:T):Array<T> const
     /** One level of nesting removed; the result's elements are untyped. */
     [NoDiscard('returns a new array; this one is unchanged')]
     function flat():Array<*> const
 
     // ---- reading ----
     /** Like `a[index]`, but negative indexes count from the end: `a.at(-1)` is the last element. */
-    function at(index:Int):T? const
-    function indexOf(item:T, from:Int = 0):Int const
-    function lastIndexOf(item:T):Int const
-    function lastIndexOf(item:T, from:Int):Int const
-    function includes(item:T, from:Int = 0):Bool const
+    function at(index:int):T? const
+    function indexOf(item:T, from:int = 0):int const
+    function lastIndexOf(item:T):int const
+    function lastIndexOf(item:T, from:int):int const
+    function includes(item:T, from:int = 0):bool const
     /** The elements as text, joined by `separator`. */
     function join(separator:String = ','):String const
     function toString():String const
 
     // ---- callbacks: `(item, index, array)`; shorter parameter lists are fine ----
-    function forEach(callback:(item:T, index:Int, array:const Array<T>) -> Void):Void const
+    function forEach(callback:(item:T, index:int, array:const Array<T>) -> void):void const
     [NoDiscard('returns a new array; this one is unchanged')]
-    function map<U>(callback:(item:T, index:Int, array:const Array<T>) -> U):Array<U> const
+    function map<U>(callback:(item:T, index:int, array:const Array<T>) -> U):Array<U> const
     [NoDiscard('returns a new array; this one is unchanged')]
-    function flatMap<U>(callback:(item:T, index:Int, array:const Array<T>) -> Array<U>):Array<U> const
+    function flatMap<U>(callback:(item:T, index:int, array:const Array<T>) -> Array<U>):Array<U> const
     [NoDiscard('returns a new array; this one is unchanged')]
-    function filter(test:(item:T, index:Int, array:const Array<T>) -> Bool):Array<T> const
-    function some(test:(item:T, index:Int, array:const Array<T>) -> Bool):Bool const
-    function every(test:(item:T, index:Int, array:const Array<T>) -> Bool):Bool const
+    function filter(test:(item:T, index:int, array:const Array<T>) -> bool):Array<T> const
+    function some(test:(item:T, index:int, array:const Array<T>) -> bool):bool const
+    function every(test:(item:T, index:int, array:const Array<T>) -> bool):bool const
     /** The first element passing `test`, or `null`. */
-    function find(test:(item:T, index:Int, array:const Array<T>) -> Bool):T? const
+    function find(test:(item:T, index:int, array:const Array<T>) -> bool):T? const
     /** Its position, or -1. */
-    function findIndex(test:(item:T, index:Int, array:const Array<T>) -> Bool):Int const
-    function findLast(test:(item:T, index:Int, array:const Array<T>) -> Bool):T? const
-    function findLastIndex(test:(item:T, index:Int, array:const Array<T>) -> Bool):Int const
+    function findIndex(test:(item:T, index:int, array:const Array<T>) -> bool):int const
+    function findLast(test:(item:T, index:int, array:const Array<T>) -> bool):T? const
+    function findLastIndex(test:(item:T, index:int, array:const Array<T>) -> bool):int const
     /** Folds from the left without a start value (throws a `TypeError` on an empty array). */
-    function reduce(callback:(accumulator:T, item:T, index:Int, array:const Array<T>) -> T):T const
-    function reduce<U>(callback:(accumulator:U, item:T, index:Int, array:const Array<T>) -> U, initial:U):U const
-    function reduceRight(callback:(accumulator:T, item:T, index:Int, array:const Array<T>) -> T):T const
-    function reduceRight<U>(callback:(accumulator:U, item:T, index:Int, array:const Array<T>) -> U, initial:U):U const
+    function reduce(callback:(accumulator:T, item:T, index:int, array:const Array<T>) -> T):T const
+    function reduce<U>(callback:(accumulator:U, item:T, index:int, array:const Array<T>) -> U, initial:U):U const
+    function reduceRight(callback:(accumulator:T, item:T, index:int, array:const Array<T>) -> T):T const
+    function reduceRight<U>(callback:(accumulator:U, item:T, index:int, array:const Array<T>) -> U, initial:U):U const
 
     // ---- iterators ----
-    function keys():Iterator<Int> const
+    function keys():Iterator<int> const
     function values():Iterator<T> const
     /** `[index, item]` pairs. */
-    function entries():Iterator<Tuple<Int, T>> const
+    function entries():Iterator<Tuple<int, T>> const
   }
 }

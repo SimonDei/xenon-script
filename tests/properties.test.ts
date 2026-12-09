@@ -22,7 +22,7 @@ class Person implements INamed {
     set => label = value.trim()
   }
 
-  public var age:Int = 0 {
+  public var age:int = 0 {
     set => {
       if (value < 0) throw new ArgumentException(nameof(value))
       age = value
@@ -47,7 +47,7 @@ class Person implements INamed {
   /** Implements the interface's getter. */
   public var name:String = 'anon' { set => name = value.toLowerCase() }
 
-  public static var created:Int = 0 { set => created = value < 0 ? 0 : value }
+  public static var created:int = 0 { set => created = value < 0 ? 0 : value }
 
   public function Person() { created = created + 1 }
 }
@@ -89,11 +89,11 @@ test("property mistakes are reported", () => {
     set => trace(value)
   }
   public var b = 1 { set => b = value }
-  public final c:Int = 1 { get => c }
+  public final c:int = 1 { get => c }
   public var d:String {
     set => d = value
   }
-  public var e:Int = 0 { get => 1; get => 2 }
+  public var e:int = 0 { get => 1; get => 2 }
   public function Bad() {}
 }
 public class Main { public function Main() {} }

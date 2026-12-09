@@ -1,15 +1,15 @@
-error[X0604]: no overload of `stringify` accepts (*, Int)
+error[X0604]: no overload of `stringify` accepts (*, int)
  --> std-json.xn:5:13
   |
 5 |       trace(JSON.stringify(data, 2))                  // JS habit: indent without a replacer
   |             ^^^^^^^^^^^^^^ no matching overload
   |
-  = note: `stringify(value:*, replacer:Null<(key:String, value:*) -> *> = null, space:Int = 0):String`
+  = note: `stringify(value:*, replacer:Null<(key:String, value:*) -> *> = null, space:int = 0):String`
   = note: `stringify(value:*, replacer:Null<(key:String, value:*) -> *>, space:String):String`
-  = note: `stringify(value:*, keys:Array<String>, space:Int = 0):String`
+  = note: `stringify(value:*, keys:Array<String>, space:int = 0):String`
   = note: `stringify(value:*, keys:Array<String>, space:String):String`
 
-error[X0604]: no overload of `parse` accepts (Int)
+error[X0604]: no overload of `parse` accepts (int)
  --> std-json.xn:6:13
   |
 6 |       trace(JSON.parse(42), JSON.stringfy(data))
@@ -41,11 +41,11 @@ error[X0308]: mismatched types
  --> std-json.xn:8:19
   |
 8 |       var n:int = JSON.stringify(data)
-  |             ---   ^^^^^^^^^^^^^^^^^^^^ expected `Int`, found `String`
+  |             ---   ^^^^^^^^^^^^^^^^^^^^ expected `int`, found `String`
   |             |
   |             expected because of this type
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-8 |       var n:int = Int(JSON.stringify(data))
+8 |       var n:int = int(JSON.stringify(data))
   |                   ++++                    +

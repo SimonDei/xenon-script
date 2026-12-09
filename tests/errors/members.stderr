@@ -35,9 +35,9 @@ error[X0420]: cannot find type `Number`
 10 |       var t:Number = 1
    |             ^^^^^^ not found
    |
-help: Xenon calls floating-point numbers `Float`
+help: Xenon calls floating-point numbers `float`
    |
-10 |       var t:Float = 1
+10 |       var t:float = 1
    |             ~~~~~
 
 error[X0420]: cannot find type `Errror`
@@ -59,7 +59,7 @@ error[X0312]: `oops` can't return a value
   --> members.xn:19:14
    |
 17 |     private function oops():void {
-   |                             ---- declared `Void` here
+   |                             ---- declared `void` here
 ...
 19 |       return 5
    |              ^

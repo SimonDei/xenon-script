@@ -49,7 +49,7 @@ test("a program compiles a library's folder with its own and runs", async () => 
 
 test("messages name a library file by its place on disk", async () => {
   const broken = join(lib, "src", "greet", "Broken.xn");
-  await Bun.write(broken, "package greet {\n  public class Broken {\n    public function f():Int => 'x'\n  }\n}\n");
+  await Bun.write(broken, "package greet {\n  public class Broken {\n    public function f():int => 'x'\n  }\n}\n");
   try {
     const r = await xenon(app, "check");
     expect(r.code).toBe(1);

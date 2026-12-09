@@ -12,8 +12,8 @@ public class Main {
     if (var five:int = 5) trace(five)                  // never null: no binding needed
     var d:* = 3
     trace(d is int?, d as int, d as int?)
-    var flag:Boolean? = null
-    if (flag) trace('yes')                             // a condition needs a Boolean
+    var flag:bool? = null
+    if (flag) trace('yes')                             // a condition needs a bool
     var box:Box<int> = new Box<int>()
     var inside:int = box.value                         // Box<int>.value is int?
     var named:Box<String> = new Box<String>()

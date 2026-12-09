@@ -1,35 +1,35 @@
-error[X0310]: condition must be a `Bool`
+error[X0310]: condition must be a `bool`
  --> conditions.xn:6:11
   |
 6 |       if (count) trace('yes')
-  |           ^^^^^ expected `Bool`, found `Int`
+  |           ^^^^^ expected `bool`, found `int`
   |
 help: compare explicitly
   |
 6 |       if (count != 0) trace('yes')
   |                +++++
 
-error[X0310]: condition must be a `Bool`
+error[X0310]: condition must be a `bool`
  --> conditions.xn:7:14
   |
 7 |       while (name) {}
-  |              ^^^^ expected `Bool`, found `String`
+  |              ^^^^ expected `bool`, found `String`
   |
 help: a `String` is true in JavaScript when it isn't empty: compare explicitly
   |
 7 |       while (name != '') {}
   |                  ++++++
 
-error[X0315]: `&&` needs `Boolean` operands
+error[X0315]: `&&` needs `bool` operands
  --> conditions.xn:8:24
   |
 8 |       if (count > 0 && name) trace('both')
   |                        ^^^^ this is `String`
 
-warning[X0317]: `??` has no effect: `Int` can never be null
+warning[X0317]: `??` has no effect: `int` can never be null
  --> conditions.xn:9:25
   |
 9 |       var x:int = count ?? 1
   |                   ----- ^^
   |                   |
-  |                   `Int`
+  |                   `int`

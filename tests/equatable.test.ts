@@ -9,13 +9,13 @@ const out = join(import.meta.dir, ".equatable-out");
 afterAll(() => Promise.all([rm(out, { recursive: true, force: true }), rm(join(import.meta.dir, ".equatable-ts"), { recursive: true, force: true })]));
 
 const code = `class Money implements Equatable<Money> {
-  public final cents:Int
+  public final cents:int
   public final currency:String
-  public function Money(cents:Int, currency:String) {
+  public function Money(cents:int, currency:String) {
     this.cents = cents
     this.currency = currency
   }
-  public function equals(other:Money):Bool => cents == other.cents && currency == other.currency
+  public function equals(other:Money):bool => cents == other.cents && currency == other.currency
 }
 
 public class Main {
@@ -30,8 +30,8 @@ public class Main {
   }
 
   /** Generic code may call \`equals\` on a \`T\` constrained to \`Equatable<T>\`. */
-  public static function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):Int {
-    for (var i:Int = 0; i < items.length; i++) if (items[i].equals(x)) return i
+  public static function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):int {
+    for (var i:int = 0; i < items.length; i++) if (items[i].equals(x)) return i
     return -1
   }
 }
@@ -54,7 +54,7 @@ class Plain {
 }
 public class Main {
   public function Main() { trace(Main.same(new Plain(), new Plain())) }
-  public static function same<T extends Equatable<T>>(a:T, b:T):Bool => a.equals(b)
+  public static function same<T extends Equatable<T>>(a:T, b:T):bool => a.equals(b)
 }
 `;
   const errors = compileProject([{ path: "Main.xn", text: bad }], { main: "Main" }).diagnostics.items.filter((d) => d.severity === "error");

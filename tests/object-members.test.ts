@@ -7,7 +7,7 @@ import { typeCheck } from "./tsemit.ts";
 
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
 
-const code = `typedef Box = { width:Int, final area:Int, name:String }
+const code = `typedef Box = { width:int, final area:int, name:String }
 
 public class Main {
   public function Main() {}
@@ -18,24 +18,24 @@ public class Main {
       rows: ['b', 'a', 'c'],
       search: '',
       count: 0,
-      get total():Int { return this.rows.length; },
+      get total():int { return this.rows.length; },
       get visible():Array<String> { return this.rows.filter(r => r.includes(this.search)); },
-      set query(value:String):Void { this.search = value.trim(); },
+      set query(value:String):void { this.search = value.trim(); },
       get query():String { return this.search; },
-      function init():Void { this.count = this.count + 1; },
-      function bump(by:Int):Int { this.count = this.count + by; return this.count; },
+      function init():void { this.count = this.count + 1; },
+      function bump(by:int):int { this.count = this.count + by; return this.count; },
       async function load(id:String):Promise<String> { return id + this.rows.length; },
-      function get():Int { return 7; },
+      function get():int { return 7; },
       function: 'a key',
       async: 'another key'
     }
   }
 
   /** A literal checked against a shape: the getter computes \`area\`. */
-  public static function box(w:Int):Box {
+  public static function box(w:int):Box {
     return {
       width: w,
-      get area():Int { return w * 2; },
+      get area():int { return w * 2; },
       name: 'box'
     }
   }
@@ -78,7 +78,7 @@ test("the TypeScript output of methods and accessors type-checks", () => {
 });
 
 test("an accessor of a literal is typed against the shape it is checked against", () => {
-  const bad = `typedef Box = { final area:Int, name:String }
+  const bad = `typedef Box = { final area:int, name:String }
 public class Main {
   public function Main() {}
   public static function f():Box {
@@ -96,15 +96,15 @@ test("methods and accessors of an object literal may have an expression body (`=
   const text = `public class Main {
   public function Main() {}
   public static function run():Array<String> {
-    var rows:Array<Int> = [1, 2, 3]
+    var rows:Array<int> = [1, 2, 3]
     var log:Array<String> = []
     var o = {
       count: 2,
-      get total():Int => rows.length,
-      get first():Int? => rows.at(0),
-      set size(n:Int):Void => this.count = n,
-      function twice(n:Int):Int => n * 2,
-      function note():Void => log.push('noted')
+      get total():int => rows.length,
+      get first():int? => rows.at(0),
+      set size(n:int):void => this.count = n,
+      function twice(n:int):int => n * 2,
+      function note():void => log.push('noted')
     }
     o.size = 5
     o.note()
@@ -120,13 +120,13 @@ test("methods and accessors of an object literal may have an expression body (`=
   expect(Main.run()).toEqual(["3 1 5 8", "noted"]);
 });
 
-test("an expression body returns its promise unless the method is `async` and gives `Promise<Void>`", async () => {
+test("an expression body returns its promise unless the method is `async` and gives `Promise<void>`", async () => {
   const text = `public class Main {
-  private var done:Promise<Void> = Promise.resolve()
+  private var done:Promise<void> = Promise.resolve()
   public function Main() {}
-  public get ready():Promise<Void> => done
-  public function wait():Promise<Void> => done
-  public async function settle():Promise<Void> => await done
+  public get ready():Promise<void> => done
+  public function wait():Promise<void> => done
+  public async function settle():Promise<void> => await done
 }
 `;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });

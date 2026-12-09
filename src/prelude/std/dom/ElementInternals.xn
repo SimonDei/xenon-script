@@ -9,8 +9,8 @@
 package xenon {
   /** The validity flags of `setValidity`: each one that's `true` makes the element invalid. */
   public typedef ValidityStateFlags = {
-    ?valueMissing:Bool, ?typeMismatch:Bool, ?patternMismatch:Bool, ?tooLong:Bool, ?tooShort:Bool,
-    ?rangeUnderflow:Bool, ?rangeOverflow:Bool, ?stepMismatch:Bool, ?badInput:Bool, ?customError:Bool
+    ?valueMissing:bool, ?typeMismatch:bool, ?patternMismatch:bool, ?tooLong:bool, ?tooShort:bool,
+    ?rangeUnderflow:bool, ?rangeOverflow:bool, ?stepMismatch:bool, ?badInput:bool, ?customError:bool
   };
 
   public native class ElementInternals {
@@ -25,25 +25,25 @@ package xenon {
 
     // ---- the submitted value ----
     /** What the form submits under the element's `name`: text, or `null` for nothing. */
-    function setFormValue(value:String?):Void
+    function setFormValue(value:String?):void
     /** `state`: what `formStateRestoreCallback` gets back (when the page is restored). */
-    function setFormValue(value:String?, state:String?):Void
+    function setFormValue(value:String?, state:String?):void
     /** Several entries at once (the element's `name` isn't used). */
-    function setFormValue(value:FormData):Void
+    function setFormValue(value:FormData):void
 
     // ---- validation ----
     /** Whether the element takes part in validation (not disabled, not read-only). */
-    final willValidate:Bool
+    final willValidate:bool
     final validity:ValidityState
     final validationMessage:String
     /** Marks the element valid: `setValidity({})`. */
-    function setValidity(flags:ValidityStateFlags):Void
+    function setValidity(flags:ValidityStateFlags):void
     /** Marks it invalid with `message`, shown on `anchor` (an element of its shadow root) when reported. */
-    function setValidity(flags:ValidityStateFlags, message:String):Void
-    function setValidity(flags:ValidityStateFlags, message:String, anchor:HTMLElement):Void
+    function setValidity(flags:ValidityStateFlags, message:String):void
+    function setValidity(flags:ValidityStateFlags, message:String, anchor:HTMLElement):void
     /** Whether it's valid; fires `invalid` if not. */
-    function checkValidity():Bool
+    function checkValidity():bool
     /** Like `checkValidity`, and shows the message to the user. */
-    function reportValidity():Bool
+    function reportValidity():bool
   }
 }

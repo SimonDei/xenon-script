@@ -7,7 +7,7 @@ package {
       var d:* = null
       trace(m is Main, m as Main)
       trace(s is Main, n as Main)
-      trace(d as int, d as Boolean)
+      trace(d as int, d as bool)
       trace(d is Array<int>, d is *)
       trace(d is Mian)
       var o:Object = {}

@@ -2,10 +2,10 @@ public class Main {
   public function Main() {
     var o = {
       rows: [1],
-      get total():Int { return 1; },
-      get function size():Int { return 2; }
-      function init():Void { }
-      set query(v:String):Void { }
+      get total():int { return 1; },
+      get function size():int { return 2; }
+      function init():void { }
+      set query(v:String):void { }
     };
     trace(o);
   }

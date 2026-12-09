@@ -75,7 +75,7 @@ error[X0308]: mismatched types
    |                              ------ parameter declared here
 ...
 42 |   [Route(42)]                                       // X0308
-   |          ^^ expected `String`, found `Int`
+   |          ^^ expected `String`, found `int`
    |
 help: convert the value with `String()`
    |

@@ -1,8 +1,24 @@
+error[X0028]: `Result` is the name of a built-in type
+ --> async-return.xn:1:9
+  |
+1 | typedef Result = { mode:String, file:String }
+  |         ^^^^^^
+  |
+  = note: the prelude declares `Result` for every file; pick another name
+
+error[X0422]: `Result` needs 2 type arguments
+  --> async-return.xn:10:43
+   |
+10 |   private async function result():Promise<Result> { return json() }         // fine: `*`
+   |                                           ^^^^^^ missing type arguments
+   |
+help: for example `Result<int, int>`; `new` and `is`/`as` can leave them out
+
 error[X0308]: mismatched types
   --> async-return.xn:12:59
    |
 12 |   private async function wrong():Promise<String> { return count() }         // X0308: an `int` promise
-   |                                  ---------------          ^^^^^^^ expected `String`, found `Promise<Int>`
+   |                                  ---------------          ^^^^^^^ expected `String`, found `Promise<int>`
    |                                  |
    |                                  expected because of this return type
 
@@ -10,11 +26,27 @@ error[X0308]: mismatched types
   --> async-return.xn:13:56
    |
 13 |   private async function plain():Promise<int> { return 'x' }                // X0308: as before
-   |                                  ------------          ^^^ expected `Int`, found `String`
+   |                                  ------------          ^^^ expected `int`, found `String`
    |                                  |
    |                                  expected because of this return type
    |
-help: convert the value with `Int()`
+help: convert the value with `int()`
    |
-13 |   private async function plain():Promise<int> { return Int('x') }                // X0308: as before
+13 |   private async function plain():Promise<int> { return int('x') }                // X0308: as before
    |                                                        ++++   +
+
+error[X0422]: `Result` needs 2 type arguments
+  --> async-return.xn:14:44
+   |
+14 |   private async function literal():Promise<Result> { return { mode: 'a', file: '' } }  // fine: typed from the result
+   |                                            ^^^^^^ missing type arguments
+   |
+help: for example `Result<int, int>`; `new` and `is`/`as` can leave them out
+
+error[X0308]: mismatched types
+  --> async-return.xn:14:61
+   |
+14 |   private async function literal():Promise<Result> { return { mode: 'a', file: '' } }  // fine: typed from the result
+   |                                    ---------------          ^^^^^^^^^^^^^^^^^^^^^^^ expected `Result`, found `{ mode:String, file:String }`
+   |                                    |
+   |                                    expected because of this return type

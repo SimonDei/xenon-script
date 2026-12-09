@@ -1,4 +1,4 @@
-error[X0802]: `Int` can't be used with `using`
+error[X0802]: `int` can't be used with `using`
  --> destructors.xn:4:15
   |
 4 |       using n:int = 5
@@ -114,10 +114,10 @@ error[X0787]: `Missing` doesn't implement `dispose`
    |
   ::: <xenon prelude>/xenon/Prelude.xn:19:14
    |
-19 |     function dispose():Void
+19 |     function dispose():void
    |              ------- required by `Disposable`
    |
 help: add the missing members (the stubs throw `NotImplementedException`)
    |
- + |   public function dispose():Void { throw new NotImplementedException() }
+ + |   public function dispose():void { throw new NotImplementedException() }
 52 | }

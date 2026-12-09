@@ -1,84 +1,84 @@
 error[X0425]: cannot find `Number` in this scope
  --> std-float.xn:6:13
   |
-6 |       trace(Number.isInteger(price), new Float(3), price.toFixd(2))
+6 |       trace(Number.isInteger(price), new float(3), price.toFixd(2))
   |             ^^^^^^ not found in this scope
   |
-help: JavaScript's `Number` is called `Float` in Xenon
+help: JavaScript's `Number` is called `float` in Xenon
   |
-6 |       trace(Float.isInteger(price), new Float(3), price.toFixd(2))
+6 |       trace(float.isInteger(price), new float(3), price.toFixd(2))
   |             ~~~~~
 
-error[X0415]: `Float` can't be instantiated with `new`
+error[X0415]: `float` can't be instantiated with `new`
  --> std-float.xn:6:42
   |
-6 |       trace(Number.isInteger(price), new Float(3), price.toFixd(2))
+6 |       trace(Number.isInteger(price), new float(3), price.toFixd(2))
   |                                          ^^^^^
   |
   = note: in JavaScript this creates a wrapper object, which is always truthy and never `==` a primitive value
-help: to convert a value, call `Float(x)` without `new`
+help: to convert a value, call `float(x)` without `new`
   |
-6 -       trace(Number.isInteger(price), new Float(3), price.toFixd(2))
-6 +       trace(Number.isInteger(price), Float(3), price.toFixd(2))
+6 -       trace(Number.isInteger(price), new float(3), price.toFixd(2))
+6 +       trace(Number.isInteger(price), float(3), price.toFixd(2))
 
-error[X0426]: no member `toFixd` on `Float`
+error[X0426]: no member `toFixd` on `float`
  --> std-float.xn:6:58
   |
-6 |       trace(Number.isInteger(price), new Float(3), price.toFixd(2))
+6 |       trace(Number.isInteger(price), new float(3), price.toFixd(2))
   |                                                          ^^^^^^ unknown member
   |
 help: a member with a similar name exists: `toFixed`
   |
-6 |       trace(Number.isInteger(price), new Float(3), price.toFixed(2))
+6 |       trace(Number.isInteger(price), new float(3), price.toFixed(2))
   |                                                          ~~~~~~~
 
 error[X0308]: mismatched types
  --> std-float.xn:7:21
   |
-7 |       var big:int = Float.MAX_SAFE_INTEGER
-  |               ---   ^^^^^^^^^^^^^^^^^^^^^^ expected `Int`, found `Float`
+7 |       var big:int = float.MAX_SAFE_INTEGER
+  |               ---   ^^^^^^^^^^^^^^^^^^^^^^ expected `int`, found `float`
   |               |
   |               expected because of this type
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-7 |       var big:int = Int(Float.MAX_SAFE_INTEGER)
+7 |       var big:int = int(float.MAX_SAFE_INTEGER)
   |                     ++++                      +
 
 error[X0308]: mismatched types
   --> std-float.xn:9:24
    |
  9 |       trace(n.toString('16'), price.toPrecision(2.5), big, parsed)
-   |                        ^^^^ expected `Int`, found `String`
+   |                        ^^^^ expected `int`, found `String`
    |
-  ::: <xenon prelude>/xenon/Float.xn:12:39
+  ::: <xenon prelude>/xenon/float.xn:12:39
    |
-12 |     constexpr function toString(radix:Int = 10):String
+12 |     constexpr function toString(radix:int = 10):String
    |                                       --- parameter declared here
    |
-help: convert the value with `Int()`
+help: convert the value with `int()`
    |
- 9 |       trace(n.toString(Int('16')), price.toPrecision(2.5), big, parsed)
+ 9 |       trace(n.toString(int('16')), price.toPrecision(2.5), big, parsed)
    |                        ++++    +
 
-error[X0604]: no overload of `toPrecision` accepts (Float)
+error[X0604]: no overload of `toPrecision` accepts (float)
  --> std-float.xn:9:31
   |
 9 |       trace(n.toString('16'), price.toPrecision(2.5), big, parsed)
   |                               ^^^^^^^^^^^^^^^^^ no matching overload
   |
   = note: `toPrecision():String`
-  = note: `toPrecision(precision:Int):String`
+  = note: `toPrecision(precision:int):String`
 
 error[X0504]: `NaN` is read-only
   --> std-float.xn:10:13
    |
-10 |       Float.NaN = 0
+10 |       float.NaN = 0
    |             ^^^
    |
-  ::: <xenon prelude>/xenon/Float.xn:43:28
+  ::: <xenon prelude>/xenon/float.xn:43:28
    |
-43 |     static constexpr final NaN:Float = 0.0 / 0
+43 |     static constexpr final NaN:float = 0.0 / 0
    |                            --- declared `final` here
 
 error[X0420]: cannot find type `Number`
@@ -87,7 +87,7 @@ error[X0420]: cannot find type `Number`
 11 |       var j:Number = 1
    |             ^^^^^^ not found
    |
-help: Xenon calls floating-point numbers `Float`
+help: Xenon calls floating-point numbers `float`
    |
-11 |       var j:Float = 1
+11 |       var j:float = 1
    |             ~~~~~

@@ -15,7 +15,7 @@ package xenon {
       return state
     }
 
-    private static function owned(owner:*, node:*):Bool {
+    private static function owned(owner:*, node:*):bool {
       while (node) {
         if (node == owner) return true
         node = node.parentNode || (node.nodeType == 11 && 'host' in node ? node.host : null)
@@ -29,7 +29,7 @@ package xenon {
       throw new TypeError('A reactive HTML child must be a text value')
     }
 
-    private static function listNodes(value:*, result:*):Void {
+    private static function listNodes(value:*, result:*):void {
       if (value == null || typeof value == 'boolean') return
       if (typeof Node != 'undefined' && value is Node) {
         if (value.nodeType == 11) {
@@ -40,7 +40,7 @@ package xenon {
       } else result.push(document.createTextNode(String(value)))
     }
 
-    private static function renderList(binding:*, value:*):Void {
+    private static function renderList(binding:*, value:*):void {
       var end:* = binding.end
       var parent:* = binding.node.parentNode
       if (!end || !parent || end.parentNode != parent) throw new Error('Reactive list anchors must share a parent')
@@ -55,7 +55,7 @@ package xenon {
       listNodes(value, flattened)
       var next:* = []
       var nextSet:* = new Set()
-      for (var i:Int = flattened.length - 1; i >= 0; i--) {
+      for (var i:int = flattened.length - 1; i >= 0; i--) {
         var child:* = flattened[i]
         if (!nextSet.has(child)) {
           nextSet.add(child)
@@ -63,7 +63,7 @@ package xenon {
         }
       }
       next.reverse()
-      for (var j:Int = 0; j < next.length; j++) {
+      for (var j:int = 0; j < next.length; j++) {
         var previous:* = old[j]
         if (previous && binding.reusable && binding.rendered.has(previous)
             && !nextSet.has(previous) && previous.isEqualNode(next[j])) {
@@ -74,7 +74,7 @@ package xenon {
       }
       for (var previous:* of old) if (!nextSet.has(previous)) parent.removeChild(previous)
       var before:* = end
-      for (var k:Int = next.length - 1; k >= 0; k--) {
+      for (var k:int = next.length - 1; k >= 0; k--) {
         var child:* = next[k]
         if (child.parentNode != parent || child.nextSibling != before) parent.insertBefore(child, before)
         before = child
@@ -82,7 +82,7 @@ package xenon {
       binding.rendered = nextSet
     }
 
-    private static function stop(binding:*):Void {
+    private static function stop(binding:*):void {
       if (!binding.active) return
       binding.active = false
       binding.dirty = true
@@ -91,17 +91,17 @@ package xenon {
       binding.observation.stop()
     }
 
-    private static function read(binding:*):Void {
+    private static function read(binding:*):void {
       var value:* = binding.observation.refresh()
       binding.apply(value)
       binding.dirty = false
     }
 
-    private static function queue(binding:*):Void {
+    private static function queue(binding:*):void {
       if (!binding.active || binding.queued) return
       binding.queued = true
       var epoch:* = binding.epoch
-      queueMicrotask(():Void => {
+      queueMicrotask(():void => {
         if (!binding.active || binding.epoch != epoch) return
         binding.queued = false
         if (!owned(binding.owner, binding.node)) {
@@ -112,7 +112,7 @@ package xenon {
       })
     }
 
-    private static function visit(owner:*, node:*, s:*):Void {
+    private static function visit(owner:*, node:*, s:*):void {
       var bindings:* = nodes.get(node)
       if (bindings) for (var binding:* of bindings) if (binding.owner == owner) s.bindings.add(binding)
       for (var child:* of node.childNodes) visit(owner, child, s)
@@ -120,7 +120,7 @@ package xenon {
       if (shadow) visit(owner, shadow, s)
     }
 
-    private static function pause(owner:*):Void {
+    private static function pause(owner:*):void {
       if (owners == null) return
       var s:* = owners.get(owner)
       if (!s) return
@@ -131,7 +131,7 @@ package xenon {
       }
     }
 
-    private static function sync(owner:*):Void {
+    private static function sync(owner:*):void {
       if (owners == null) return
       var s:* = owners.get(owner)
       if (!s) return
@@ -146,7 +146,7 @@ package xenon {
       if (!s.observer) {
         var observer:* = owner.ownerDocument.defaultView?.MutationObserver
         if (!observer) throw new Error('Reactive HTML bindings require MutationObserver')
-        s.observer = new observer(():Void => sync(owner))
+        s.observer = new observer(():void => sync(owner))
       }
       s.observer.disconnect()
       for (var root:* of s.roots) if (!owned(owner, root)) s.roots.delete(root)
@@ -187,7 +187,7 @@ package xenon {
       return type
     }
 
-    private static function register(binding:*):Void {
+    private static function register(binding:*):void {
       binding.observation.start()
       if (nodes == null) nodes = new WeakMap()
       var bindings:* = nodes.get(binding.node)
@@ -197,17 +197,17 @@ package xenon {
       }
       bindings.add(binding)
       state(binding.owner).bindings.add(binding)
-      queueMicrotask(():Void => sync(binding.owner))
+      queueMicrotask(():void => sync(binding.owner))
     }
 
-    public static function child(owner:HTMLElement, read:() -> *, list:Bool, reusable:Bool):* {
+    public static function child(owner:HTMLElement, read:() -> *, list:bool, reusable:bool):* {
       var binding:* = null
-      var observation:* = Signal.observe(read, ():Void => queue(binding))
+      var observation:* = Signal.observe(read, ():void => queue(binding))
       if (!observation.hasSignals) return observation.value
       var node:* = list ? document.createComment('xenon-list') : document.createTextNode(text(observation.value))
       var end:* = list ? document.createComment('/xenon-list') : null
       binding = { owner: owner, node: node, end: end, reusable: reusable, rendered: new Set(),
-        apply: (value:*):Void => {
+        apply: (value:*):void => {
           if (end) renderList(binding, value)
           else node.data = text(value)
         },
@@ -225,10 +225,10 @@ package xenon {
 
     public static function attribute(owner:HTMLElement, read:() -> *):* {
       var binding:* = null
-      var observation:* = Signal.observe(read, ():Void => queue(binding))
+      var observation:* = Signal.observe(read, ():void => queue(binding))
       if (!observation.hasSignals) return observation.value
       if (marker == null) marker = Symbol()
-      return { [marker]: true, owner: owner, observation: observation, attach: (value:*):Void => { binding = value } }
+      return { [marker]: true, owner: owner, observation: observation, attach: (value:*):void => { binding = value } }
     }
 
     public static function element(tag:String, attrs:*, ...children:Array<*>):HTMLElement {
@@ -244,7 +244,7 @@ package xenon {
       for (var pair:* of bound) {
         var name:* = pair[0]
         var attribute:* = pair[1]
-        var apply = (value:*):Void => {
+        var apply = (value:*):void => {
           if (value == null || value == false) node.removeAttribute(name)
           else node.setAttribute(name, value == true ? '' : String(value))
         }

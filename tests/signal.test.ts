@@ -8,22 +8,22 @@ import { typeCheck } from "./tsemit.ts";
 
 const source = `public class Main {
   public function Main() {}
-  public static function define():Void {
+  public static function define():void {
     customElements.define('x-signal-counter', Counter)
   }
 }
 
 class Counter extends HTMLElement {
-  private final count:Signal<Int> = new Signal<Int>(0)
-  private var initialized:Bool = false
+  private final count:Signal<int> = new Signal<int>(0)
+  private var initialized:bool = false
 
-  public function connectedCallback():Void {
+  public function connectedCallback():void {
     if (initialized) return
     initialized = true
     replaceChildren(<div><span>{count.value}</span><input /><button onclick={increment}>Add</button></div>)
   }
 
-  private function increment():Void { count.value++ }
+  private function increment():void { count.value++ }
 }
 `;
 
@@ -153,24 +153,24 @@ test("targeted signal binding preserves DOM and cleans up on disconnect", async 
 test("bindings track changing dependencies and follow removed and reinserted nodes", async () => {
   const text = `public class Main {
   public function Main() {}
-  public static function define():Void { customElements.define('x-tracked', Tracked) }
+  public static function define():void { customElements.define('x-tracked', Tracked) }
 }
 class Tracked extends HTMLElement {
-  public final a:Signal<Int> = new Signal<Int>(1)
-  public final b:Signal<Int> = new Signal<Int>(2)
-  public final selectA:Signal<Bool> = new Signal<Bool>(true)
-  public var reads:Int = 0
-  private var initialized:Bool = false
-  public function selected():Int {
+  public final a:Signal<int> = new Signal<int>(1)
+  public final b:Signal<int> = new Signal<int>(2)
+  public final selectA:Signal<bool> = new Signal<bool>(true)
+  public var reads:int = 0
+  private var initialized:bool = false
+  public function selected():int {
     reads++
     return selectA.value ? a.value : b.value
   }
-  public get current():Int => selected()
+  public get current():int => selected()
   public function makeNode():HTMLElement {
     var value = a.value
     return <b>{value}</b>
   }
-  public function connectedCallback():Void {
+  public function connectedCallback():void {
     if (initialized) return
     initialized = true
     replaceChildren(<div><span>{current}</span><p>{a.value + b.value}</p><input value={a.value} />{makeNode()}</div>)
@@ -228,18 +228,18 @@ class Tracked extends HTMLElement {
 test("signal-backed attributes update together and follow their element's lifecycle", async () => {
   const text = `public class Main {
   public function Main() {}
-  public static function define():Void { customElements.define('x-attrs', Attrs) }
+  public static function define():void { customElements.define('x-attrs', Attrs) }
 }
 class Attrs extends HTMLElement {
   public final a:Signal<String> = new Signal<String>('one')
   public final b:Signal<String> = new Signal<String>('other')
-  public final selectA:Signal<Bool> = new Signal<Bool>(true)
-  public final enabled:Signal<Bool> = new Signal<Bool>(true)
+  public final selectA:Signal<bool> = new Signal<bool>(true)
+  public final enabled:Signal<bool> = new Signal<bool>(true)
   public final optional:Signal<String?> = new Signal<String?>('present')
-  public final state:Signal<{ on:Bool }> = new Signal({ on: true })
-  public var plain:Int = 1
-  private var initialized:Bool = false
-  public function connectedCallback():Void {
+  public final state:Signal<{ on:bool }> = new Signal({ on: true })
+  public var plain:int = 1
+  private var initialized:bool = false
+  public function connectedCallback():void {
     if (initialized) return
     initialized = true
     replaceChildren(<button class={selectA.value ? a.value : b.value}
@@ -316,10 +316,10 @@ class Attrs extends HTMLElement {
 test("nonreactive object attributes are not mistaken for bindings before marker initialization", async () => {
   const text = `public class Main {
   public function Main() { define() }
-  public static function define():Void { customElements.define('x-plain-attr', Plain) }
+  public static function define():void { customElements.define('x-plain-attr', Plain) }
 }
 class Plain extends HTMLElement {
-  public function connectedCallback():Void {
+  public function connectedCallback():void {
     replaceChildren(<div title={String(1)} {...{ 'data-object': { 'null': true } }}></div>)
   }
 }`;
@@ -341,7 +341,7 @@ class Plain extends HTMLElement {
 
 const listSource = `public class Main {
   public function Main() {}
-  public static function define():Void { customElements.define('x-signal-list', List) }
+  public static function define():void { customElements.define('x-signal-list', List) }
 }
 class List extends HTMLElement {
   public final items:Signal<Array<String>> = new Signal<Array<String>>([])
@@ -349,8 +349,8 @@ class List extends HTMLElement {
   public final nodes:Signal<Array<HTMLElement>> = new Signal<Array<HTMLElement>>([])
   public final suffix:Signal<String> = new Signal<String>('!')
   public var chosen:String = ''
-  private var initialized:Bool = false
-  public function connectedCallback():Void {
+  private var initialized:bool = false
+  public function connectedCallback():void {
     if (initialized) return
     initialized = true
     replaceChildren(<div>
@@ -363,7 +363,7 @@ class List extends HTMLElement {
       <aside>{nodes.value}</aside>
     </div>)
   }
-  private function pick(item:String):Void { chosen = item }
+  private function pick(item:String):void { chosen = item }
 }`;
 
 test("signal arrays reconcile by position and update event handlers", async () => {
@@ -485,20 +485,20 @@ test("signal array bindings emit valid TypeScript", () => {
 test("inherited bindings work in closed shadow roots across connection changes", async () => {
   const text = `public class Main {
   public function Main() {}
-  public static function define():Void { customElements.define('x-inherited-signal', Child) }
+  public static function define():void { customElements.define('x-inherited-signal', Child) }
 }
 class Parent extends HTMLElement {
-  public final n:Signal<Int> = new Signal<Int>(1)
+  public final n:Signal<int> = new Signal<int>(1)
   private final root:ShadowRoot
   public function Parent() {
     super()
     root = attachShadow({ mode: 'closed' })
   }
-  public function render():Void { root.replaceChildren(<span>{n.value}</span>) }
+  public function render():void { root.replaceChildren(<span>{n.value}</span>) }
   public function getRoot():ShadowRoot => root
 }
 class Child extends Parent {
-  public function connectedCallback():Void {}
+  public function connectedCallback():void {}
 }`;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
   expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);
@@ -573,21 +573,21 @@ test("bundles omit unused or unnecessary signal bindings and preserve reactive c
   };
   const unused = await bundled(`public class Main { public function Main() {} }
 class Counter extends HTMLElement {
-  private var count:Signal<Int> = new Signal<Int>(0)
+  private var count:Signal<int> = new Signal<int>(0)
   public function render():HTMLElement => <span>{count.value}</span>
 }`);
   const unusedWithHtml = await bundled(`public class Main {
   public function Main() { var element = <div>hello</div> }
 }
 class Counter extends HTMLElement {
-  private var count:Signal<Int> = new Signal<Int>(0)
+  private var count:Signal<int> = new Signal<int>(0)
   public function render():HTMLElement => <span title={count.value}></span>
 }`);
   const constant = await bundled(`public class Main {
   public function Main() { customElements.define('x-constant', Constant) }
 }
 class Constant extends HTMLElement {
-  public function connectedCallback():Void {
+  public function connectedCallback():void {
     var title = 'hello'
     replaceChildren(<div><span>{1 + 2}</span><span>{title}</span></div>)
   }
@@ -596,8 +596,8 @@ class Constant extends HTMLElement {
   public function Main() { customElements.define('x-plain', Plain) }
 }
 class Plain extends HTMLElement {
-  private var count:Int = 0
-  public function connectedCallback():Void { replaceChildren(<div><span>{count}</span><b>{this.count}</b></div>) }
+  private var count:int = 0
+  public function connectedCallback():void { replaceChildren(<div><span>{count}</span><b>{this.count}</b></div>) }
 }`);
   for (const code of [unused, unusedWithHtml, constant, plainFields]) {
     for (const name of ["class Signal", "class HtmlBindings"]) {
@@ -609,7 +609,7 @@ class Plain extends HTMLElement {
 
   const signalOnly = await bundled(`public class Main {
   public function Main() {
-    var value = new Signal<Int>(0)
+    var value = new Signal<int>(0)
     trace(value.value)
   }
 }`);
@@ -620,9 +620,9 @@ class Plain extends HTMLElement {
   public function Main() { customElements.define('x-bundled-counter', Counter) }
 }
 class Counter extends HTMLElement {
-  public final count:Signal<Int> = new Signal<Int>(0)
-  public function current():Int => count.value
-  public function connectedCallback():Void { replaceChildren(<span>{current()}</span>) }
+  public final count:Signal<int> = new Signal<int>(0)
+  public function current():int => count.value
+  public function connectedCallback():void { replaceChildren(<span>{current()}</span>) }
 }`);
   expect(reactive).toContain("class Signal");
   expect(reactive).toContain("class HtmlBindings");
@@ -648,8 +648,8 @@ test("unused components with static side effects retain their lifecycle setup", 
 class Counter extends HTMLElement {
   public static var saved:Class<Counter> = Counter
   static { (globalThis as *).savedCounter = Counter }
-  public var count:Signal<Int> = new Signal<Int>(0)
-  public function connectedCallback():Void { replaceChildren(<span>{count.value}</span>) }
+  public var count:Signal<int> = new Signal<int>(0)
+  public function connectedCallback():void { replaceChildren(<span>{count.value}</span>) }
 }`;
   const result = compileProject([{ path: "Main.xn", text }], { main: "Main" });
   expect(result.diagnostics.items.filter((d) => d.severity === "error")).toEqual([]);

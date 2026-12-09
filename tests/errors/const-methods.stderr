@@ -98,7 +98,7 @@ error[X0905]: cannot use non-const method `push` through a `const Array`
    |
   ::: <xenon prelude>/xenon/Array.xn:39:14
    |
-39 |     function push(...items:Array<T>):Int
+39 |     function push(...items:Array<T>):int
    |              ---- `push` is not `const`
    |
    = note: a `const Array` can only use `const` methods and getters; mark `push` `const` if it doesn't change the object
@@ -130,10 +130,10 @@ error[X0903]: setters can't be `const`
 error[X0788]: `Square.area` doesn't match `IShape.area`
   --> const-methods.xn:39:19
    |
-35 |   function area():Float const
+35 |   function area():float const
    |            ---- required by this interface member
 ...
-39 |   public function area():Float { return 1 }
+39 |   public function area():float { return 1 }
    |                   ^^^^
    |
    = note: the interface member is `const`, so the implementation must be `const` too

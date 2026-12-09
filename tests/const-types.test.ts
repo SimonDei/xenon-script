@@ -10,19 +10,19 @@ const errors = (result: ReturnType<typeof compileProject>) =>
 
 const program = (body: string, extra = "") => compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {}
-  public static function run():Void {
+  public static function run():void {
 ${body}
   }
 }
 class Cart {
-  public var total:Int = 0
+  public var total:int = 0
   private var _label:String = ''
   public get label():String const => _label
-  public set label(v:String):Void { _label = v }
-  public get cheap():Bool const => total < 10
-  public get expensive():Bool => total > 10
-  public function count():Int const => total
-  public function add(n:Int):Void { total += n }
+  public set label(v:String):void { _label = v }
+  public get cheap():bool const => total < 10
+  public get expensive():bool => total > 10
+  public function count():int const => total
+  public function add(n:int):void { total += n }
 }
 class Animal {}
 class Dog extends Animal { public function bark():String => 'woof' }
@@ -40,21 +40,21 @@ test("a value fits its const view, a const view fits only const views", () => {
     var maybe:const Cart? = view
     var any:* = view
     var views:Array<const Cart> = [view, cart]
-    var arr:const Array<Int> = [1, 2]
-    var tuple:const Tuple<String, Int> = ['a', 1]
-    var shape:const { total:Int } = cart
+    var arr:const Array<int> = [1, 2]
+    var tuple:const Tuple<String, int> = ['a', 1]
+    var shape:const { total:int } = cart
     trace(maybe, any, views, arr, tuple, shape)`))).toEqual([]);
   expect(errors(program(`
     var view:const Cart = new Cart()
     var a:Cart = view
-    var b:{ total:Int } = view
+    var b:{ total:int } = view
     var c:Array<Cart> = [view]
     var list:Array<const Cart> = []
     var d:Array<Cart> = list
     var e:Box<Cart> = new Box<const Cart>(view)
     trace(a, b, c, d, e)`))).toEqual([
     "X0308 expected `Cart`, found `const Cart`",
-    "X0308 expected `{ total:Int }`, found `const Cart`",
+    "X0308 expected `{ total:int }`, found `const Cart`",
     "X0308 expected `Cart`, found `const Cart`",
     "X0308 expected `Array<Cart>`, found `Array<const Cart>`",
     "X0308 expected `Box<Cart>`, found `Box<const Cart>`",
@@ -82,14 +82,14 @@ test("type arguments carry const: inference, `const T` substitution, narrowing",
 test("`const` on a type that can't change is a warning; the output is the plain type", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {
-    var n:const Int = 1
+    var n:const int = 1
     var s:const String = 's'
-    var view:const Array<Int> = [n]
+    var view:const Array<int> = [n]
     trace(s, view)
   }
 }` }], { main: "Main", target: "ts" });
   expect(result.diagnostics.items.filter((d) => d.code === "X0889").map((d) => d.message)).toEqual([
-    "`const` has no effect on `Int`",
+    "`const` has no effect on `int`",
     "`const` has no effect on `String`",
   ]);
   expect(result.outputs.find((o) => o.path === "Main.ts")!.text).toContain("let view: ReadonlyArray<number> = [n];");
@@ -107,14 +107,14 @@ test("through a `const` view: fields, setters, `++` and `+=` can't be written", 
     view.label = 'x'
     var maybe:const Cart? = view
     if (maybe != null) maybe.total = 1
-    var s:const { n:Int } = { n: 1 }
+    var s:const { n:int } = { n: 1 }
     s.n = 2`))).toEqual([
     "X0904 cannot change `total` through a `const Cart`",
     "X0904 cannot change `total` through a `const Cart`",
     "X0904 cannot change `total` through a `const Cart`",
     "X0904 cannot change `label` through a `const Cart`",
     "X0904 cannot change `total` through a `const Cart`",
-    "X0904 cannot change `n` through a `const { n:Int }`",
+    "X0904 cannot change `n` through a `const { n:int }`",
   ]);
 });
 
@@ -140,7 +140,7 @@ test("through a `const` view: only const methods and getters; reads and the obje
 
 test("a `const T` is read-only through its bound", () => {
   expect(codes(program("", `class Tools {
-  public static function poke<T extends Cart>(x:const T):Int {
+  public static function poke<T extends Cart>(x:const T):int {
     x.total = 1
     x.add(1)
     return x.count() + x.total
@@ -155,14 +155,14 @@ test("TypeScript output: `Readonly<…>` for classes and shapes", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {
     var view:const Cart = new Cart()
-    var s:const { n:Int } = { n: 1 }
+    var s:const { n:int } = { n: 1 }
     trace(view.count(), s.n, Main.read(new Cart()))
   }
-  public static function read<T extends Cart>(x:const T):Int => x.count()
+  public static function read<T extends Cart>(x:const T):int => x.count()
 }
 class Cart {
-  private var secret:Int = 1
-  public function count():Int const => secret
+  private var secret:int = 1
+  public function count():int const => secret
 }` }], { main: "Main", target: "ts" });
   expect(codes(result)).toEqual([]);
   const main = result.outputs.find((o) => o.path === "Main.ts")!.text;
@@ -179,7 +179,7 @@ test("in a const method `this` is a `const Self`: it can't leave as a changeable
   public var title:String = ''
   public get self():Doc const => this
   public function view():const Doc const => this
-  public function leak():Void const {
+  public function leak():void const {
     var me:Doc = this
     var ok:const Doc = this
     Doc.edit(this)
@@ -187,8 +187,8 @@ test("in a const method `this` is a `const Self`: it can't leave as a changeable
     var arrow = () => { var again:Doc = this }
     trace(me, ok, arrow)
   }
-  public static function edit(d:Doc):Void { d.title = 'x' }
-  public static function read(d:const Doc):Void {}
+  public static function edit(d:Doc):void { d.title = 'x' }
+  public static function read(d:const Doc):void {}
 }`))).toEqual([
     "X0308 mismatched types",
     "X0308 mismatched types",
@@ -199,11 +199,11 @@ test("in a const method `this` is a `const Self`: it can't leave as a changeable
 
 test("const-method messages stay as they were (X0901/X0902), also implicit, through `super` and in arrows", () => {
   const result = program("", `class Base {
-  public function touch():Void {}
+  public function touch():void {}
 }
 class Doc extends Base {
   public var title:String = ''
-  public function bump():Void {}
+  public function bump():void {}
   public function report():String const {
     title = 'a'
     this.title = 'b'
@@ -227,7 +227,7 @@ class Doc extends Base {
 
 const NESTED = `class Person {
   public var name:String = 'ann'
-  public function rename(n:String):Void { name = n }
+  public function rename(n:String):void { name = n }
 }
 class Holder<T> { public var value:T; public function Holder(v:T) { value = v } }
 class Shop {
@@ -250,7 +250,7 @@ test("transitive: what a field or getter gives through a `const` view is `const`
     var q:Person = view.makeOwner()     // a method's result is as declared
     var { owner } = view
     owner.name = 'v'
-    var s:const { inner:{ n:Int } } = { inner: { n: 1 } }
+    var s:const { inner:{ n:int } } = { inner: { n: 1 } }
     s.inner.n = 2
     var { inner } = s
     inner.n = 3
@@ -262,8 +262,8 @@ test("transitive: what a field or getter gives through a `const` view is `const`
     "X0904 cannot change `name` through a `const Person`",
     "X0308 mismatched types",
     "X0904 cannot change `name` through a `const Person`",
-    "X0904 cannot change `n` through a `const { n:Int }`",
-    "X0904 cannot change `n` through a `const { n:Int }`",
+    "X0904 cannot change `n` through a `const { n:int }`",
+    "X0904 cannot change `n` through a `const { n:int }`",
   ]);
 });
 
@@ -271,7 +271,7 @@ test("transitive: a const method can't change what its fields point to, nor hand
   expect(codes(program("", `${NESTED}
 class Store {
   public var owner:Person = new Person()
-  public function touch():Void const {
+  public function touch():void const {
     owner.name = 'q'
     this.owner.rename('r')
   }
@@ -341,16 +341,16 @@ test("const tuples and records: no element writes, values read-only", () => {
 
 test("a const method can't change an array field; callbacks get the array as a `const` view", () => {
   expect(codes(program("", `class Bag {
-  private var items:Array<Int> = []
-  public function add(n:Int):Void { items.push(n) }
-  public function count():Int const { return items.length }
-  public function bad():Void const { items.push(1) }
+  private var items:Array<int> = []
+  public function add(n:int):void { items.push(n) }
+  public function count():int const { return items.length }
+  public function bad():void const { items.push(1) }
 }
 class Sum {
-  public static function total(xs:Array<Int>):Int => xs.reduce((acc:Int, x:Int, i:Int, all:Array<Int>):Int => acc + x)
-  public static function ok(xs:Array<Int>):Int => xs.reduce((acc:Int, x:Int, i:Int, all:const Array<Int>):Int => acc + x)
+  public static function total(xs:Array<int>):int => xs.reduce((acc:int, x:int, i:int, all:Array<int>):int => acc + x)
+  public static function ok(xs:Array<int>):int => xs.reduce((acc:int, x:int, i:int, all:const Array<int>):int => acc + x)
 }`))).toEqual([
-    "X0905 cannot use non-const method `push` through a `const Array<Int>`",
+    "X0905 cannot use non-const method `push` through a `const Array<int>`",
     "X0308 mismatched types",
   ]);
 });
@@ -358,9 +358,9 @@ class Sum {
 test("TypeScript output: `ReadonlyArray<T>`, `readonly [..]`, `Readonly<Record<..>>`", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {
-    var a:const Array<Int> = [1]
-    var t:const Tuple<String, Int> = ['a', 1]
-    var r:const Record<String, Int> = { x: 1 }
+    var a:const Array<int> = [1]
+    var t:const Tuple<String, int> = ['a', 1]
+    var r:const Record<String, int> = { x: 1 }
     trace(a.map((n) => n * 2), t[0], r['x'])
   }
 }` }], { main: "Main", target: "ts" });
@@ -384,7 +384,7 @@ test("const views of standard-library classes: Map, Set, Date, URLSearchParams; 
     if (c != null) c.total = 1
     for (var [k, v] of view) v.total = 2
     view.forEach((v, k, m) => m.clear())
-    var set:const Set<Int> = new Set([1])
+    var set:const Set<int> = new Set([1])
     trace(set.has(1), set.union(new Set([2])).size)
     set.add(2)
     var day:const Date = new Date()
@@ -403,7 +403,7 @@ test("const views of standard-library classes: Map, Set, Date, URLSearchParams; 
     "X0904 cannot change `total` through a `const Cart`",
     "X0904 cannot change `total` through a `const Cart`",
     "X0905 cannot use non-const method `clear` through a `const Map<String, const Cart>`",
-    "X0905 cannot use non-const method `add` through a `const Set<Int>`",
+    "X0905 cannot use non-const method `add` through a `const Set<int>`",
     "X0905 cannot use non-const method `setFullYear` through a `const Date`",
     "X0905 cannot use non-const method `append` through a `const URLSearchParams`",
     "X0905 cannot use non-const method `test` through a `const RegExp`",
@@ -430,8 +430,8 @@ test("variance: a read-only view is covariant; changeable types and user classes
     var h:const Record<String, Animal> = r
     var m:Map<String, Dog> = new Map()
     var i:const Map<String, Animal> = m
-    var mk:Map<Dog, Int> = new Map()
-    var j:const Map<Animal, Int> = mk
+    var mk:Map<Dog, int> = new Map()
+    var j:const Map<Animal, int> = mk
     var s:const Set<Animal> = new Set<Dog>()
     var p:const Promise<Animal> = Promise.resolve(new Dog())
     var box:const Box<Animal> = new Box<Dog>(new Dog())
@@ -446,7 +446,7 @@ test("variance: a read-only view is covariant; changeable types and user classes
 test("`const` through type parameters: inference keeps it, a generic body can't drop it", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {}
-  public static function run():Void {
+  public static function run():void {
     var carts:Array<Cart> = [new Cart()]
     var view:const Array<Cart> = carts
     var a = Lists.first(carts)
@@ -460,7 +460,7 @@ test("`const` through type parameters: inference keeps it, a generic body can't 
     d.push(new Cart())
   }
 }
-class Cart { public var total:Int = 0 }
+class Cart { public var total:int = 0 }
 class Lists {
   public static function first<T>(xs:const Array<T>):const T? => xs.at(0)
   public static function bad<T>(xs:const Array<T>):T? => xs.at(0)
@@ -479,7 +479,7 @@ class Lists {
 test("`unconst` removes `const` (deeply) at compile time; `as` keeps it", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {}
-  public static function run():Int {
+  public static function run():int {
     var cart = new Cart()
     var view:const Cart = cart
     unconst(view).total = 5
@@ -495,7 +495,7 @@ test("`unconst` removes `const` (deeply) at compile time; `as` keeps it", () => 
     return back.total + plain.length
   }
 }
-class Cart { public var total:Int = 0 }
+class Cart { public var total:int = 0 }
 class Animal { public var name:String = '' }
 class Dog extends Animal {}` }], { main: "Main" });
   expect(result.diagnostics.items.filter((d) => d.code !== "X0861").map((d) => `${d.code} ${d.message}`).sort()).toEqual([
@@ -508,13 +508,13 @@ class Dog extends Animal {}` }], { main: "Main" });
 test("`unconst` emits only its value", async () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {}
-  public static function run():Int {
+  public static function run():int {
     var view:const Cart = new Cart()
     unconst(view).total = 5
     return unconst(view).total
   }
 }
-class Cart { public var total:Int = 0 }` }], { main: "Main" });
+class Cart { public var total:int = 0 }` }], { main: "Main" });
   expect(codes(result)).toEqual([]);
   const main = result.outputs.find((o) => o.path === "Main.js")!.text;
   expect(main).toContain("view.total = 5;");

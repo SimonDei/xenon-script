@@ -1,33 +1,33 @@
-// Methods and accessors in object literals: `function name() {}`, `get x():T {}`, `set x(v:T):Void {}`.
-typedef Box = { width:Int, final area:Int, name:String }
-typedef Rect = { width:Int, area:Int }
+// Methods and accessors in object literals: `function name() {}`, `get x():T {}`, `set x(v:T):void {}`.
+typedef Box = { width:int, final area:int, name:String }
+typedef Rect = { width:int, area:int }
 
 public class Main {
   public function Main() {
-    var w:Int = 3;
+    var w:int = 3;
     var ok:Box = {
       width: w,
-      get area():Int { return w * 2; },
+      get area():int { return w * 2; },
       name: 'x'
     };
     var rect:Rect = {                                       // X0879: `area` is written in Rect, but there is only a getter
       width: w,
-      get area():Int { return w * 2; }
+      get area():int { return w * 2; }
     };
     var wrong:Box = {
       width: w,
       get area():String { return 'a'; },           // X0308: the getter's result
-      set name(v:Int):Void { },                    // X0879 (no getter) and X0308 (the setter's parameter)
+      set name(v:int):void { },                    // X0879 (no getter) and X0308 (the setter's parameter)
       name: 'y'                                             // X0201: declared twice
     };
     var loose = {
       get one() { return 1; },                     // X0850: a getter needs a return type
-      get two(x:Int):Int { return x; },            // X0205
-      set three():Void { },                        // X0206
-      set four(v:Int):Int { return v; },           // X0211
-      async get five():Int { return 1; },          // X0761
-      function six():Int { return 6; },
-      function six():Int { return 7; }                      // X0201
+      get two(x:int):int { return x; },            // X0205
+      set three():void { },                        // X0206
+      set four(v:int):int { return v; },           // X0211
+      async get five():int { return 1; },          // X0761
+      function six():int { return 6; },
+      function six():int { return 7; }                      // X0201
     };
     trace(ok, rect, wrong, loose);
   }

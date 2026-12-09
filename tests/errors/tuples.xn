@@ -10,7 +10,7 @@ public class Main {
     var [a, b, c] = pair                                  // X0773: two elements
     var list:Array<int> = [1, 2]
     var fromList:Tuple<int, int> = list                   // X0308: an array's length isn't known
-    var other:Tuple<String, Float> = pair                 // X0308: positions are compared exactly
+    var other:Tuple<String, float> = pair                 // X0308: positions are compared exactly
     var asArray:Array<*> = pair                           // fine: a tuple is an array
     var bare:Tuple = pair                                 // X0422: `Tuple` needs its element types
     var i:int = 1

@@ -23,7 +23,7 @@ class Plain {
 public class Main {
   public function Main() {}
 
-  public static function mark(value:*):Bool => value is Serializable
+  public static function mark(value:*):bool => value is Serializable
 
   public static function reject(value:*):String {
     if (value is Serializable) return 'ok'

@@ -8,19 +8,19 @@ XenonScript classes can be used from JavaScript and extend JavaScript classes.
 
 ```actionscript check
 class Counter {
-  private var value:Int = 0
-  public final step:Int
+  private var value:int = 0
+  public final step:int
 
-  public function Counter(step:Int = 1) {
+  public function Counter(step:int = 1) {
     this.step = step
   }
 
-  public function increment():Int {
+  public function increment():int {
     value += step
     return value
   }
 
-  public get current():Int => value
+  public get current():int => value
 }
 
 public class Main {
@@ -49,12 +49,12 @@ public class Main {
 ```actionscript check
 class Account {
   public var owner:String = 'nobody'      // changeable, with an initial value
-  public final id:Int                     // assigned once, in the constructor
+  public final id:int                     // assigned once, in the constructor
   public final kind:String = 'basic'      // a constant, the same for every instance
   public var note:String? = null          // nullable: may stay null
-  public static var created:Int = 0       // one value for the whole class
+  public static var created:int = 0       // one value for the whole class
 
-  public function Account(id:Int) {
+  public function Account(id:int) {
     this.id = id
     created++
   }
@@ -78,7 +78,7 @@ class User {
     this.id = id
   }
 
-  public function reset():Void {
+  public function reset():void {
     id = ''                     // error X0502: only the constructor can assign it
   }
 }
@@ -102,8 +102,8 @@ class Animal {
 class Dog extends Animal {}              // inherits `Dog(name:String)`
 
 class Cat extends Animal {
-  public final indoor:Bool
-  public function Cat(name:String, indoor:Bool) {
+  public final indoor:bool
+  public function Cat(name:String, indoor:bool) {
     super(name)                          // first: the Animal part
     this.indoor = indoor
   }
@@ -131,12 +131,12 @@ for parameters, defaults and rest parameters). A body can be a block or one expr
 
 ```actionscript check
 class Rect {
-  public var width:Float = 0
-  public var height:Float = 0
+  public var width:float = 0
+  public var height:float = 0
 
-  public function area():Float => width * height
+  public function area():float => width * height
 
-  public function scale(factor:Float):Void {
+  public function scale(factor:float):void {
     width *= factor
     height *= factor
   }
@@ -148,15 +148,15 @@ written:
 
 ```actionscript check
 class Temperature {
-  private var celsius:Float = 0
+  private var celsius:float = 0
 
-  public get fahrenheit():Float => celsius * 9 / 5 + 32
+  public get fahrenheit():float => celsius * 9 / 5 + 32
 
-  public set fahrenheit(value:Float) {
+  public set fahrenheit(value:float) {
     celsius = (value - 32) * 5 / 9
   }
 
-  public get freezing() => celsius <= 0 // a `Bool`, from the expression
+  public get freezing() => celsius <= 0 // a `bool`, from the expression
 }
 
 public class Main {
@@ -174,7 +174,7 @@ public class Main {
 
 An accessor is `get name()` or `set name(value:T)`.
 A getter written `=> expr` may leave out its type and take the expression's, like a local variable
-(`freezing` is a `Bool`); with a block body it needs one. A getter whose expression uses itself,
+(`freezing` is a `bool`); with a block body it needs one. A getter whose expression uses itself,
 directly or through other getters without a type, can't be typed that way (X0908). When the getter
 has a setter, the setter's type is the property's.
 
@@ -195,7 +195,7 @@ class Person {
     set => label = value.trim()          // `value` is the new value
   }
 
-  public var age:Int = 0 {
+  public var age:int = 0 {
     set => {
       if (value < 0) throw new ArgumentException('age')
       age = value
@@ -260,15 +260,15 @@ the code reading the attribute can reach the field by its name. Compile-time att
 
 ```actionscript check
 class Registry {
-  private static final ids:Array<Int>
-  public static var count:Int = 0
+  private static final ids:Array<int>
+  public static var count:int = 0
 
   static {
     ids = []                       // a static block initializes static state
     trace('registry ready')
   }
 
-  public static function add(id:Int):Void {
+  public static function add(id:int):void {
     ids.push(id)
     count++
   }
@@ -365,15 +365,15 @@ and must be implemented by concrete subclasses:
 
 ```actionscript check
 abstract class Shape {
-  public abstract function area():Float
+  public abstract function area():float
 
   public function describe():String => $'{area().toFixed(1)} square units'
 }
 
 class Circle extends Shape {
-  private final r:Float
-  public function Circle(r:Float) { this.r = r }
-  override public function area():Float => Math.PI * r * r
+  private final r:float
+  public function Circle(r:float) { this.r = r }
+  override public function area():float => Math.PI * r * r
 }
 
 class Square extends Shape {}               // error X0711: `area` isn't implemented
@@ -396,18 +396,18 @@ contents. A class can define what `==` means for its values, and operators for a
 
 ```actionscript check
 class Vec {
-  public final x:Float
-  public final y:Float
+  public final x:float
+  public final y:float
 
-  public function Vec(x:Float, y:Float) {
+  public function Vec(x:float, y:float) {
     this.x = x
     this.y = y
   }
 
   public function operator+(o:Vec):Vec => new Vec(x + o.x, y + o.y)
   public function operator-(o:Vec):Vec => new Vec(x - o.x, y - o.y)
-  public function operator*(f:Float):Vec => new Vec(x * f, y * f)
-  public function operator==(o:Vec):Bool const => x == o.x && y == o.y
+  public function operator*(f:float):Vec => new Vec(x * f, y * f)
+  public function operator==(o:Vec):bool const => x == o.x && y == o.y
 
   override public function toString():String => $'({x}, {y})'
 }
@@ -432,7 +432,7 @@ public class Main {
   [chapter 9](09-packages-and-javascript.md#native-declarations)).
 - An operator is chosen by the type of the **left** operand at compile time, and compiles to a
   method call. `+` with a `String` on either side still concatenates.
-- `operator==` and `operator!=` must return `Bool` and should be `const`; `==`/`!=` against `null`
+- `operator==` and `operator!=` must return `bool` and should be `const`; `==`/`!=` against `null`
   or the same object never call them. If `operator!=` is not declared, `!=` negates `operator==`.
 - For value equality that generic code can rely on, implement `Equatable<T>`; for an ordering,
   `Comparable<T>` (see [chapter 6](06-interfaces-and-generics.md#value-equality-iequatablet)).
@@ -444,14 +444,14 @@ A method marked `const` (after its return type) promises not to change its objec
 ```actionscript check
 class Cart {
   private var items:Array<String> = []
-  private var total:Float = 0
+  private var total:float = 0
 
-  public function add(item:String, price:Float):Void {
+  public function add(item:String, price:float):void {
     items.push(item)
     total += price
   }
 
-  public function count():Int const => items.length
+  public function count():int const => items.length
 
   public function report():String const {
     total = 0                                  // error X0901: a const method can't change `total`
@@ -480,8 +480,8 @@ variables, fields and return types:
 
 ```actionscript check
 class Cart {
-  public var total:Float = 0
-  public function add(price:Float):Void { total += price }
+  public var total:float = 0
+  public function add(price:float):void { total += price }
   public function summary():String const => $'total {total}'
 }
 
@@ -529,7 +529,7 @@ A `Cart` fits a `const Cart`, so callers pass their objects as usual. The code t
   `Array<const Cart>` isn't an `Array<Cart>`.
 - `const` survives inference (`var v = view` is a view) and `is` narrowing (a `const Animal` tested
   `is Dog` is a `const Dog`), and a cast keeps it: `view as Dog` is a `const Dog?`.
-- `const` on a type that can't change, such as `Int`, `String`, an enum or a function type, has no
+- `const` on a type that can't change, such as `int`, `String`, an enum or a function type, has no
   effect and warns (X0889).
 
 ### Arrays and the standard library
@@ -540,7 +540,7 @@ but not `push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse` or `fill`
 and `view.length = 0` are errors. Its elements are read-only too:
 
 ```actionscript check
-class Cart { public var total:Int = 0 }
+class Cart { public var total:int = 0 }
 
 public class Main {
   public function Main() {
@@ -557,7 +557,7 @@ public class Main {
 ```
 
 Callbacks of `map`, `forEach` and the others receive the array itself as a `const Array<T>` (their
-third parameter), so a callback that types it writes `all:const Array<Int>`.
+third parameter), so a callback that types it writes `all:const Array<int>`.
 
 The standard library's `Map`, `Set`, `Date`, `URLSearchParams`, `FormData`, `RegExp`, `Promise`,
 `Blob` and `ArrayBuffer` mark their members the same way: a `const Map<String, Cart>` can use `get`,
@@ -586,7 +586,7 @@ It is checked at compile time and emits just `view`; the keyword makes each such
 find:
 
 ```actionscript check
-class Cart { public var total:Int = 0 }
+class Cart { public var total:int = 0 }
 
 public class Main {
   public function Main() {

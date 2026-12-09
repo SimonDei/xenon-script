@@ -76,7 +76,7 @@ test("function typedef variance is checked and emitted in TypeScript", () => {
     { path: "Main.xn", text: `typedef Mapper<in I, out O> = (value:I) -> O
 public class Main {
   public function Main() {}
-  public function keep(fn:Mapper<String, Int>):Mapper<String, Int> => fn
+  public function keep(fn:Mapper<String, int>):Mapper<String, int> => fn
 }` },
   ], { main: "Main", target: "ts" });
   expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.message)).toEqual([]);

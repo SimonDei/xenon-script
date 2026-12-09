@@ -21,12 +21,12 @@ public class Main {
     for (var user:User of users) {
       trace($'{GREETING}, {user.name} <{user.email ?? 'no email'}>')
     }
-    var best:Int? = [3, 8, 5].find((n:Int):Bool => n > 4)   // `T?`: may be null
+    var best:int? = [3, 8, 5].find((n:int):bool => n > 4)   // `T?`: may be null
     trace(best ?? 0, basename('/src/Main.xn'))
     size('https://example.com').then(bytes => trace(bytes, 'bytes'))
   }
 
-  private static async function size(url:String):Promise<Int> {
+  private static async function size(url:String):Promise<int> {
     var res:Response = await fetch(url)
     if (!res.ok) throw new Exception($'{res.status} {res.statusText}')
     var body:Blob = await res.blob()
@@ -37,9 +37,9 @@ public class Main {
 
 ## Highlights
 
-- **A real type system.** `Int`, `UInt` and `Float` are distinct number types (integer arithmetic wraps at 32 bits, as in Java or C#). Generics work on
+- **A real type system.** `int`, `uint` and `float` are distinct number types (integer arithmetic wraps at 32 bits, as in Java or C#). Generics work on
   classes and functions, typedefs describe object shapes, and union, literal and tuple types
-  (`Int | String`, `'utf8' | 'ascii'`, `Tuple<String, Int>`) describe what JavaScript APIs really
+  (`int | String`, `'utf8' | 'ascii'`, `Tuple<String, int>`) describe what JavaScript APIs really
   take. `T?` marks a value that may be `null`, and null checks and `is` narrow it. Mixing in
   untyped JavaScript is explicit, through `*`.
 - **Errors that explain themselves.** More than 200 error codes, each with a label on the code,
@@ -48,12 +48,12 @@ public class Main {
   error[X0308]: mismatched types
    --> src/Main.xn:5:21
     |
-  5 |     var lines:Int = readFileSync('notes.txt', 'utf8')
-    |               ---   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Int`, found `String`
+  5 |     var lines:int = readFileSync('notes.txt', 'utf8')
+    |               ---   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `int`, found `String`
     |               |
     |               expected because of this type
     |
-  help: convert the value with `Int()`
+  help: convert the value with `int()`
   ```
 - **JavaScript in, JavaScript out.** Imports of npm packages and `node:`/`bun:` modules are typed
   from their `.d.ts` files. The output is readable ES modules, so a single bundled file or typed
@@ -117,24 +117,24 @@ the important edge cases.
 | Packages and classes | `package com.zoo { public class Animal { … } }`; a file's package matches its folder | [`zoo`](examples/zoo) |
 | Inheritance | `extends`, `override`, `super`, `abstract`, `final`, `protected` | [`inheritance`](examples/inheritance), [`abstract`](examples/abstract) |
 | Properties | `get color()` / `set color(v)`; the setter may be narrower (`private set`) | [`interfaces`](examples/interfaces) |
-| Interfaces | `interface IShape { function area():Float }`, checked `implements`; `Collection<T>`, `Equatable<T>`, `Comparable<T>`, `Clonable<T>`, and `Serializable` provide common capabilities | [`interfaces`](examples/interfaces) |
+| Interfaces | `interface IShape { function area():float }`, checked `implements`; `Collection<T>`, `Equatable<T>`, `Comparable<T>`, `Clonable<T>`, and `Serializable` provide common capabilities | [`interfaces`](examples/interfaces) |
 | `ArrayList<T>` | Growable list implementing `Collection<T>`, `Clonable<ArrayList<T>>`, and `Serializable`; supports indexed access, shallow cloning, and iteration | [`std`](examples/std) |
 | `Optional<T>` | Null-safe container with `isPresent`, `get`, defaults, callbacks, `map`, `flatMap`, and `filter` | [`std`](examples/std) |
 | Variables | `var` (compiles to `let`), `final` and `const` (assigned once: `const`), `constexpr final` (pasted as its value) | [`basics`](examples/basics) |
-| Types | `Int`, `UInt`, `Short`, `Byte` (16- and 8-bit, arithmetic as `Int`, `b++`/`b += 1` wrap), `Float`, `String`, `Bool`, `Void`, `Array<T>`, `*` (untyped); the lowercase ActionScript spellings `int`, `uint`, `Boolean`, and `void` remain aliases; local variables take their value's type (`var names = ['a']` is an `Array<String>`) | [`types`](examples/types) |
-| Unions and literals | `Int \| String`, `typedef Encoding = 'utf8' \| 'ascii'`; narrowed by `is`, `==` and null checks | [`types`](examples/types) |
-| Tuples | `Tuple<String, Int>`: one type per position, `var [key, value] = pair`; `Object.entries` and map entries are tuples | [`tuples`](examples/tuples) |
-| Records | `Record<String, V>`: a plain object as a dictionary (`ages['ann']` / `ages.ann` read an `Int?`, `Object.entries` is typed); `Record<'id' \| 'name', V>` is a shape; `element.dataset` is one | |
-| Type checks | `(expr : Type)`: checked at compile time, gone at runtime; the value is typed against `Type` (`(['a', 1] : Tuple<String, Int>)`, `([] : Array<Int>)`) | [`types`](examples/types) |
-| Nullable types | `Int?`, `?.` (stops the whole chain, as in JavaScript: `order?.customer.name`), `??`, `??=`, narrowing by null checks | [`nullable`](examples/nullable) |
+| Types | `int`, `uint`, `short`, `byte` (16- and 8-bit, arithmetic as `int`, `b++`/`b += 1` wrap), `float`, `String`, `bool`, `void`, `Array<T>`, `*` (untyped); `string` is accepted as an alias for `String`; local variables take their value's type (`var names = ['a']` is an `Array<String>`) | [`types`](examples/types) |
+| Unions and literals | `int \| String`, `typedef Encoding = 'utf8' \| 'ascii'`; narrowed by `is`, `==` and null checks | [`types`](examples/types) |
+| Tuples | `Tuple<String, int>`: one type per position, `var [key, value] = pair`; `Object.entries` and map entries are tuples | [`tuples`](examples/tuples) |
+| Records | `Record<String, V>`: a plain object as a dictionary (`ages['ann']` / `ages.ann` read an `int?`, `Object.entries` is typed); `Record<'id' \| 'name', V>` is a shape; `element.dataset` is one | |
+| Type checks | `(expr : Type)`: checked at compile time, gone at runtime; the value is typed against `Type` (`(['a', 1] : Tuple<String, int>)`, `([] : Array<int>)`) | [`types`](examples/types) |
+| Nullable types | `int?`, `?.` (stops the whole chain, as in JavaScript: `order?.customer.name`), `??`, `??=`, narrowing by null checks | [`nullable`](examples/nullable) |
 | Null safety (on by default; `"nullSafety": false` turns it off) | object types exclude `null` too (`String` vs `String?`), fields and locals need a value before use, `as` gives `T?` | [`null-safety`](examples/null-safety) |
 | Checked indexes | `list[i]` and `text[i]` throw a `RangeException` when `i` is out of range instead of giving `undefined`; `list.at(i)` gives `T?` | |
 | Generics | `class Box<T>` stays invariant; `out T` enables covariance and `in T` contravariance. Classes, interfaces, typedefs and functions support generic inference/defaults; constraints `T extends Animal`, also several: `T extends INamed & ISized` | [`generics`](examples/generics) |
-| Typedefs | `typedef Point = { x:Float, y:Float, ?label:String }`, aliases; shapes combine with `&` (`Attrs & { myProp:String }`); inside a class with a member visibility, named `Cart.Line` outside it | [`typedefs`](examples/typedefs) |
+| Typedefs | `typedef Point = { x:float, y:float, ?label:String }`, aliases; shapes combine with `&` (`Attrs & { myProp:String }`); inside a class with a member visibility, named `Cart.Line` outside it | [`typedefs`](examples/typedefs) |
 | Enums | `enum Color { Red, Green }`, string enums | [`enums`](examples/enums) |
-| Functions | arrows with lexical `this`, closures, `async`/`await`, function types `(a:Int) -> Int`, expression bodies `function area():Float => w * h` | [`functions`](examples/functions), [`closures`](examples/closures) |
-| Control flow | ranges `for (var n:Int of 0..10)`, `0..=10 step 5`, `for … of`, `switch`, and LIFO `defer` cleanup | [`control`](examples/control) |
-| Object literals | methods and accessors in the literal, written like a class's: `{ count: 0, get double():Int { return this.count * 2 }, function bump():Void { … } }` (`this` is the object; checked against a typedef when there is one); handy for Alpine components | |
+| Functions | arrows with lexical `this`, closures, `async`/`await`, function types `(a:int) -> int`, expression bodies `function area():float => w * h` | [`functions`](examples/functions), [`closures`](examples/closures) |
+| Control flow | ranges `for (var n:int of 0..10)`, `0..=10 step 5`, `for … of`, `switch`, and LIFO `defer` cleanup | [`control`](examples/control) |
+| Object literals | methods and accessors in the literal, written like a class's: `{ count: 0, get double():int { return this.count * 2 }, function bump():void { … } }` (`this` is the object; checked against a typedef when there is one); handy for Alpine components | |
 | Properties | `public var label:String = '' { set => label = value.trim() }`: accessors on the property, `value` the new value, the property's own name its storage inside them; a missing half reads or writes the storage | |
 | Read-only views | `function total(cart:const Cart)`: through a `const T` nothing can be changed (fields, setters, non-`const` methods), transitively (`cart.owner` is a `const Person`), also arrays, maps and sets (`const Array<Cart>` has no `push`); a read-only view is covariant (`const Array<Animal>` takes an `Array<Dog>`); `unconst(view)` is the explicit way out | [`const-methods`](examples/const-methods) |
 | Destructuring | `var [first, , third, ...tail] = list`, `var { name, address: { city } } = user` | [`destructuring`](examples/destructuring) |
@@ -152,11 +152,11 @@ the important edge cases.
 every call must be evaluated during compilation, and its value is emitted in place:
 
 ```actionscript
-public static consteval function square(n:Int):Int => n * n
+public static consteval function square(n:int):int => n * n
 
 trace(square(12)) // emits console.log(144)
 
-var n:Int = input()
+var n:int = input()
 trace(square(n))  // compile error X0528
 ```
 
@@ -171,7 +171,7 @@ test suite runs them all.
 The built-in types are declared in XenonScript itself ([`src/prelude/std`](src/prelude/std)),
 need no import, and are checked against the JavaScript runtime by the tests:
 
-- **Values:** `String`, `Int`/`UInt`/`Float`, `Bool`, `Array<T>`, `Map<K, V>`, `Set<T>`,
+- **Values:** `String`, `int`/`uint`/`float`, `bool`, `Array<T>`, `Map<K, V>`, `Set<T>`,
   `Iterator<T>`, `RegExp`, `Date`, `JSON`, `Math`, `Object`, `Function`
 - **Async and the web platform:** `Promise<T>` (including `all`, `any`, `withResolvers`, …), `fetch`,
   `Response`, `Blob`, `File`, `FormData`, `ArrayBuffer`, `URL`, `URLSearchParams`

@@ -5,7 +5,7 @@ package {
       var b:Box<int, String>? = null
       var c:Box<int> = new Box<int>('text')
       var d:Box<String> = new Box(5)
-      var e:Box<Float> = new Box<int>(1)
+      var e:Box<float> = new Box<int>(1)
       var f:* = new Box()
       trace(a, b, c, d, e, f)
       var g:Box<int> = new Box(1)

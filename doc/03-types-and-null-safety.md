@@ -8,7 +8,7 @@ Two kinds of types work side by side:
 
 - **Nominal types**: classes, interfaces and enums. A value is a `Dog` because it was created with
   `new Dog()` (or a subclass), and `x is Dog` can be tested at runtime.
-- **Structural types**: object shapes (`{ name:String }`), function types (`(Int) -> Bool`),
+- **Structural types**: object shapes (`{ name:String }`), function types (`(int) -> bool`),
   tuples and records. A value fits a shape when it has the right members, whatever created it.
   Structural types exist only at compile time.
 
@@ -16,11 +16,11 @@ Two kinds of types work side by side:
 
 | Type | Meaning |
 |---|---|
-| `Int`, `UInt`, `Short`, `Byte` | integers of 32 (signed, unsigned), 16 and 8 bits |
-| `Float` | 64-bit floating point number |
+| `int`, `uint`, `short`, `byte` | integers of 32 (signed, unsigned), 16 and 8 bits |
+| `float` | 64-bit floating point number |
 | `String` | text |
-| `Bool` | `true` or `false` |
-| `Void` | "no value": only as a return type |
+| `bool` | `true` or `false` |
+| `void` | "no value": only as a return type |
 | `Array<T>` | a typed array; a bare `Array` is `Array<*>` |
 | `Tuple<A, B, …>` | a fixed-length array with a type per position |
 | `Record<String, V>` | a plain object used as a dictionary |
@@ -30,18 +30,16 @@ Two kinds of types work side by side:
 | `*` | deliberately untyped: anything goes, nothing is checked |
 | `T?` | `T` or `null` |
 
-The aliases `int`, `uint`, `byte`, `short`, `float`, `string`, `bool`, `Boolean` and `void` are
-also accepted; new code uses the capitalized names. The lowercase aliases work like their
-capitalized counterparts, including in conversions (for example, `float(value)` and `string(value)`).
-Numbers are described in
-[chapter 2](02-values-and-syntax.md#numbers); this chapter adds how their types relate.
+`string` is also accepted as an alias for `String`, including in conversions (`string(value)`).
+Numbers are described in [chapter 2](02-values-and-syntax.md#numbers); this chapter adds how
+their types relate.
 
 ## How types fit together
 
 A value of type `A` can be used where a `B` is expected when `A` *fits* `B`:
 
 - a class fits its superclasses and the interfaces it implements (`Dog` fits `Animal`);
-- a smaller number type fits a larger one: `Byte` → `Short` → `Int` → `Float`, `UInt` → `Float`;
+- a smaller number type fits a larger one: `byte` → `short` → `int` → `float`, `uint` → `float`;
 - anything fits `Object`, and anything fits `*` (and `*` fits anything);
 - `null` fits `T?`, and `T` fits `T?`;
 - a value fits a shape when it has every required member with a fitting type: an object literal, a
@@ -80,7 +78,7 @@ name = null                        // error X0308
 trace(maybe.length)                // error X0398: `maybe` may be null
 ```
 
-`T?` works for every type, including numbers and booleans (`Int?`, `Bool?`). `Null<T>` is another
+`T?` works for every type, including numbers and booleans (`int?`, `bool?`). `Null<T>` is another
 spelling of `T?`, for code ported from Haxe.
 
 A non-null field must get a value, either where it is declared or in every constructor path:
@@ -89,9 +87,9 @@ A non-null field must get a value, either where it is declared or in every const
 class Ticket {
   private var title:String
   private var note:String? = null
-  public var seats:Int = 1
+  public var seats:int = 1
 
-  public function Ticket(open:Bool) {
+  public function Ticket(open:bool) {
     if (open) title = 'open'
   }                                // error X0819: `title` isn't assigned on every path
 }
@@ -138,8 +136,8 @@ The tools, from the most common:
 - **binding conditions** declare a non-null local when the value isn't `null`:
 
 ```actionscript check
-var maybe:Int? = null
-if (var n:Int = maybe) {
+var maybe:int? = null
+if (var n:int = maybe) {
   trace(n + 1)
 } else {
   trace('none')
@@ -201,7 +199,7 @@ name = null
 
 `"nullSafety": false` in `xenon.json` (or `--no-null-safety`) makes object types nullable again,
 as in ActionScript: a `String` may be `null`, and reading a member of `null` is a runtime error.
-`T?` still matters for `Int`, `Float` and `Bool`. Null safety is on by default; turning it off is
+`T?` still matters for `int`, `float` and `bool`. Null safety is on by default; turning it off is
 meant for porting older code.
 
 ## `*`, `Object` and `Function`
@@ -212,7 +210,7 @@ everywhere. It is the type of untyped JavaScript and of `JSON.parse`'s result:
 ```actionscript check
 var raw:* = JSON.parse('{"a":1}')
 trace(raw.a, raw.b)                  // not checked: `raw.b` is undefined at runtime
-var n:Int = raw.a                    // fits, unchecked
+var n:int = raw.a                    // fits, unchecked
 ```
 
 ```text output
@@ -222,14 +220,14 @@ var n:Int = raw.a                    // fits, unchecked
 Use it at the edges of a program, then give the data a type (a shape, see below) as soon as
 possible. `Object` is any object: everything fits it, its members are untyped, and it can be
 indexed (`o['key']`). `Function` is any function: it can be called with anything. Prefer function
-types (`(String) -> Int`), which check the call.
+types (`(String) -> int`), which check the call.
 
 ## Union and literal types
 
 A union `A | B` is a value of one of several types; a literal type is exactly one value:
 
 ```actionscript check
-typedef Identifier = Int | String
+typedef Identifier = int | String
 typedef Encoding = 'utf8' | 'ascii'
 
 public class Main {
@@ -241,7 +239,7 @@ public class Main {
 
   public static function show(id:Identifier):String {
     if (id is String) return id.toUpperCase()   // a String here
-    return String(id + 1)                       // and an Int here
+    return String(id + 1)                       // and an int here
   }
 }
 ```
@@ -249,7 +247,7 @@ public class Main {
 A member of a union can be used only when every alternative has it; otherwise the error suggests
 narrowing first. `is` narrows a union in both branches of an `if`; `==` against a literal narrows
 too. `T | null` is the same as `T?`. Parentheses group a type, so a whole union can be nullable:
-`(Int | String)?` is `Int`, `String` or `null` (`Int | String?` reads as `Int | (String?)`, the same
+`(int | String)?` is `int`, `String` or `null` (`int | String?` reads as `int | (String?)`, the same
 set of values).
 
 ## Type tests and casts: `is` and `as`
@@ -277,14 +275,14 @@ woof
 ```
 
 `x as T` is a *checked* cast: the result is `T?`, `null` when the value isn't a `T`, never a wrong
-value pretending to be a `T`. For that reason `as Int` (a type that can't be null) is an error that
-suggests `as Int?`, a conversion `Int(x)` or a test `x is Int`:
+value pretending to be a `T`. For that reason `as int` (a type that can't be null) is an error that
+suggests `as int?`, a conversion `int(x)` or a test `x is int`:
 
 ```actionscript check
 var raw:* = 1
-var n = raw as Int                       // error X0393
-var m = raw as Int?
-var k = Int(raw)
+var n = raw as int                       // error X0393
+var m = raw as int?
+var k = int(raw)
 ```
 
 Structural types can't be tested at runtime, because they don't exist there:
@@ -310,8 +308,8 @@ Generic classes are tested without their arguments (`x is Box`), for the same re
 there's no annotation to give the context:
 
 ```actionscript check
-var pair = (['a', 1] : Tuple<String, Int>)     // a tuple, not an Array<String | Int>
-var count:Int = pair[1]
+var pair = (['a', 1] : Tuple<String, int>)     // a tuple, not an Array<String | int>
+var count:int = pair[1]
 ```
 
 ### Conversions
@@ -319,12 +317,12 @@ var count:Int = pair[1]
 Converting between types that don't fit is explicit and happens at runtime:
 
 ```actionscript check
-var count = Int('42')            // parses: 42
-var cut = Int(7.9)               // 7
+var count = int('42')            // parses: 42
+var cut = int(7.9)               // 7
 var text = String(count)         // '42'
-var ratio = Float('0.5')
-var flag = Bool(1)               // true
-var small = Byte(200)            // -56: wraps into range
+var ratio = float('0.5')
+var flag = bool(1)               // true
+var small = byte(200)            // -56: wraps into range
 trace(count, cut, text, ratio, flag, small)
 ```
 
@@ -344,7 +342,7 @@ typedef Address = {
 }
 
 typedef Person = {
-  final id:Int,
+  final id:int,
   name:String,
   address:Address
 }
@@ -363,25 +361,25 @@ public class Main {
 - A `final` member is read-only.
 - A fresh object literal may not have members the shape doesn't list (a misspelling would otherwise
   go unnoticed), and must have every required member.
-- Shapes can refer to themselves through a member: `typedef Node = { value:Int, ?next:Node }`.
+- Shapes can refer to themselves through a member: `typedef Node = { value:int, ?next:Node }`.
 
 Typedefs erase at runtime: they check object literals and values without creating a JavaScript
-class. A typedef can also name any other type: `typedef Id = Int | String`,
-`typedef Handler = (e:Event) -> Void`.
+class. A typedef can also name any other type: `typedef Id = int | String`,
+`typedef Handler = (e:Event) -> void`.
 
 ### Function types
 
 A function type lists parameter types and a return type:
 
 ```actionscript check
-typedef Predicate<T> = (value:T) -> Bool
+typedef Predicate<T> = (value:T) -> bool
 
 public class Main {
   public function Main() {
     var isLong:Predicate<String> = (s) => s.length > 3     // `s` is a String
     var words = ['tea', 'coffee', 'milk']
     trace(words.filter(isLong))
-    var twice:(Int) -> Int = (n) => n * 2
+    var twice:(int) -> int = (n) => n * 2
     trace(twice(21))
   }
 }
@@ -393,8 +391,8 @@ public class Main {
 ```
 
 Parameter names in function types are documentation only. A nullable function type needs parentheses
-around it: `((Int) -> Void)?` (an optional callback, called with `cb?.(1)`), while `(Int) -> Void?`
-returns a `Void?`. A function fits a function type when its
+around it: `((int) -> void)?` (an optional callback, called with `cb?.(1)`), while `(int) -> void?`
+returns a `void?`. A function fits a function type when its
 parameters accept at least what the type passes (contravariance) and its result is at least as
 specific (covariance): a `(Animal) -> Dog` fits where a `(Dog) -> Animal` is expected.
 
@@ -446,12 +444,12 @@ public class Main {
 // file: shop/Cart.xn
 package shop {
   public class Cart {
-    public typedef Line = { sku:String, qty:Int }
-    private typedef Totals = (lines:Array<Line>) -> Int
+    public typedef Line = { sku:String, qty:int }
+    private typedef Totals = (lines:Array<Line>) -> int
 
     private var lines:Array<Line> = []
 
-    public function add(line:Line):Void { lines.push(line) }
+    public function add(line:Line):void { lines.push(line) }
   }
 }
 ```
@@ -467,15 +465,15 @@ Interfaces can't declare typedefs.
 
 ## Integer sizes
 
-`Int`, `UInt`, `Short`, and `Byte` are two's complement integers of 32, 32 (unsigned), 16, and 8
+`int`, `uint`, `short`, and `byte` are two's complement integers of 32, 32 (unsigned), 16, and 8
 bits; at runtime all are JavaScript numbers, and arithmetic wraps instead of growing:
 
 ```actionscript check
-var b:Byte = 127
+var b:byte = 127
 b++                      // -128: wraps around
-var c:Byte = Byte(200)   // -56: Byte(x) keeps the low 8 bits
-var sum:Int = b + c      // arithmetic on Byte and Short computes as Int, as in Java and C#
-var d:Byte = Byte(b + c) // back into a Byte explicitly
+var c:byte = byte(200)   // -56: byte(x) keeps the low 8 bits
+var sum:int = b + c      // arithmetic on byte and short computes as int, as in Java and C#
+var d:byte = byte(b + c) // back into a byte explicitly
 b += 10                  // compound assignment, ++ and -- keep the type (and wrap)
 trace(b, c, sum, d)
 ```
@@ -484,10 +482,10 @@ trace(b, c, sum, d)
 -118 -56 -184 72
 ```
 
-A smaller type widens to a larger one without a conversion: `Byte` → `Short` → `Int` → `Float`
-(and `UInt` → `Float`). The other direction needs `Byte(x)`, `Short(x)`, `Int(x)` or `UInt(x)`. A
-number literal fits any integer type whose range holds it (`var b:Byte = 100`). `x is Byte` checks
-that a value is a whole number in range. `Byte.MIN_VALUE`/`MAX_VALUE` and `Short.MIN_VALUE`/`MAX_VALUE`
+A smaller type widens to a larger one without a conversion: `byte` → `short` → `int` → `float`
+(and `uint` → `float`). The other direction needs `byte(x)`, `short(x)`, `int(x)` or `uint(x)`. A
+number literal fits any integer type whose range holds it (`var b:byte = 100`). `x is byte` checks
+that a value is a whole number in range. `byte.MIN_VALUE`/`MAX_VALUE` and `short.MIN_VALUE`/`MAX_VALUE`
 are compile-time constants.
 
 ## Arrays and checked indexes
@@ -517,9 +515,9 @@ compiler can prove the index is in range, such as a constant position of a tuple
 ## Tuples
 
 ```actionscript check
-var pair:Tuple<String, Int> = ['Ann', 42]
+var pair:Tuple<String, int> = ['Ann', 42]
 var name:String = pair[0]
-var age:Int = pair[1]
+var age:int = pair[1]
 var [key, value] = pair
 trace(name, age, key, value)
 ```
@@ -537,14 +535,14 @@ destructuring them gives each part its type.
 `Record<String, V>` is a plain object used as a dictionary, as in TypeScript:
 
 ```actionscript check
-var ages:Record<String, Int> = { ann: 31, bob: 40 }
+var ages:Record<String, int> = { ann: 31, bob: 40 }
 ages['carl'] = 22
 ages.dora = 5                       // the same as ages['dora']
-var ann:Int? = ages['ann']          // a key may be missing: reading gives Int?
-var bob:Int = ages.bob ?? 0
+var ann:int? = ages['ann']          // a key may be missing: reading gives int?
+var bob:int = ages.bob ?? 0
 
 for (var [name, age] of Object.entries(ages)) {
-  trace(name, age + 1)              // age is an Int
+  trace(name, age + 1)              // age is an int
 }
 ```
 
@@ -570,7 +568,7 @@ Element data attributes are a record: `element.dataset` is a `DOMStringMap`
 
 1. Model a configuration with required and optional settings as a typedef, and read an optional one
    with a default.
-2. Write a function taking `Int | String | null` that handles all three cases, and check that the
+2. Write a function taking `int | String | null` that handles all three cases, and check that the
    compiler knows the type in each branch.
 3. Parse a JSON string, cast the result to a shape with `as`, and use it with full checking.
 4. Replace an `Array<*>` in your code with a typed array or a tuple.

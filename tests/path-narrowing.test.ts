@@ -8,7 +8,7 @@ import { typeCheck } from "./tsemit.ts";
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
 
 const program = `typedef Mode = 'utf8' | 'ascii'
-typedef Opts = { final id:Int?, label:String? }
+typedef Opts = { final id:int?, label:String? }
 
 class Animal {
   public final name:String;
@@ -129,16 +129,16 @@ test("keeps mutable fields, getters, reassigned locals, and const-view closures 
   const bad = `typedef Opts = { label:String? }
 
 class Box {
-  public var value:Int? = 1;
-  public get computed():Int? const => value
+  public var value:int? = 1;
+  public get computed():int? const => value
 }
 
 public class Main {
-  public var mutableField:Int? = 1;
-  public final finalField:Int? = 1;
+  public var mutableField:int? = 1;
+  public final finalField:int? = 1;
   public function Main() {}
 
-  public function checks(box:Box, ro:const Box, opts:Opts):Void {
+  public function checks(box:Box, ro:const Box, opts:Opts):void {
     // 1. Mutable var field on non-const object does NOT narrow.
     if (this.mutableField != null) trace(this.mutableField + 1);
 
@@ -160,7 +160,7 @@ public class Main {
 
     // 6. Mutable field through a const view cannot carry narrowing into a closure.
     if (ro.value != null) {
-      var f:() -> Int = () => ro.value + 1;
+      var f:() -> int = () => ro.value + 1;
       trace(f());
     }
 

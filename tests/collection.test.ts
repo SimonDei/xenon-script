@@ -15,21 +15,21 @@ const code = `class Bag<T> implements Collection<T> {
   private final values:Array<T> = []
 
   public function Bag() {}
-  public get length():Int => values.length
-  public function isEmpty():Bool => length == 0
-  public function contains(value:T):Bool => values.includes(value)
-  public function add(value:T):Bool {
+  public get length():int => values.length
+  public function isEmpty():bool => length == 0
+  public function contains(value:T):bool => values.includes(value)
+  public function add(value:T):bool {
     if (contains(value)) return false
     values.push(value)
     return true
   }
-  public function remove(value:T):Bool {
+  public function remove(value:T):bool {
     var index = values.indexOf(value)
     if (index < 0) return false
     values.splice(index, 1)
     return true
   }
-  public function clear():Void { values.splice(0) }
+  public function clear():void { values.splice(0) }
   public function [Symbol.iterator]():Iterator<T> => values.values()
 }
 
@@ -47,7 +47,7 @@ public class Main {
     return [$'{before} {duplicate} {removed}', all.join(','), $'{bag is Collection} {bag.length}']
   }
 
-  public static function append<T>(source:Collection<T>, target:Array<T>):Void {
+  public static function append<T>(source:Collection<T>, target:Array<T>):void {
     for (var value:T of source) target.push(value)
   }
 }

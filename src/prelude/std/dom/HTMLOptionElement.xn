@@ -14,12 +14,12 @@ package xenon {
     /** The `label` attribute, or `text`. */
     var label:String
     /** Whether it's selected now (setting it selects it). */
-    var selected:Bool
+    var selected:bool
     /** Selected in the markup (the `selected` attribute): what a form reset restores. */
-    var defaultSelected:Bool
-    var disabled:Bool
+    var defaultSelected:bool
+    var disabled:bool
     /** The position in its `<select>`'s options, `0` when it's in none. */
-    final index:Int
+    final index:int
     final form:HTMLElement?
   }
 }

@@ -4,7 +4,7 @@ public class Main {
     var bad:RegExp = new RegExp()
     var also:RegExp = new RegExp(5)
     var text:String = digits.exec('a1')            // exec gives the match array, not a String
-    var found:Boolean = digits.exec('a1')
+    var found:bool = digits.exec('a1')
     var n:int = digits.lastIndex
     digits.lastIndex = 'zero'
     digits.global = true                           // flags can't change after creation

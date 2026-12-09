@@ -7,7 +7,7 @@ import { typeCheck } from "./tsemit.ts";
 
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
 
-const code = `class Box<T = String, U = Int> {
+const code = `class Box<T = String, U = int> {
   public var value:T;
   public var extra:U?;
   public function Box(value:T) { this.value = value; }
@@ -16,13 +16,13 @@ const code = `class Box<T = String, U = Int> {
 public class Main {
   public function Main() {}
   public static function run():String {
-    var a:Box = new Box('x');                  // Box<String, Int>
-    var b:Box<Float> = new Box(1.5);           // Box<Float, Int>: T from the argument
-    var c:Box<Bool, String> = new Box(true);
-    var d = new Box('y');                      // inferred: Box<String, Int>
+    var a:Box = new Box('x');                  // Box<String, int>
+    var b:Box<float> = new Box(1.5);           // Box<float, int>: T from the argument
+    var c:Box<bool, String> = new Box(true);
+    var d = new Box('y');                      // inferred: Box<String, int>
     return a.value.toUpperCase() + b.value.toFixed(1) + c.value + d.value
   }
-  public static function over(box:Box):Int => box.value.length
+  public static function over(box:Box):int => box.value.length
 }
 `;
 
@@ -38,9 +38,9 @@ test("a default is used where nothing decides the type argument, and a use must 
 }
 public class Main {
   public function Main() {}
-  public static function f():Int {
+  public static function f():int {
     var box = new Box();
-    var n:Int = box.value;
+    var n:int = box.value;
     return n
   }
 }
@@ -49,7 +49,7 @@ public class Main {
   const messages = result.diagnostics.items.filter((d) => d.severity === "error");
   expect(messages.map((d) => d.code)).toEqual(["X0308"]);
   // `new Box()` has no argument to infer from: `T` is `String`.
-  expect(renderAll(messages, { color: false })).toContain("expected `Int`, found `String?`");
+  expect(renderAll(messages, { color: false })).toContain("expected `int`, found `String?`");
 });
 
 test("TypeScript output declares the defaults and type-checks", () => {

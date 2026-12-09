@@ -7,7 +7,7 @@ import { typeCheck } from "./tsemit.ts";
 const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.message}`);
 
 const program = `interface Indexable<T> {
-  function operator[](index:Int):const T const
+  function operator[](index:int):const T const
 }
 
 class Item {
@@ -18,37 +18,37 @@ class Item {
 class Bag<T> implements Indexable<T> {
   private final items:Array<T>;
   public function Bag(items:Array<T>) { this.items = items; }
-  public function operator[](index:Int):const T const => items[index]
+  public function operator[](index:int):const T const => items[index]
 }
 
 class Vec2 {
-  public final x:Int;
-  public final y:Int;
-  public constexpr function Vec2(x:Int, y:Int) { this.x = x; this.y = y; }
-  public constexpr function operator[](i:Int):Int => i == 0 ? x : y
-  public constexpr function operator==(other:Vec2):Bool => x == other.x && y == other.y
-  public constexpr function operator!=(other:Vec2):Bool => x != other.x || y != other.y
+  public final x:int;
+  public final y:int;
+  public constexpr function Vec2(x:int, y:int) { this.x = x; this.y = y; }
+  public constexpr function operator[](i:int):int => i == 0 ? x : y
+  public constexpr function operator==(other:Vec2):bool => x == other.x && y == other.y
+  public constexpr function operator!=(other:Vec2):bool => x != other.x || y != other.y
 }
 
 class Counter {
-  public final id:Int;
-  public static var eqCalls:Int = 0;
-  public static var neCalls:Int = 0;
-  public function Counter(id:Int) { this.id = id; }
-  public function operator==(other:Counter):Bool const {
+  public final id:int;
+  public static var eqCalls:int = 0;
+  public static var neCalls:int = 0;
+  public function Counter(id:int) { this.id = id; }
+  public function operator==(other:Counter):bool const {
     Counter.eqCalls++;
     return id == other.id
   }
-  public function operator!=(other:Counter):Bool const {
+  public function operator!=(other:Counter):bool const {
     Counter.neCalls++;
     return id != other.id
   }
 }
 
 class OnlyNe {
-  public final v:Int;
-  public function OnlyNe(v:Int) { this.v = v; }
-  public function operator!=(other:OnlyNe):Bool const => v != other.v
+  public final v:int;
+  public function OnlyNe(v:int) { this.v = v; }
+  public function operator!=(other:OnlyNe):bool const => v != other.v
 }
 
 public class Main {
@@ -114,18 +114,18 @@ test("user operator[] and separate operator!= compile, fold constexpr, and run",
 });
 
 test("const view checks non-const operator[] and returns const element; index write is X0374", () => {
-  const bad = `class Item { public var x:Int = 1 }
+  const bad = `class Item { public var x:int = 1 }
 class MutBag {
   private final items:Array<Item> = [new Item()];
-  public function operator[](i:Int):Item => items[i]
+  public function operator[](i:int):Item => items[i]
 }
 class ConstBag {
   private final items:Array<Item> = [new Item()];
-  public function operator[](i:Int):const Item const => items[i]
+  public function operator[](i:int):const Item const => items[i]
 }
 public class Main {
   public function Main() {}
-  public static function check(m:const MutBag, c:const ConstBag, w:ConstBag):Void {
+  public static function check(m:const MutBag, c:const ConstBag, w:ConstBag):void {
     trace(m[0]);         // X0905: operator[] is not const
     var it:Item = c[0];  // X0308: const Item doesn't fit Item
     w[0] = it;           // X0374: read-only index

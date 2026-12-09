@@ -1,9 +1,9 @@
 package zoo {
   public class Animal {
     public typedef Info = { name:String }
-    protected typedef Legs = Int
+    protected typedef Legs = int
     typedef Internal = String
-    private typedef Hidden = Bool
+    private typedef Hidden = bool
 
     protected function legs():Legs { return 4 }
     // a protected typedef in a protected signature is fine, in a public one it isn't

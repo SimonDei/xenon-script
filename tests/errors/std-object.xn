@@ -9,4 +9,4 @@ public class Main {
     Object.groupBy([1, 2], (n:int):int => n)         // the callback must return a String
   }
 }
-typedef Point = { x:Float, y:Float }
+typedef Point = { x:float, y:float }

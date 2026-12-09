@@ -4,7 +4,7 @@ package {
       greet('Ann', 3)
       greet()
       var n:int = greet('Bob')
-      var total:Float = sum(1, 2, 'three')
+      var total:float = sum(1, 2, 'three')
       trace(nothing())
     }
 
@@ -12,7 +12,7 @@ package {
       return 'Hi ' + who
     }
 
-    private static function sum(...values:Array<Float>):Float {
+    private static function sum(...values:Array<float>):float {
       return 0
     }
 

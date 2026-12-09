@@ -1,10 +1,10 @@
 package shapes {
   public class Square implements IShape {
-    protected var side:Float
+    protected var side:float
 
-    public function Square(side:Float) { this.side = side }
+    public function Square(side:float) { this.side = side }
 
-    public function area():Float { return side * side }
+    public function area():float { return side * side }
     public get name():String { return 'square' }
     public function draw():String { return '[]' }
   }

@@ -32,7 +32,7 @@ class Animal {}
 interface IPet {}
 
 class Dog extends Animal implements IPet {
-  public function bark():Void { trace('woof') }
-  public function good():Bool { return true }
+  public function bark():void { trace('woof') }
+  public function good():bool { return true }
   public function dogName():String { return 'rex' }
 }

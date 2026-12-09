@@ -15,14 +15,14 @@ public class Main {
     void Main.load()
   }
 
-  public static async function wait(ms:Int):Promise<Int> {
-    await new Promise<Void>((resolve, reject) => { setTimeout(() => resolve(), ms) })
+  public static async function wait(ms:int):Promise<int> {
+    await new Promise<void>((resolve, reject) => { setTimeout(() => resolve(), ms) })
     return ms
   }
 
-  public static async function load():Promise<Void> {
-    var first = await wait(5)                         // an Int
-    var both = await Promise.all([wait(1), wait(2)])  // Array<Int>
+  public static async function load():Promise<void> {
+    var first = await wait(5)                         // an int
+    var both = await Promise.all([wait(1), wait(2)])  // Array<int>
     trace('loaded', first, both)
   }
 }
@@ -32,7 +32,7 @@ public class Main {
 loaded 5 [ 1, 2 ]
 ```
 
-- An async function declares `Promise<T>` and returns a `T` (or `Promise<Void>` and returns
+- An async function declares `Promise<T>` and returns a `T` (or `Promise<void>` and returns
   nothing). `await p` on a `Promise<T>` gives a `T`.
 - `await` is only allowed in async functions, methods and arrows (`async (x) => …`).
 - `new Promise<T>((resolve, reject) => …)` wraps callback APIs; `Promise.resolve`, `Promise.all`,
@@ -54,7 +54,7 @@ public class Main {
     var pending = Main.save()    // fine: kept, to await later
   }
 
-  public static async function save():Promise<Void> {}
+  public static async function save():Promise<void> {}
 }
 ```
 
@@ -67,8 +67,8 @@ The warning offers the fixes: `await` it (in async code), keep it in a variable,
 
 ```actionscript check
 class NotFound extends Exception {
-  public final id:Int
-  public function NotFound(id:Int) {
+  public final id:int
+  public function NotFound(id:int) {
     super('no item ' + id)
     this.id = id
   }
@@ -87,7 +87,7 @@ public class Main {
     }
   }
 
-  public static function find(id:Int):String {
+  public static function find(id:int):String {
     throw new NotFound(id)
   }
 }
@@ -155,7 +155,7 @@ public class Main {
     trace('using', kept.name)
   }                                        // `kept` is closed here
 
-  public static function work():Void {
+  public static function work():void {
     var a = new Handle('a')
     var b = new Handle('b')
     trace('working')
@@ -203,7 +203,7 @@ public class Main {
     Main.use(h)                                // fine: `use` borrows it for the call
   }
 
-  public static function use(h:Handle):Void {}
+  public static function use(h:Handle):void {}
 }
 ```
 
@@ -227,9 +227,9 @@ let `using` call it at the end of a block:
 ```actionscript check
 class Socket implements Disposable {
   private final name:String
-  private var closed:Bool = false
+  private var closed:bool = false
   public function Socket(name:String) { this.name = name }
-  public function dispose():Void {
+  public function dispose():void {
     if (closed) return
     closed = true
     trace('closed', name)
@@ -257,7 +257,7 @@ closed early
 ```
 
 `using` also works as a declaration (`using conn = open()`), disposing at the end of the enclosing
-block. `AsyncDisposable` (`dispose():Promise<Void>`) is the async version, awaited by `using` in
+block. `AsyncDisposable` (`dispose():Promise<void>`) is the async version, awaited by `using` in
 async code. A class can't have both a destructor and `Disposable` (X0808), and `using` on a
 scoped value is an error, since it is destroyed anyway (X0827).
 
@@ -275,7 +275,7 @@ a scoped value runs before that value's destructor.
 
 ## Exercises
 
-1. Write `async function retry<T>(attempt:() -> Promise<T>, times:Int):Promise<T>` that catches
+1. Write `async function retry<T>(attempt:() -> Promise<T>, times:int):Promise<T>` that catches
    failures and tries again.
 2. Define `ValidationException` with a `field` property, throw it from a parser, and catch it
    separately from other exceptions.

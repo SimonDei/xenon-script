@@ -27,7 +27,7 @@ package shop {
 
 // File-private: only Cart.xn can use it.
 class Format {
-  public static function money(n:Float):String => n.toFixed(2)
+  public static function money(n:float):String => n.toFixed(2)
 }
 ```
 
@@ -47,7 +47,7 @@ or, in a root file without one, every declaration besides the one named after th
 files can't see or import them, and they take no visibility modifier (X0025).
 
 ```actionscript check
-typedef Options = { verbose:Bool }   // file-private: only Main.xn can use it
+typedef Options = { verbose:bool }   // file-private: only Main.xn can use it
 
 public class Main {
   public typedef Config = { name:String }   // shared as `Main.Config`
@@ -81,13 +81,13 @@ public class Main {
 // file: shop/Cart.xn
 package shop {
   public class Cart {
-    public function total():Float => Pricing.withTax(10)
+    public function total():float => Pricing.withTax(10)
   }
 }
 // file: shop/Pricing.xn
 package shop {
   class Pricing {
-    public static function withTax(n:Float):Float => n * 1.2
+    public static function withTax(n:float):float => n * 1.2
   }
 }
 ```
@@ -131,8 +131,8 @@ public class Main {
 // file: shop/Format.xn
 package shop {
   public class Format {
-    public static var calls:Int = 0
-    public static function money(n:Float):String {
+    public static var calls:int = 0
+    public static function money(n:float):String {
       calls++
       return n.toFixed(2)
     }
@@ -141,7 +141,7 @@ package shop {
 // file: shop/Prices.xn
 package shop {
   public class Prices {
-    public static final VAT:Float = 0.2
+    public static final VAT:float = 0.2
   }
 }
 ```
@@ -173,7 +173,7 @@ import * as path from 'node:path'
 public class Main {
   public function Main() {
     trace(path.basename('/tmp/report.txt'), path.extname('a.json'))
-    var size:Int = readFileSync('x', 'utf8')         // error X0308: it returns a String
+    var size:int = readFileSync('x', 'utf8')         // error X0308: it returns a String
   }
 }
 ```
@@ -184,7 +184,7 @@ JavaScript files. The imported functions, classes and values then have Xenon typ
 
 | TypeScript | XenonScript |
 |---|---|
-| `string`, `number`, `boolean` | `String`, `Float`, `Bool` |
+| `string`, `number`, `boolean` | `String`, `float`, `bool` |
 | `T \| null`, `T \| undefined` | `T?` |
 | `'a' \| 'b'`, `true` | literal types |
 | `T[]`, `Array<T>`, `[A, B]` | `Array<T>`, `Tuple<A, B>` |
@@ -243,7 +243,7 @@ with types. Nothing is emitted for it; uses refer to the JavaScript name:
 ```actionscript check
 native('Intl.NumberFormat') class NumberFormat {
   public function NumberFormat(locale:String, options:* = null)
-  public function format(n:Float):String
+  public function format(n:float):String
 }
 
 public class Main {
@@ -262,10 +262,10 @@ $1,234.50
 - Members have no bodies and are public unless stated. Constructors, statics and overloads (several
   signatures for one name) are allowed.
 - Properties are declared as fields, like TypeScript's `.d.ts` files: `var value:String` for one
-  that can be written, `final length:Int` for a read-only one (assigning it is X0504).
+  that can be written, `final length:int` for a read-only one (assigning it is X0504).
 - `constexpr` on a member says the JavaScript built-in may run at compile time with constant
   arguments (see [chapter 8](08-compile-time-programming.md)).
-- `function operator[](index:Int):File?` gives the type of `list[i]` for an object JavaScript
+- `function operator[](index:int):File?` gives the type of `list[i]` for an object JavaScript
   indexes itself (`FileList`, `NodeList`, …). The index is checked against the parameter, through a
   `const` view the result is `const` too (as an array element is), and `list[i] = …` is X0374. It
   compiles to plain `list[i]`; classes of your own can't declare it (X0371).
@@ -276,12 +276,12 @@ gives, and an override that narrows a type:
 ```actionscript
 native class Widget extends Element {
   var label:String
-  final count:Int
+  final count:int
   /** Reads the style object; assigning a `String` replaces all inline styles. */
   get style():CSSStyleProperties
-  set style(cssText:String):Void
+  set style(cssText:String):void
   public override get textContent():String   // never null here (Node's is `String?`)
-  public override set textContent(value:String?):Void
+  public override set textContent(value:String?):void
 }
 ```
 
@@ -296,7 +296,7 @@ standard library or from a typed import:
 
 ```actionscript check
 class Store extends EventTarget {
-  public function save():Void {
+  public function save():void {
     dispatchEvent(new Event('saved'))
   }
 }

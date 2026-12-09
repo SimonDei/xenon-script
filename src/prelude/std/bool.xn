@@ -1,0 +1,14 @@
+// Standard library: members of the primitive `bool` (JavaScript `Boolean.prototype`).
+// Conversions are written `bool(x)` (a built-in cast), never `new bool(x)`: wrapper
+// objects are always truthy and never `==` a primitive, so the constructor is hidden.
+package xenon {
+  public native('Boolean') class bool {
+    private function bool()
+
+    /** `'true'` or `'false'`. */
+    constexpr function toString():String
+
+    /** The primitive value itself. */
+    function valueOf():bool
+  }
+}

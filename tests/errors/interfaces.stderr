@@ -67,7 +67,7 @@ error[X0787]: `Partial` doesn't implement `move`
   |
 help: add the missing members (the stubs throw `NotImplementedException`)
   |
-+ |     public function move(dx:Int, dy:Int):Void { throw new NotImplementedException() }
++ |     public function move(dx:int, dy:int):void { throw new NotImplementedException() }
 5 |   }
 
 error[X0788]: `Partial.name` doesn't match `IShape.name`
@@ -102,7 +102,7 @@ help: use `extends` for a superclass
 error[X0721]: `area` doesn't override anything
  --> interfaces/Wrong.xn:3:5
   |
-3 |     override public function area():Float { return 0 }
+3 |     override public function area():float { return 0 }
   |     ^^^^^^^^ nothing to override
   |
   = note: it implements `IShape.area`; implementing an interface member doesn't use `override`

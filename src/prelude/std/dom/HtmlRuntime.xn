@@ -1,7 +1,7 @@
 // Internal helpers used by generated HTML literals.
 package xenon {
   public static class HtmlRuntime {
-    public static function append(parent:Node, child:*):Void {
+    public static function append(parent:Node, child:*):void {
       if (child == null || child == false || child == true) return
       if (typeof Node != 'undefined' && child is Node) parent.appendChild(child)
       else if (typeof child != 'string' && typeof child[Symbol.iterator] == 'function') {

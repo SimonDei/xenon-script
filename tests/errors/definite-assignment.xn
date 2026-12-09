@@ -12,7 +12,7 @@ package {
     }
 
     public function Main() {
-      var flag:Boolean = id == ''
+      var flag:bool = id == ''
       trace(this.id)
       if (flag) id = 'a'
       name = 'other'
@@ -20,7 +20,7 @@ package {
       size = 1
     }
 
-    private function locals(flag:Boolean):void {
+    private function locals(flag:bool):void {
       final a:int
       trace(a)
       if (flag) a = 1

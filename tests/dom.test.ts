@@ -11,14 +11,14 @@ const main = `public class Main {
     var kept:Array<String> = []
     for (var p:Element of root.getElementsByTagName('w:p')) {
       var breaks:Array<Element> = Array.from(p.getElementsByTagName('w:br'))
-      if (breaks.some((br:Element):Boolean => br.getAttribute('w:type') == 'page')) continue
+      if (breaks.some((br:Element):bool => br.getAttribute('w:type') == 'page')) continue
       var text:String = p.textContent ?? ''
       kept.push($'{p.localName}:{text}:{p.parentElement?.tagName ?? '-'}:{p.childNodes.length}')
     }
     return kept
   }
 
-  public static function isElement(n:Node):Boolean => n.nodeType == Node.ELEMENT_NODE
+  public static function isElement(n:Node):bool => n.nodeType == Node.ELEMENT_NODE
 }
 `;
 
@@ -66,7 +66,7 @@ test("Element.attributes is an iterable collection of Attr values", () => {
 
 test("Element.style is dynamic for CSS property assignment", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
-  public static function style(element:Element):Void {
+  public static function style(element:Element):void {
     Object.assign(element.style, { position: 'absolute', width: '10pt' })
     element.style.display = 'none'
   }
@@ -77,7 +77,7 @@ test("Element.style is dynamic for CSS property assignment", () => {
 
 test("HTMLElement.style exposes CSSStyleProperties and CSSStyleDeclaration methods", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
-  public static function style(element:HTMLElement):Void {
+  public static function style(element:HTMLElement):void {
     var styles:CSSStyleProperties = element.style
     styles.display = 'none'
     styles.backgroundColor = 'red'
@@ -102,7 +102,7 @@ test("getComputedStyle returns CSSStyleProperties", () => {
 
 test("HTMLElement exposes MDN properties and interaction methods", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
-  public static function use(doc:Document):Void {
+  public static function use(doc:Document):void {
     var element:HTMLElement = doc.createElement('div')
     element.accessKey = 'x'
     element.autocapitalize = 'words'
@@ -153,7 +153,7 @@ test("Text inherits CharacterData text mutation", () => {
 
 test("a stable value keeps a guard's narrowing inside a callback", () => {
   const safe = compileProject([{ path: "Main.xn", text: `public class Main {
-  public static function has(data:Object?, key:String):Boolean {
+  public static function has(data:Object?, key:String):bool {
     if (data == null || typeof data != 'object') return false
     return [key].some(item => item in data)
   }
@@ -162,9 +162,9 @@ test("a stable value keeps a guard's narrowing inside a callback", () => {
   expect(safe.diagnostics.items.filter((d) => d.severity === "error").map((d) => d.code)).toEqual([]);
 
   const changedLater = compileProject([{ path: "Main.xn", text: `public class Main {
-  public static function has(data:Object?, key:String):Boolean {
+  public static function has(data:Object?, key:String):bool {
     if (data == null) return false
-    var read:() -> Boolean = () => key in data
+    var read:() -> bool = () => key in data
     data = null
     return read()
   }
@@ -226,9 +226,9 @@ test("EventTarget: Node extends it; own classes can extend it; listeners get an 
   public function Main() {
     var store:Store = new Store()
     var seen:Array<String> = []
-    store.addEventListener('saved', (e:Event):Void => { seen.push(e.type + ':' + (e.target == store)) })
-    store.addEventListener('saved', (e:Event):Void => { seen.push('once') }, { once: true })
-    store.addEventListener('delete', (e:Event):Void => { e.preventDefault() })
+    store.addEventListener('saved', (e:Event):void => { seen.push(e.type + ':' + (e.target == store)) })
+    store.addEventListener('saved', (e:Event):void => { seen.push('once') }, { once: true })
+    store.addEventListener('delete', (e:Event):void => { e.preventDefault() })
     store.save()
     store.save()
     trace(seen.join(','), store.dispatchEvent(new Event('delete', { cancelable: true })))
@@ -237,7 +237,7 @@ test("EventTarget: Node extends it; own classes can extend it; listeners get an 
   /** Listens on a DOM node: \`Node\` is an \`EventTarget\`. */
   public static function count(node:Node, type:String):Array<int> {
     var n:Array<int> = [0]
-    node.addEventListener(type, (e:Event):Void => { n[0] = n[0] + e.eventPhase })
+    node.addEventListener(type, (e:Event):void => { n[0] = n[0] + e.eventPhase })
     return n
   }
 }
@@ -294,7 +294,7 @@ test("DOM code's TypeScript output type-checks (TypeScript's DOM library)", asyn
     for (var br:Element of all) out.push(br.getAttribute('w:type') ?? '')
     var first:Node? = root.firstChild
     if (first != null && first.nodeType == Node.TEXT_NODE) out.push(first.nodeValue ?? '')
-    root.addEventListener('click', (e:Event):Void => e.preventDefault())
+    root.addEventListener('click', (e:Event):void => e.preventDefault())
     return out
   }
 }
@@ -377,20 +377,20 @@ const inputCode = `public class Main {
   public function Main() {}
 
   /** A listener for one element: \`Event<HTMLInputElement>\` types the target. */
-  public static function watch(input:HTMLInputElement, log:Array<String>):Void {
-    input.addEventListener('input', (e:Event<HTMLInputElement>):Void => {
+  public static function watch(input:HTMLInputElement, log:Array<String>):void {
+    input.addEventListener('input', (e:Event<HTMLInputElement>):void => {
       var field:HTMLInputElement? = e.target
       if (field != null) log.push($'{field.type}:{field.value}:{field.checked}:{e.currentTarget == field}')
     })
   }
 
   /** An untyped listener: a plain \`Event\` (its \`target\` is an \`EventTarget?\`). */
-  public static function plain(el:Element, log:Array<String>):Void {
-    el.addEventListener('click', (e:Event):Void => { var t:EventTarget? = e.target; log.push(e.type + ':' + (t != null)) })
+  public static function plain(el:Element, log:Array<String>):void {
+    el.addEventListener('click', (e:Event):void => { var t:EventTarget? = e.target; log.push(e.type + ':' + (t != null)) })
     el.addEventListener('click', e => log.push('untyped:' + e.type))
   }
 
-  public static function fill(input:HTMLInputElement, text:String):Int {
+  public static function fill(input:HTMLInputElement, text:String):int {
     input.value = text
     input.disabled = false
     input.maxLength = 10
@@ -398,10 +398,10 @@ const inputCode = `public class Main {
     return (input.selectionStart ?? -1) * 10 + (input.selectionEnd ?? -1)
   }
 
-  public static function count(input:HTMLInputElement):Int {
+  public static function count(input:HTMLInputElement):int {
     var files:FileList? = input.files
     if (files == null) return -1
-    var n:Int = 0
+    var n:int = 0
     for (var f:File of files) n += f.name.length
     return n + Array.from(files).length * 100
   }
@@ -444,7 +444,7 @@ test("HTMLTemplateElement and DocumentFragment: clone a template's content into 
   public function Main() {}
 
   /** One \`<li>\` per name, cloned from the \`<template>\` and inserted through one fragment. */
-  public static function fill(doc:Document, names:Array<String>):Int {
+  public static function fill(doc:Document, names:Array<String>):int {
     var template:HTMLTemplateElement? = doc.querySelector('#row') as HTMLTemplateElement
     var list:Element? = doc.querySelector('ul')
     if (template == null || list == null) return -1
@@ -484,7 +484,7 @@ test("HTMLTemplateElement and DocumentFragment: clone a template's content into 
 test("native properties: fields to read and write, `final` ones read-only, a setter taking another type than its getter gives", () => {
   const code = `public class Main {
   public function Main() {}
-  public static function f(el:HTMLElement, e:Element, input:HTMLInputElement, s:Set<Int>):Void {
+  public static function f(el:HTMLElement, e:Element, input:HTMLInputElement, s:Set<int>):void {
     el.style = 'color: red'
     el.style.color = 'blue'
     var st:CSSStyleProperties = el.style
@@ -578,21 +578,21 @@ test("indexing a DOM list (operator[]): typed like item(i), const through a cons
 
   const errors = (body: string) => compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {}
-  public static function run(e:const Event<HTMLInputElement>, list:FileList):Void {
+  public static function run(e:const Event<HTMLInputElement>, list:FileList):void {
 ${body}
   }
 }
 ` }], { main: "Main", nullSafety: true }).diagnostics.items.filter((d) => d.severity === "error").map((d) => `${d.code} ${d.labels[0]?.message ?? d.message}`);
   expect(errors("    var f:File? = e.target?.files?.[0]\n    trace(f)")).toEqual(["X0308 expected `File?`, found `const File?`"]);
-  expect(errors("    var f:File? = list['a']\n    trace(f)")).toEqual(["X0308 expected `Int`, found `String`"]);
+  expect(errors("    var f:File? = list['a']\n    trace(f)")).toEqual(["X0308 expected `int`, found `String`"]);
   expect(errors("    list[0] = null")).toEqual(["X0374 read-only index"]);
 });
 
 test("operator[] on a user class compiles to ['operator[]'](i) and runs", () => {
   const result = compileProject([{ path: "Main.xn", text: `public class Main {
   public function Main() {}
-  public function operator[](i:Int):Int => i * 10
-  public static function test():Int => new Main()[3]
+  public function operator[](i:int):int => i * 10
+  public static function test():int => new Main()[3]
 }
 ` }], { main: "Main", nullSafety: true });
   expect(result.diagnostics.items.filter((d) => d.severity === "error").map((d) => [d.code, d.message])).toEqual([]);

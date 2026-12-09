@@ -1,5 +1,5 @@
 package {
   public class Square extends Shape {
-    public function area():Float { return super.area() }
+    public function area():float { return super.area() }
   }
 }

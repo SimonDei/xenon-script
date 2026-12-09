@@ -10,10 +10,10 @@ const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.fil
 const code = `public class Main {
   public function Main() {}
   public static function run():Array<String> {
-    var u:(Int | String)? = 'text'
-    var cb:((Int) -> String)? = null
+    var u:(int | String)? = 'text'
+    var cb:((int) -> String)? = null
     var plain:(String) = 'x'
-    var f:(Int) -> String = n => $'{n}'
+    var f:(int) -> String = n => $'{n}'
     var out = [$'{u}', $'{cb?.(1)}', plain, f(2)]
     u = null
     cb = n => $'cb{n}'
@@ -34,12 +34,12 @@ test("a grouped type can be made nullable, and runs as written", () => {
 test("parentheses with several types, a trailing comma or nothing still need `->`", () => {
   const text = `public class Main {
   public function Main() {
-    var a:(Int, String) = 1
+    var a:(int, String) = 1
   }
 }
 `;
-  for (const type of ["(Int, String)", "(Int,)", "()"]) {
-    expect(errors(compileProject([{ path: "Main.xn", text: text.replace("(Int, String)", type) }], { main: "Main" })))
+  for (const type of ["(int, String)", "(int,)", "()"]) {
+    expect(errors(compileProject([{ path: "Main.xn", text: text.replace("(int, String)", type) }], { main: "Main" })))
       .toEqual(["X0100 expected `->` and a return type, found `=`"]);
   }
 });

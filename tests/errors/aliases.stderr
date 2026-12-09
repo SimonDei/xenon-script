@@ -1,7 +1,7 @@
-error[X0421]: `Void` is only allowed as a return type
+error[X0421]: `void` is only allowed as a return type
  --> aliases.xn:4:13
   |
-4 |       var v:Void = null
+4 |       var v:void = null
   |             ^^^^
 
 error[X0420]: cannot find type `Itn`
@@ -9,36 +9,31 @@ error[X0420]: cannot find type `Itn`
   |
 5 |       var x:Itn = 1
   |             ^^^ not found
-  |
-help: a type with a similar name exists: `Int`
-  |
-5 |       var x:Int = 1
-  |             ~~~
 
-error[X0423]: `Int` doesn't take type arguments
+error[X0423]: `int` doesn't take type arguments
  --> aliases.xn:6:13
   |
-6 |       var y:Int<String> = 2
+6 |       var y:int<String> = 2
   |             ^^^^^^^^^^^
 
 error[X0425]: cannot find `Any` in this scope
  --> aliases.xn:7:65
   |
-7 |       var fine:() -> Void = ():Void => trace(Bool(x), Int(1.5), Any)
+7 |       var fine:() -> void = ():void => trace(bool(x), int(1.5), Any)
   |                                                                 ^^^ not found in this scope
 
-error[X0028]: `Int` is the name of a built-in class
+error[X0028]: `int` is the name of a built-in class
   --> aliases.xn:13:7
    |
-13 | class Int {}
+13 | class int {}
    |       ^^^
    |
-   = note: the standard library declares `Int` for every file; pick another name
+   = note: the standard library declares `int` for every file; pick another name
 
-error[X0028]: `Bool` is the name of a built-in type
+error[X0028]: `bool` is the name of a built-in type
   --> aliases.xn:14:9
    |
-14 | typedef Bool = int
+14 | typedef bool = int
    |         ^^^^
    |
-   = note: the prelude declares `Bool` for every file; pick another name
+   = note: the prelude declares `bool` for every file; pick another name

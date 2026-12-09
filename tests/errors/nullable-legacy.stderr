@@ -2,7 +2,7 @@ error[X0398]: this value may be null
  --> nullable-legacy/Main.xn:5:19
   |
 5 |     var sum:int = n + 1                                // may be null: arithmetic needs a value
-  |                   ^ `Int?`
+  |                   ^ `int?`
   |
 help: give a default with `??`
   |
@@ -14,7 +14,7 @@ error[X0308]: mismatched types
  --> nullable-legacy/Main.xn:6:21
   |
 6 |     var plain:int = n                                  // int? doesn't fit int
-  |               ---   ^ expected `Int`, found `Int?`
+  |               ---   ^ expected `int`, found `int?`
   |               |
   |               expected because of this type
   |
@@ -27,7 +27,7 @@ error[X0398]: this value may be null
  --> nullable-legacy/Main.xn:8:11
   |
 8 |     trace(n.toFixed(2), n?.toFixed(2), -n, sum, plain, fine, m)
-  |           ^ `Int?`
+  |           ^ `int?`
   |
 help: give a default with `??`
   |
@@ -39,7 +39,7 @@ error[X0398]: this value may be null
  --> nullable-legacy/Main.xn:8:41
   |
 8 |     trace(n.toFixed(2), n?.toFixed(2), -n, sum, plain, fine, m)
-  |                                         ^ `Int?`
+  |                                         ^ `int?`
   |
 help: give a default with `??`
   |
@@ -51,7 +51,7 @@ error[X0398]: this value may be null
  --> nullable-legacy/Main.xn:9:5
   |
 9 |     n++
-  |     ^ `Int?`
+  |     ^ `int?`
   |
 help: check it first: inside `if (n != null) { … }` it can't be null
 
@@ -59,24 +59,24 @@ error[X0398]: this value may be null
   --> nullable-legacy/Main.xn:11:11
    |
 11 |     trace(opts.count + 1, opts.count == null)          // an optional member reads as int?
-   |           ^^^^^^^^^^ `Int?`
+   |           ^^^^^^^^^^ `int?`
    |
    = note: a null check narrows only local variables and parameters (a field can change in between): copy it into a local first
 help: give a default with `??`
    |
 11 |     trace((opts.count ?? 0) + 1, opts.count == null)          // an optional member reads as int?
    |           +          ++++++
-help: or check it first: `if (var x:Int = …) { … }` runs only when it isn't null
+help: or check it first: `if (var x:int = …) { … }` runs only when it isn't null
 
 error[X0320]: this value can never be null; use a normal condition
   --> nullable-legacy/Main.xn:12:24
    |
 12 |     if (var five:int = 5) trace(five)                  // never null: no binding needed
-   |                        ^ `Int`
+   |                        ^ `int`
    |
    = note: `if (var x:T = …)` runs its block only when the value is not null
 
-error[X0395]: `is Int?` is the same as `is Int`
+error[X0395]: `is int?` is the same as `is int`
   --> nullable-legacy/Main.xn:14:16
    |
 14 |     trace(d is int?, d as int, d as int?)
@@ -87,34 +87,34 @@ help: remove the `?`
 14 -     trace(d is int?, d as int, d as int?)
 14 +     trace(d is int, d as int, d as int?)
 
-error[X0393]: `as Int` is not possible: `Int` can never be null
+error[X0393]: `as int` is not possible: `int` can never be null
   --> nullable-legacy/Main.xn:14:24
    |
 14 |     trace(d is int?, d as int, d as int?)
    |                        ^^^^^^
    |
-help: cast to `Int?`, which gives `null` for other values
+help: cast to `int?`, which gives `null` for other values
    |
 14 |     trace(d is int?, d as int?, d as int?)
    |                              +
-help: or convert with `Int(x)`, or test with `x is Int`
+help: or convert with `int(x)`, or test with `x is int`
 
-error[X0310]: condition must be a `Bool`
+error[X0310]: condition must be a `bool`
   --> nullable-legacy/Main.xn:16:9
    |
-16 |     if (flag) trace('yes')                             // a condition needs a Boolean
-   |         ^^^^ expected `Bool`, found `Bool?`
+16 |     if (flag) trace('yes')                             // a condition needs a bool
+   |         ^^^^ expected `bool`, found `bool?`
    |
 help: compare with `true` (`null` and `false` both skip)
    |
-16 |     if (flag == true) trace('yes')                             // a condition needs a Boolean
+16 |     if (flag == true) trace('yes')                             // a condition needs a bool
    |             ++++++++
 
 error[X0308]: mismatched types
   --> nullable-legacy/Main.xn:18:22
    |
 18 |     var inside:int = box.value                         // Box<int>.value is int?
-   |                ---   ^^^^^^^^^ expected `Int`, found `Int?`
+   |                ---   ^^^^^^^^^ expected `int`, found `int?`
    |                |
    |                expected because of this type
    |
@@ -129,4 +129,4 @@ error[X0422]: `Null` needs 1 type argument
 21 |     var wrong:Null<int, String> = null
    |               ^^^^^^^^^^^^^^^^^ 2 given
    |
-help: for example `Null<Int>`
+help: for example `Null<int>`

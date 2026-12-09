@@ -24,9 +24,9 @@ class Vec {
 class Dog {}
 
 class Pair {
-  public function operator==(other:Pair):int { return 1 }        // must return a Boolean
-  public function operator!=(other:Pair):int { return 0 }        // must return a Boolean
-  public function check(p:Pair):Boolean { return p == 'pair' }    // the right operand must fit
+  public function operator==(other:Pair):int { return 1 }        // must return a bool
+  public function operator!=(other:Pair):int { return 0 }        // must return a bool
+  public function check(p:Pair):bool { return p == 'pair' }    // the right operand must fit
 }
 
 class Hidden {

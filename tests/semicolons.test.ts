@@ -7,7 +7,7 @@ import { compileProject } from "../src/compiler.ts";
 const code = `import { readFileSync } from 'node:fs'
 
 public class Main {
-  private var count:Int = 0
+  private var count:int = 0
   private var name:String = 'x';
 
   public function Main() {

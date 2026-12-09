@@ -22,7 +22,7 @@ test("token mappings cover the same text on both sides", async () => {
         const src = o.source!.text.slice(m.source, m.source + m.sourceLength);
         const gen = o.text.slice(m.generated, m.generated + m.generatedLength);
         // Names are copied; types, `trace` and constructors are spelled differently in TypeScript.
-        const renamed = ["trace", "int", "uint", "Float", "String", "Boolean", "Bool", "Symbol", "Array", "Object", "Iterator", "Void", "Int", "UInt"];
+        const renamed = ["trace", "int", "uint", "float", "String", "bool", "bool", "Symbol", "Array", "Object", "Iterator", "void", "int", "uint"];
         if (/^[A-Za-z_$][\w$]*$/.test(src) && !renamed.includes(src) && gen !== "constructor") {
           // A typedef nested in a class is qualified in TypeScript, also inside its class (`Inventory.Item`).
           expect(gen.endsWith(`.${src}`) ? gen.slice(gen.lastIndexOf(".") + 1) : gen).toBe(src);
@@ -36,7 +36,7 @@ test("token mappings cover the same text on both sides", async () => {
 
 const SHAPES = `package geo {
   public interface IShape {
-    function area():Float
+    function area():float
     get name():String
   }
 }
@@ -47,7 +47,7 @@ const BOX = `package geo {
     protected static var count:int
     public var label:String?
     public function Box(first:T) { items.push(first) }
-    public function area():Float { return items.length }
+    public function area():float { return items.length }
     public get name():String { return 'box' }
     public function map<U>(f:(item:T) -> U):Box<U> { return new Box<U>(f(items[0])) }
   }
@@ -61,7 +61,7 @@ public class Main {
   public function Main() {
     var b:Box<int> = new Box<int>(1)
     var s:IShape = b
-    var n:Int? = null
+    var n:int? = null
     var c:Color = Color.Green
     var p:Pair = { a: 1, b: 'x' }
     var size:int = readFileSync('Main.xn', 'utf8')

@@ -9,11 +9,11 @@ help: did you mean `get`?
 7 |     var bad:Options = { parser: tag => ({ get: scope => scope }) }         // X0791: `got` isn't a member of `Parser`
   |                                           ~~~
 
-error[X0310]: condition must be a `Bool`
+error[X0310]: condition must be a `bool`
  --> arrow-literal.xn:9:20
   |
 9 |     trace(ok, bad, label ? 1 : 2)                                           // X0310: compare `!= ''`
-  |                    ^^^^^ expected `Bool`, found `String`
+  |                    ^^^^^ expected `bool`, found `String`
   |
 help: a `String` is true in JavaScript when it isn't empty: compare explicitly
   |

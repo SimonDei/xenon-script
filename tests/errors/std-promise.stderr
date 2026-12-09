@@ -2,7 +2,7 @@ error[X0308]: mismatched types
  --> std-promise.xn:4:30
   |
 4 |     var label:Promise<int> = id.then(n => Promise.resolve('#' + n))   // a Promise<String>: flattened
-  |               ------------   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Promise<Int>`, found `Promise<String>`
+  |               ------------   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `Promise<int>`, found `Promise<String>`
   |               |
   |               expected because of this type
 
@@ -10,7 +10,7 @@ error[X0308]: mismatched types
  --> std-promise.xn:5:33
   |
 5 |     var wrong:Promise<String> = id.catch(e => 'none')                   // the replacement must be an int
-  |               ---------------   ^^^^^^^^^^^^^^^^^^^^^ expected `Promise<String>`, found `Promise<Int>`
+  |               ---------------   ^^^^^^^^^^^^^^^^^^^^^ expected `Promise<String>`, found `Promise<int>`
   |               |
   |               expected because of this type
 
@@ -18,7 +18,7 @@ error[X0308]: mismatched types
   --> std-promise.xn:5:42
    |
  5 |     var wrong:Promise<String> = id.catch(e => 'none')                   // the replacement must be an int
-   |                                          ^^^^^^^^^^^ expected `(reason:*) -> Int`, found `(e:*) -> String`
+   |                                          ^^^^^^^^^^^ expected `(reason:*) -> int`, found `(e:*) -> String`
    |
   ::: <xenon prelude>/xenon/Promise.xn:71:31
    |
@@ -29,7 +29,7 @@ error[X0308]: mismatched types
  --> std-promise.xn:6:38
   |
 6 |     var all:Promise<Array<String>> = Promise.all([id, id])
-  |             ----------------------   ^^^^^^^^^^^^^^^^^^^^^ expected `Promise<Array<String>>`, found `Promise<Array<Int>>`
+  |             ----------------------   ^^^^^^^^^^^^^^^^^^^^^ expected `Promise<Array<String>>`, found `Promise<Array<int>>`
   |             |
   |             expected because of this type
 
@@ -37,17 +37,17 @@ error[X0308]: mismatched types
  --> std-promise.xn:7:71
   |
 7 |     var done:Promise<void> = new Promise((resolve, reject) => resolve(1))
-  |                                                                       ^ expected `Void`, found `Int`
+  |                                                                       ^ expected `void`, found `int`
 
 error[X0308]: mismatched types
  --> std-promise.xn:9:19
   |
 9 |     later.resolve('x')
-  |                   ^^^ expected `Int`, found `String`
+  |                   ^^^ expected `int`, found `String`
   |
-help: convert the value with `Int()`
+help: convert the value with `int()`
   |
-9 |     later.resolve(Int('x'))
+9 |     later.resolve(int('x'))
   |                   ++++   +
 
 error[X0604]: no overload of `then` accepts ()

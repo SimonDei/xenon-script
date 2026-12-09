@@ -37,22 +37,14 @@ export type Fold =
 export type ConstLookup = (e: A.Expr, args?: ConstValue[], self?: ConstValue) => Fold | undefined;
 
 const CASTS: Record<string, (v: number | string | boolean | null) => ConstValue> = {
-  Int: (v) => (v as number) | 0,
-  UInt: (v) => (v as number) >>> 0,
-  Byte: (v) => ((v as number) << 24) >> 24,
-  Short: (v) => ((v as number) << 16) >> 16,
-  Float: (v) => Number(v),
-  String: (v) => String(v),
-  Bool: (v) => Boolean(v),
-  // Prelude aliases.
   int: (v) => (v as number) | 0,
   uint: (v) => (v as number) >>> 0,
   byte: (v) => ((v as number) << 24) >> 24,
   short: (v) => ((v as number) << 16) >> 16,
   float: (v) => Number(v),
+  String: (v) => String(v),
   string: (v) => String(v),
   bool: (v) => Boolean(v),
-  Boolean: (v) => Boolean(v),
 };
 
 const notConst = (e: A.Expr, reason = "not a compile-time constant"): Extract<Fold, { ok: false }> => ({ ok: false, at: e.span, reason });
@@ -330,9 +322,9 @@ class Failed {
 /** The value a local gets without an initializer, as at runtime: `0`, `NaN`, `false` or `null`. */
 function defaultOf(type: A.TypeNode | undefined): ConstValue {
   const name = type?.kind === "TypeName" && type.name.length === 1 ? type.name[0]!.name : undefined;
-  if (name === "int" || name === "uint" || name === "byte" || name === "short" || name === "Int" || name === "UInt" || name === "Byte" || name === "Short") return 0;
-  if (name === "Float" || name === "float") return NaN;
-  if (name === "Boolean" || name === "Bool" || name === "bool") return false;
+  if (name === "int" || name === "uint" || name === "byte" || name === "short") return 0;
+  if (name === "float") return NaN;
+  if (name === "bool") return false;
   return null;
 }
 

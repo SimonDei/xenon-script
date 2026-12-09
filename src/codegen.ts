@@ -213,9 +213,9 @@ type IntKind = "Int" | "UInt" | "Byte" | "Short";
 function defaultValue(type?: A.TypeNode): string {
   if (type?.kind === "TypeName" && type.name.length === 1) {
     switch (type.name[0]!.name) {
-      case "int": case "uint": case "byte": case "short": case "Int": case "UInt": case "Byte": case "Short": return "0";
-      case "Float": case "float": return "NaN";
-      case "Boolean": case "Bool": case "bool": return "false";
+      case "int": case "uint": case "byte": case "short": return "0";
+      case "float": return "NaN";
+      case "bool": return "false";
     }
   }
   return "null";

@@ -1,5 +1,5 @@
 package {
   public final class Film extends Media {
-    override public get price():Float { return 9.99 }
+    override public get price():float { return 9.99 }
   }
 }

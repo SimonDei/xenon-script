@@ -10,23 +10,23 @@ const diagnostics = (r: ReturnType<typeof compileProject>) =>
 
 const fmt = { path: "util/Fmt.xn", text: `package util {
   public class Fmt {
-    public static final PI:Float = 3.14
-    public static var calls:Int = 0
+    public static final PI:float = 3.14
+    public static var calls:int = 0
     public static function twice(s:String):String {
       calls++
       return s + s
     }
     public static function slot(name:String):String => $'<{name}>'
-    public static function hello(n:Int):String => 'imported'
-    private static function hidden():Int => 1
-    public static function viaHidden():Int => hidden()
-    public function inst():Void {}
+    public static function hello(n:int):String => 'imported'
+    private static function hidden():int => 1
+    public static function viaHidden():int => hidden()
+    public function inst():void {}
   }
 }
 ` };
 const other = { path: "util/Other.xn", text: `package util {
   public class Other {
-    public static function twice(n:Int):Int => n * 2
+    public static function twice(n:int):int => n * 2
   }
 }
 ` };

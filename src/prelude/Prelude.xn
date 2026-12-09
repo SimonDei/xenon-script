@@ -16,18 +16,18 @@ package xenon {
    * scope owning the value ends). A class is one or the other.
    */
   public interface Disposable {
-    function dispose():Void
+    function dispose():void
   }
 
   /**
    * Values that compare by content, not identity: `a.equals(b)` for two `Money`s with the same amount
    * and currency, where `==` compares references. Generic code can require it:
-   * `function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):Int`. (JavaScript's `Map`, `Set`
+   * `function indexOf<T extends Equatable<T>>(items:Array<T>, x:T):int`. (JavaScript's `Map`, `Set`
    * and `Array.includes` compare objects by identity and don't call it.)
    */
   public interface Equatable<T> {
     /** Whether `other` represents the same value as this one. */
-    function equals(other:T):Bool
+    function equals(other:T):bool
   }
 
   /**
@@ -54,12 +54,12 @@ package xenon {
    */
   public interface Comparable<T> {
     /** Negative if this comes before `other`, `0` if they are equal in the order, positive if after. */
-    function compareTo(other:T):Int
+    function compareTo(other:T):int
   }
 
   /** `Disposable` with an async `dispose()`: `await using`, `await x.dispose()`. */
   public interface AsyncDisposable {
-    function dispose():Promise<Void>
+    function dispose():Promise<void>
   }
 
   /**
@@ -85,7 +85,7 @@ package xenon {
    * module defines its classes. `T` limits which classes it can be applied to.
    */
   public interface ClassAttribute<T> extends Attribute {
-    function applyToClass(type:Class<T>):Void
+    function applyToClass(type:Class<T>):void
   }
 
   /** Where an attribute may be used (see `Usage`). */
@@ -98,7 +98,7 @@ package xenon {
    */
   public class Usage implements Attribute {
     public final targets:Array<AttributeTarget>
-    public var multiple:Bool = false
+    public var multiple:bool = false
 
     public function Usage(...targets:Array<AttributeTarget>) {
       this.targets = targets
@@ -193,12 +193,12 @@ package xenon {
    * Collection is invariant because its values cross both input and output positions.
    */
   public interface Collection<T> extends Iterable<T> {
-    get length():Int
-    function isEmpty():Bool
-    function contains(value:T):Bool
-    function add(value:T):Bool
-    function remove(value:T):Bool
-    function clear():Void
+    get length():int
+    function isEmpty():bool
+    function contains(value:T):bool
+    function add(value:T):bool
+    function remove(value:T):bool
+    function clear():void
   }
 
   public class Exception extends Error {

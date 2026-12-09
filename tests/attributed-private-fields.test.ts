@@ -10,11 +10,11 @@ const errors = (r: ReturnType<typeof compileProject>) => r.diagnostics.items.fil
 const code = `class Tag implements Attribute { public function Tag() {} }
 
 class Box {
-  [Tag] private var marked:Int = 1
-  [Deprecated('use marked')] private var old:Int = 2
-  private var hidden:Int = 3
-  [Tag] private final fixed:Int = 4
-  public function sum():Int => marked + old + hidden + fixed
+  [Tag] private var marked:int = 1
+  [Deprecated('use marked')] private var old:int = 2
+  private var hidden:int = 3
+  [Tag] private final fixed:int = 4
+  public function sum():int => marked + old + hidden + fixed
 }
 
 public class Main {

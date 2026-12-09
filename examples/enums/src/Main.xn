@@ -3,7 +3,7 @@ package {
 
   public class Main {
     private static constexpr final START:Direction = Direction.Up
-    private static constexpr final FIRST_ERROR:Int = Int(Status.NotFound) + 0
+    private static constexpr final FIRST_ERROR:int = int(Status.NotFound) + 0
     private var heading:Direction = START
 
     public function Main() {
